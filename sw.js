@@ -1,4 +1,4 @@
-/* Treino do Personal — Service Worker
+/* Treino do Dia — Service Worker
    Cuida dos avisos push. Não guarda páginas em cache (o app sempre carrega a versão mais nova). */
 self.addEventListener('install', function(){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });
@@ -14,7 +14,7 @@ self.addEventListener('push', function(e){
     renotify: !!d.tag,
     data: { url: d.url || './' }
   };
-  e.waitUntil(self.registration.showNotification(String(d.title || 'Treino do Personal').slice(0, 80), opts));
+  e.waitUntil(self.registration.showNotification(String(d.title || 'Treino do Dia').slice(0, 80), opts));
 });
 
 /* Ao tocar no aviso: traz o app para a frente (ou abre). Só aceita o próprio app como destino. */

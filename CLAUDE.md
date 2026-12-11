@@ -1,6 +1,7 @@
-# CLAUDE.md — Treino do Personal
+# CLAUDE.md — Treino do Dia
 
 ## 1. Visão geral
+- **Nome do app: "Treino do Dia"** (escolhido pelo Danilo em 2026-12-11; antes "Treino do Personal"). O repositório continua `treino-do-personal` e as chaves do `localStorage` continuam `treino_personal_*` (trocar apagaria os dados salvos nos aparelhos).
 - **O que é:** app de treino (PWA) de **uso interno**, só para os alunos do próprio Danilo (Personal Trainer presencial). **Não é produto à venda:** sem Kiwify, sem teste grátis, sem página de vendas, sem vários Personais. Existe **um** Personal (o Danilo, administrador) e os alunos dele.
 - **Irmão do "Diário do Personal"** (repositório `teamdaniloluizconsultoria-png/diario-do-personal`): mesmo visual, mesmas regras de código e de celular. Aquele repositório e os bancos dele (`rncrapyjszmyokpiuaks` e o antigo `jiudjwiicarrzrcpdknt`) são **só leitura** como referência: **nunca alterar**.
 - **Substitui o uso do MFIT** pelo Danilo. Não copiar GIFs, textos ou dados do MFIT (são de lá). Não exportar dados do MFIT.

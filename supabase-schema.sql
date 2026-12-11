@@ -1,5 +1,5 @@
 -- =====================================================================
--- Treino do Personal — schema PLANEJADO do Supabase
+-- Treino do Dia — schema PLANEJADO do Supabase
 -- ATENÇÃO: ainda NÃO aplicado em nenhum projeto. O projeto Supabase deste
 -- app será criado quando o Danilo liberar a vaga do plano grátis (~18/12).
 -- Não aplicar nos projetos do Diário do Personal (rncrapyjszmyokpiuaks,

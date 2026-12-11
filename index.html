@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Treino Personal">
+<meta name="apple-mobile-web-app-title" content="Treino do Dia">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Treino do Personal</title>
+<title>Treino do Dia</title>
 <meta name="description" content="App de treino de uso interno: o treino do dia no celular, séries, cargas e evolução.">
 <script>
 /* Tema salvo aplicado antes da primeira pintura */
@@ -391,10 +391,10 @@ body.sheet-on{overflow:hidden}
 </style>
 </head>
 <body>
-<div id="splash" role="status" aria-label="Abrindo o Treino do Personal">
+<div id="splash" role="status" aria-label="Abrindo o Treino do Dia">
   <div class="splash-in">
     <div class="splash-logo" id="splash-logo"></div>
-    <div class="splash-nome">Treino do Personal</div>
+    <div class="splash-nome">Treino do Dia</div>
     <div class="splash-sub">Treino &amp; Evolução</div>
     <div class="splash-barra" aria-hidden="true"><span></span></div>
   </div>
@@ -416,7 +416,7 @@ setTimeout(esconderSplash,10000);
       <div class="hdr-logo" id="hdr-logo"></div>
       <div class="hdr-main">
         <div class="hdr-sub" id="hdr-sub-wrap" hidden><span class="hdr-dot" aria-hidden="true"></span><span id="hdr-sub"></span></div>
-        <h1 id="brand">Treino do Personal</h1>
+        <h1 id="brand">Treino do Dia</h1>
       </div>
     </div>
     <button type="button" class="theme-btn" data-act="tema" aria-label="Alternar modo claro e escuro" title="Alternar modo claro e escuro">
@@ -966,10 +966,10 @@ function alternarTema(){
 }
 function renderHeader(){
   const sub=$('#hdr-sub'),wrap=$('#hdr-sub-wrap'),brand=$('#brand');
-  if(!SES||!D){wrap.hidden=true;brand.textContent='Treino do Personal';return}
+  if(!SES||!D){wrap.hidden=true;brand.textContent='Treino do Dia';return}
   wrap.hidden=false;
-  if(SES.papel==='personal'){sub.textContent='Personal'+(DB.modo==='demo'?' · demonstração':'');brand.textContent='Treino do Personal'}
-  else{const a=D.alunos[0];sub.textContent='Aluno'+(DB.modo==='demo'?' · demonstração':'');brand.textContent=a?primeiroNome(a.nome):'Treino do Personal'}
+  if(SES.papel==='personal'){sub.textContent='Personal'+(DB.modo==='demo'?' · demonstração':'');brand.textContent='Treino do Dia'}
+  else{const a=D.alunos[0];sub.textContent='Aluno'+(DB.modo==='demo'?' · demonstração':'');brand.textContent=a?primeiroNome(a.nome):'Treino do Dia'}
 }
 function renderNav(){
   const nav=$('#nav');
@@ -1009,7 +1009,7 @@ function telaLogin(){
   const al=U.loginPapel==='aluno';
   return '<div class="login"><div class="card">'+
     '<div class="login-brand">'+logoSvg('lg')+'</div>'+
-    '<h2>Treino do Personal</h2><p class="mut" style="margin:6px 0 14px">Seu treino no celular, série por série.</p>'+
+    '<h2>Treino do Dia</h2><p class="mut" style="margin:6px 0 14px">Seu treino no celular, série por série.</p>'+
     '<div class="role-seg" role="tablist"><button class="'+(al?'on':'')+'" data-act="loginPapel" data-v="aluno" role="tab" aria-selected="'+al+'">Sou aluno</button><button class="'+(!al?'on':'')+'" data-act="loginPapel" data-v="personal" role="tab" aria-selected="'+!al+'">Sou o Personal</button></div>'+
     (al?
       '<form data-sub="entrarAluno" autocomplete="off"><label class="mut" for="l-code" style="display:block;margin-bottom:6px">Digite o código de 6 números que o seu Personal passou</label>'+
@@ -1102,7 +1102,7 @@ function vPAlunos(){
   return h;
 }
 function linkApp(){return location.origin+location.pathname.replace(/index\.html$/,'')}
-function textoConvite(a){return 'Oi, '+primeiroNome(a.nome)+'! Seu treino está no app Treino do Personal 💪\n\n1) Abra: '+linkApp()+'\n2) Toque em "Sou aluno" e digite o código: '+a.codigo+'\n\nDica: adicione o app à Tela de Início do celular para abrir mais rápido.'}
+function textoConvite(a){return 'Oi, '+primeiroNome(a.nome)+'! Seu treino está no app Treino do Dia 💪\n\n1) Abra: '+linkApp()+'\n2) Toque em "Sou aluno" e digite o código: '+a.codigo+'\n\nDica: adicione o app à Tela de Início do celular para abrir mais rápido.'}
 function vPAluno(){
   const a=alunoDe(U.aluno);if(!a){U.aluno=null;return vPAlunos()}
   let h='<button class="back" data-act="voltarAlunos">‹ Alunos</button>';
@@ -1371,7 +1371,7 @@ function vAjustes(){
   if(!instalado())h+='<div class="card"><b>📲 Instalar no celular</b><div class="mut" style="margin-top:4px">'+(ehIOS()?'No Safari: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”.':'No Chrome: toque nos três pontinhos (⋮) e depois em “Instalar app” ou “Adicionar à tela inicial”.')+'</div></div>';
   if(DB.modo==='demo')h+='<div class="card"><b>🧪 Modo demonstração</b><div class="mut" style="margin-top:4px">Todos os alunos e treinos são fictícios e ficam só neste aparelho. Quando o banco for ligado, entram os dados reais.</div>'+(P?'<div class="btns"><button class="b sm" data-act="restaurarDemo">Restaurar dados de exemplo</button></div>':'')+'</div>';
   h+='<button class="b w" style="margin-top:6px" data-act="sair">Sair da conta</button>';
-  h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Personal · uso interno<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
+  h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Dia · uso interno<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
   return h;
 }
 async function registroSW(){
@@ -1382,7 +1382,7 @@ function chaveVapid(b64){const p='='.repeat((4-b64.length%4)%4),raw=atob((b64+p)
 async function ativarPush(){
   if(!pushSuportado())return showMsg('Este celular ainda não aceita avisos por aqui. Veja a orientação no cartão.');
   const perm=await Notification.requestPermission();
-  if(perm!=='granted')return showMsg('Os avisos foram bloqueados. Para liberar: Ajustes do celular → Notificações → Treino do Personal.');
+  if(perm!=='granted')return showMsg('Os avisos foram bloqueados. Para liberar: Ajustes do celular → Notificações → Treino do Dia.');
   const reg=await registroSW();
   if(reg&&CFG.VAPID_PUBLIC_KEY){
     try{
@@ -1397,7 +1397,7 @@ async function ativarPush(){
 async function testarPush(){
   const reg=await registroSW();
   if(!reg||Notification.permission!=='granted')return showMsg('Ative os avisos primeiro.');
-  try{await reg.showNotification('Treino do Personal',{body:SES.papel==='personal'?'Teste: é assim que chega o aviso de treino concluído ✓':'Teste: é assim que chega o lembrete do seu treino 💪',icon:'icon-192.png',badge:'icon-192.png',tag:'teste'});toast('Aviso de teste enviado')}
+  try{await reg.showNotification('Treino do Dia',{body:SES.papel==='personal'?'Teste: é assim que chega o aviso de treino concluído ✓':'Teste: é assim que chega o lembrete do seu treino 💪',icon:'icon-192.png',badge:'icon-192.png',tag:'teste'});toast('Aviso de teste enviado')}
   catch(e){showMsg('Não foi possível mostrar o aviso de teste.')}
 }
 async function desligarPush(){

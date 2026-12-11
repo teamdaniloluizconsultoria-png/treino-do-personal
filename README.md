@@ -1,4 +1,4 @@
-# Treino do Personal
+# Treino do Dia
 App de treino para os alunos do Danilo (uso interno).
 
 PWA em arquivo único (`index.html`), sem build. Hoje roda em **modo demonstração** com dados fictícios; o banco (Supabase) será ligado depois — ver `CLAUDE.md` e `supabase-schema.sql`.

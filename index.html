@@ -94,7 +94,7 @@ body::after{
 h1,h2,h3{font-family:var(--font-disp);font-weight:700;margin:0;letter-spacing:-.025em}
 
 /* Logo: o check gira uma vez a cada 10 s */
-.pulse-clock-hand{transform-box:view-box;transform-origin:74px 82px;animation:clockSweep10s 10s infinite}
+.pulse-clock-hand{transform-box:view-box;transform-origin:73px 85px;animation:clockSweep10s 10s infinite}
 @keyframes clockSweep10s{0%{transform:rotate(-360deg);animation-timing-function:cubic-bezier(.22,1,.36,1)}9.5%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
 @media(prefers-reduced-motion:reduce){.pulse-clock-hand{animation:none}}
 
@@ -124,7 +124,7 @@ header{
 .top{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 12px;min-height:64px}
 .hdr-left{min-width:0;flex:1;display:flex;align-items:center;gap:11px}
 .hdr-logo{flex:0 0 42px;width:42px;height:42px}
-.hdr-logo svg{width:42px;height:42px;display:block;filter:drop-shadow(0 3px 8px rgba(17,19,24,.08))}
+.hdr-logo svg{width:42px;height:42px;display:block;filter:drop-shadow(0 3px 8px rgba(17,19,24,.10))}
 .hdr-main{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .hdr-sub{display:inline-flex;align-items:center;gap:6px;font:700 10.5px/1.15 var(--font-sans);text-transform:uppercase;letter-spacing:.075em;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hdr-dot{width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 3px var(--ac-soft);flex:0 0 7px}
@@ -514,13 +514,28 @@ function showMsg(txt,onOk,okTxt){
 function fecharMsg(){const box=$('#msgbox');box.hidden=true;box.innerHTML='';msgOk=null}
 function erro(e){showMsg((e&&e.message)||'Não foi possível salvar agora. Verifique a conexão e tente de novo.')}
 
-function logoSvg(uid){
+/* Logo 3D: "T" escuro com volume (face, lateral e sombra) + check verde brilhante, no padrão do ícone do Diário */
+function logoSvg(u,quadrado){
+  const T='M30 30H90Q94 30 94 34V44Q94 48 90 48H69V92Q69 96 65 96H55Q51 96 51 92V48H30Q26 48 26 44V34Q26 30 30 30Z';
+  const C='63,75 73,85 93,63';
   return '<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>'+
-    '<linearGradient id="bg_'+uid+'" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#E5E5EA"/></linearGradient>'+
-    '<linearGradient id="ac_'+uid+'" x1="60" y1="60" x2="92" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#10B981"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs>'+
-    '<rect x="4" y="4" width="112" height="112" rx="28" fill="url(#bg_'+uid+')" stroke="#D1D1D6" stroke-width="2"/>'+
-    '<path d="M30 36H80M55 36V92" stroke="#111318" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'+
-    '<path class="pulse-clock-hand" d="M64 74L73 83L91 63" stroke="url(#ac_'+uid+')" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  '<linearGradient id="bg_'+u+'" x1="0" y1="0" x2="0" y2="120" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FCFCFD"/><stop offset="1" stop-color="#E3E3E8"/></linearGradient>'+
+  '<linearGradient id="fc_'+u+'" x1="0" y1="30" x2="0" y2="96" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4B515E"/><stop offset=".45" stop-color="#2C3039"/><stop offset="1" stop-color="#1A1D23"/></linearGradient>'+
+  '<linearGradient id="gl_'+u+'" x1="0" y1="30" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>'+
+  '<linearGradient id="ck_'+u+'" x1="63" y1="63" x2="93" y2="85" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3EDC9C"/><stop offset=".5" stop-color="#12B886"/><stop offset="1" stop-color="#058A5E"/></linearGradient>'+
+  '<filter id="sh_'+u+'" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>'+
+  '<rect x="'+(quadrado?0:4)+'" y="'+(quadrado?0:4)+'" width="'+(quadrado?120:112)+'" height="'+(quadrado?120:112)+'" rx="'+(quadrado?0:28)+'" fill="url(#bg_'+u+')"'+(quadrado?'':' stroke="#D6D6DB" stroke-width="1.5"')+'/>'+
+  '<g transform="translate(60 62) scale(.86) translate(-60 -62)">'+'<path d="'+T+'" fill="#000" opacity=".28" transform="translate(3.5 6)" filter="url(#sh_'+u+')"/>'+
+  '<path d="'+T+'" fill="#0B0D10" transform="translate(2.2 3.2)"/>'+
+  '<path d="'+T+'" fill="url(#fc_'+u+')"/>'+
+  '<path d="'+T+'" fill="url(#gl_'+u+')"/>'+
+  '<path d="M31 31.2H89" stroke="#FFFFFF" stroke-opacity=".38" stroke-width="1.2" stroke-linecap="round"/>'+
+  '<g class="pulse-clock-hand">'+
+    '<polyline points="'+C+'" stroke="#000" stroke-opacity=".22" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.5 4.5)"/>'+
+    '<polyline points="'+C+'" stroke="#03573C" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" transform="translate(1.4 2.4)"/>'+
+    '<polyline points="'+C+'" stroke="url(#ck_'+u+')" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<polyline points="61.8,71.6 73,82.6 91.6,61.9" stroke="#FFFFFF" stroke-opacity=".32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'+
+  '</g></g></svg>';
 }
 
 /* =====================================================================

@@ -6,11 +6,15 @@
 -- jiudjwiicarrzrcpdknt).
 --
 -- Modelo: UM Personal (administrador) e os alunos dele.
---   * Personal entra com e-mail e senha (Supabase Auth) e fica na tabela `personal`.
---   * Aluno entra com login anônimo (signInAnonymously) + código de 6 dígitos
---     (RPC claim_code), que liga o usuário anônimo ao aluno em `vinculos`.
---     Pode ter mais de um aparelho; trocar o código não derruba quem já entrou
---     (para derrubar: arquivar o aluno ou apagar os vínculos).
+--   * Todos entram com E-MAIL E SENHA (Supabase Auth, com confirmação de e-mail
+--     e "esqueci a senha"). O Personal fica na tabela `personal` (cadastrado à mão).
+--   * Primeiro acesso do aluno: o app confere o código de 6 dígitos com
+--     codigo_disponivel() (única RPC aberta a anon, com limite por IP) e chama
+--     auth.signUp com options.data.codigo; o gatilho _ligar_conta_nova liga a conta
+--     ao aluno em `vinculos` (uma conta por aluno). O login só funciona depois de
+--     confirmar o e-mail. claim_code() fica de reserva para ligar uma conta já criada.
+--   * O Personal pode desvincular a conta (desvincular_aluno): ela é apagada e o
+--     aluno cria outra com o código; treinos e histórico continuam.
 --   * RLS em todas as tabelas; o aluno só lê o que é dele e só grava pelas
 --     RPCs de execução do treino (que conferem dono e status).
 --   * Toda RPC: REVOKE de PUBLIC/anon + GRANT a authenticated; funções
@@ -50,13 +54,12 @@ CREATE TABLE public.codigos_acesso (
   codigo      char(6) NOT NULL UNIQUE CHECK (codigo ~ '^[0-9]{6}$')
 );
 
--- Aparelhos (usuários anônimos) ligados a cada aluno
+-- Conta (usuário do Auth) de cada aluno: uma por aluno
 CREATE TABLE public.vinculos (
   user_id     uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  aluno_id    uuid NOT NULL REFERENCES public.alunos(id) ON DELETE CASCADE,
+  aluno_id    uuid NOT NULL UNIQUE REFERENCES public.alunos(id) ON DELETE CASCADE,
   criado_em   timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX vinculos_aluno ON public.vinculos(aluno_id);
 
 CREATE TABLE public.exercicios (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -269,7 +272,50 @@ CREATE POLICY push_sel ON public.push_inscricoes FOR SELECT TO authenticated USI
 -- ---------------------------------------------------------------------
 -- RPCs
 -- ---------------------------------------------------------------------
--- Aluno: liga este aparelho (usuário anônimo) ao aluno do código.
+-- Primeiro acesso (ANTES de ter conta, por isso aberta a anon): confere o código.
+-- Devolve {ok, nome} (só o primeiro nome) ou {erro}. Limite: 10 erros em 15 min por IP.
+-- O IP vem do cabeçalho que o Supabase repassa (cf-connecting-ip / x-forwarded-for).
+-- Aviso esperado no advisor: anon_security_definer_function_executable.
+CREATE OR REPLACE FUNCTION public.codigo_disponivel(p_codigo text) RETURNS jsonb
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_h json; v_ip text; v_aluno public.alunos; v_cod text := regexp_replace(coalesce(p_codigo,''), '\D', '', 'g');
+BEGIN
+  BEGIN v_h := current_setting('request.headers', true)::json; EXCEPTION WHEN others THEN v_h := NULL; END;
+  v_ip := coalesce(v_h->>'cf-connecting-ip', split_part(coalesce(v_h->>'x-forwarded-for',''), ',', 1), 'sem-ip');
+  DELETE FROM public.tentativas WHERE em < now() - interval '1 day';
+  IF (SELECT count(*) FROM public.tentativas WHERE chave = 'codip:' || v_ip AND em > now() - interval '15 minutes') >= 10 THEN
+    RETURN jsonb_build_object('erro','Muitas tentativas erradas. Espere 15 minutos e tente de novo.');
+  END IF;
+  IF length(v_cod) <> 6 THEN RETURN jsonb_build_object('erro','Digite os 6 números do código.'); END IF;
+  SELECT a.* INTO v_aluno FROM public.codigos_acesso c JOIN public.alunos a ON a.id = c.aluno_id WHERE c.codigo = v_cod;
+  IF NOT FOUND THEN
+    INSERT INTO public.tentativas(chave) VALUES ('codip:' || v_ip);
+    RETURN jsonb_build_object('erro','Código não encontrado. Confira com o seu Personal.');
+  END IF;
+  IF NOT v_aluno.ativo THEN RETURN jsonb_build_object('erro','Seu acesso está pausado. Fale com o seu Personal.'); END IF;
+  IF EXISTS (SELECT 1 FROM public.vinculos WHERE aluno_id = v_aluno.id) THEN
+    RETURN jsonb_build_object('erro','Este código já foi usado para criar uma conta. Entre com e-mail e senha ou toque em "Esqueci a senha".');
+  END IF;
+  RETURN jsonb_build_object('ok', true, 'nome', split_part(v_aluno.nome, ' ', 1));
+END $$;
+
+-- Gatilho do Auth: conta nova criada com options.data.codigo → liga ao aluno (se o código vale e o aluno ainda não tem conta)
+CREATE OR REPLACE FUNCTION public._ligar_conta_nova() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_aluno uuid;
+BEGIN
+  SELECT c.aluno_id INTO v_aluno FROM public.codigos_acesso c JOIN public.alunos a ON a.id = c.aluno_id
+   WHERE c.codigo = regexp_replace(coalesce(NEW.raw_user_meta_data->>'codigo',''), '\D', '', 'g') AND a.ativo
+     AND NOT EXISTS (SELECT 1 FROM public.vinculos v WHERE v.aluno_id = a.id);
+  IF v_aluno IS NOT NULL THEN
+    INSERT INTO public.vinculos(user_id, aluno_id) VALUES (NEW.id, v_aluno) ON CONFLICT DO NOTHING;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER trg_ligar_conta_nova AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public._ligar_conta_nova();
+REVOKE EXECUTE ON FUNCTION public._ligar_conta_nova() FROM PUBLIC, anon, authenticated;
+
+-- Reserva: liga a conta já logada (sem aluno) ao aluno do código.
 -- Devolve {aluno_id} ou {erro}; não usa RAISE em código errado (o RAISE desfaria o registro da tentativa).
 CREATE OR REPLACE FUNCTION public.claim_code(p_codigo text) RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
@@ -288,18 +334,37 @@ BEGIN
     RETURN jsonb_build_object('erro','Código não encontrado. Confira com o seu Personal.');
   END IF;
   IF NOT v_ativo THEN RETURN jsonb_build_object('erro','Seu acesso está pausado. Fale com o seu Personal.'); END IF;
+  IF public.eh_personal() THEN RETURN jsonb_build_object('erro','A conta do Personal não pode virar aluno.'); END IF;
+  IF EXISTS (SELECT 1 FROM public.vinculos WHERE aluno_id = v_aluno AND user_id <> v_uid) THEN
+    RETURN jsonb_build_object('erro','Este código já foi usado para criar uma conta. Fale com o seu Personal.');
+  END IF;
   INSERT INTO public.vinculos(user_id, aluno_id) VALUES (v_uid, v_aluno)
     ON CONFLICT (user_id) DO UPDATE SET aluno_id = EXCLUDED.aluno_id, criado_em = now();
   RETURN jsonb_build_object('aluno_id', v_aluno);
 END $$;
 
--- Personal: lista de alunos com a anotação privada e o código
-CREATE OR REPLACE FUNCTION public.alunos_do_personal() RETURNS TABLE(id uuid, nome text, objetivo text, obs text, treino_ate date, ativo boolean, criado_em timestamptz, codigo char(6))
+-- Personal: lista de alunos com a anotação privada, o código e a conta (e-mail e se já confirmou)
+CREATE OR REPLACE FUNCTION public.alunos_do_personal() RETURNS TABLE(id uuid, nome text, objetivo text, obs text, treino_ate date, ativo boolean, criado_em timestamptz, codigo char(6), conta_email text, conta_ok boolean)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   IF NOT public.eh_personal() THEN RAISE EXCEPTION 'Só o Personal pode fazer isso.'; END IF;
-  RETURN QUERY SELECT a.id, a.nome, a.objetivo, a.obs, a.treino_ate, a.ativo, a.criado_em, c.codigo
-    FROM public.alunos a LEFT JOIN public.codigos_acesso c ON c.aluno_id = a.id ORDER BY a.nome;
+  RETURN QUERY SELECT a.id, a.nome, a.objetivo, a.obs, a.treino_ate, a.ativo, a.criado_em, c.codigo,
+      u.email::text, (u.email_confirmed_at IS NOT NULL)
+    FROM public.alunos a
+    LEFT JOIN public.codigos_acesso c ON c.aluno_id = a.id
+    LEFT JOIN public.vinculos v ON v.aluno_id = a.id
+    LEFT JOIN auth.users u ON u.id = v.user_id
+   ORDER BY a.nome;
+END $$;
+
+-- Personal: desvincula a conta do aluno (apaga a conta do Auth; o aluno cria outra com o código).
+CREATE OR REPLACE FUNCTION public.desvincular_aluno(p_aluno uuid) RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.eh_personal() THEN RAISE EXCEPTION 'Só o Personal pode fazer isso.'; END IF;
+  DELETE FROM auth.users u USING public.vinculos v
+   WHERE v.aluno_id = p_aluno AND u.id = v.user_id
+     AND NOT EXISTS (SELECT 1 FROM public.personal p WHERE p.user_id = u.id);
 END $$;
 
 -- Personal: novo código (o antigo deixa de valer para novos aparelhos)
@@ -417,18 +482,33 @@ END $$;
 
 -- Privilégios das RPCs: nada para PUBLIC/anon; o app (authenticated) executa; internas sem GRANT
 REVOKE EXECUTE ON FUNCTION
+  public.codigo_disponivel(text), public.desvincular_aluno(uuid),
   public.claim_code(text), public.alunos_do_personal(), public.novo_codigo(uuid), public.meu_personal_nome(),
   public.iniciar_sessao(uuid), public.marcar_serie(uuid, uuid, int, numeric, int, boolean),
   public.finalizar_sessao(uuid, int, text), public.descartar_sessao(uuid),
   public.registrar_push(text, text, text), public.remover_push(text)
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION
+  public.codigo_disponivel(text), public.desvincular_aluno(uuid),
   public.claim_code(text), public.alunos_do_personal(), public.novo_codigo(uuid), public.meu_personal_nome(),
   public.iniciar_sessao(uuid), public.marcar_serie(uuid, uuid, int, numeric, int, boolean),
   public.finalizar_sessao(uuid, int, text), public.descartar_sessao(uuid),
   public.registrar_push(text, text, text), public.remover_push(text)
   TO authenticated;
 REVOKE EXECUTE ON FUNCTION public._avisar_personal(text, text) FROM PUBLIC, anon, authenticated;
+-- Única exceção aberta a quem ainda não tem conta: conferir o código no primeiro acesso
+GRANT EXECUTE ON FUNCTION public.codigo_disponivel(text) TO anon;
+
+-- ---------------------------------------------------------------------
+-- CONFIGURAÇÃO DO AUTH (no painel do Supabase, não é SQL)
+--   * Email: ligado, "Confirm email" ligado; Anonymous sign-ins DESLIGADO.
+--   * Senha: mínimo 8, "letters and digits" (igual ao app).
+--   * Site URL e Redirect URLs: https://treino-do-dia-app.netlify.app/ (e /**).
+--   * SMTP próprio (o SMTP padrão do Supabase só manda para a equipe do projeto e
+--     poucos por hora): ex. Resend, como no Diário. Modelos em português em
+--     supabase/templates/ (confirmar-email.html e recuperar-senha.html).
+--   * Limites de e-mail/cadastro do Auth nos padrões; CAPTCHA (Turnstile) se houver abuso.
+-- ---------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------
 -- STORAGE (GIFs e vídeos dos exercícios)

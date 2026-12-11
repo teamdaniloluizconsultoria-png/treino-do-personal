@@ -332,6 +332,13 @@ button.midia{padding:0;cursor:pointer}
 .err{color:var(--bad-ink);font-weight:600;font-size:13.5px;min-height:20px;margin-top:8px}
 .demo-box{margin-top:14px;padding:12px;border-radius:14px;border:1px dashed var(--ac);background:var(--ac-soft);color:var(--ac-ink);font-size:13.5px;text-align:left}
 .demo-box .btns{margin-top:8px}
+.login .f{text-align:left}
+.login .f label{color:var(--mut)}
+.primeiro{margin-top:14px;padding-top:14px;border-top:1px solid var(--ln);text-align:left}
+.dica-senha{font-size:12.5px;color:var(--mut);margin-top:-4px}
+.demo-mail{margin-top:14px;text-align:left}
+.demo-mail .mail{background:var(--sf-solid);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-top:6px;color:var(--ink);font-size:14px}
+.demo-mail .mail p{margin:10px 0}
 
 /* Menu de baixo em pílula */
 nav{
@@ -594,7 +601,7 @@ const Mock=(()=>{
   const tent={};
   function base(){
     if(B)return B;
-    try{const j=localStorage.getItem(LS.demo);if(j){const x=JSON.parse(j);if(x&&x.v===2){B=x;return B}}}catch(e){}
+    try{const j=localStorage.getItem(LS.demo);if(j){const x=JSON.parse(j);if(x&&x.v===3){B=x;return B}}}catch(e){}
     B=seed();salvar();return B;
   }
   function salvar(){
@@ -604,7 +611,7 @@ const Mock=(()=>{
   function reset(){B=seed();salvar()}
   function seed(){
     const agora=new Date();
-    const d={v:2,personal:{nome:''},alunos:[],exercicios:[],treinos:[],itens:[],sessoes:[],series:[]};
+    const d={v:3,personal:{nome:''},alunos:[],exercicios:[],treinos:[],itens:[],sessoes:[],series:[],contas:[],emails:[]};
     const EX=[
       ['Supino reto com barra','Peito','anim:supino','Desça a barra até encostar de leve no peito e empurre sem tirar os ombros do banco.'],
       ['Supino inclinado com halteres','Peito','anim:supino','Banco a 30°. Cotovelos a uns 45° do corpo.'],
@@ -643,6 +650,11 @@ const Mock=(()=>{
       ['a5','Camila Rocha','Saúde e postura','567890',true,null,''],
       ['a6','Lucas Martins','Hipertrofia','678901',false,null,'']
     ];
+    /* contas fictícias (senha de todas: treino123; o hash é calculado no primeiro uso) */
+    d.contas.push({id:'c-personal',email:'personal@exemplo.com',hash:'SEED',confirmado:true,papel:'personal',aluno_id:null});
+    d.contas.push({id:'c-a1',email:'mariana@exemplo.com',hash:'SEED',confirmado:true,papel:'aluno',aluno_id:'a1'});
+    d.contas.push({id:'c-a2',email:'rafael@exemplo.com',hash:'SEED',confirmado:true,papel:'aluno',aluno_id:'a2'});
+    d.contas.push({id:'c-a4',email:'pedro@exemplo.com',hash:'SEED',confirmado:true,papel:'aluno',aluno_id:'a4'});
     AL.forEach(a=>d.alunos.push({id:a[0],nome:a[1],objetivo:a[2],codigo:a[3],ativo:a[4],treino_ate:a[5],obs:a[6],criado_em:new Date(agora-60*864e5).toISOString()}));
     const PLANO={
       A:['Peito, ombros e tríceps',[['Supino reto com barra',4,'8-10',30,90,'Normal',''],['Supino inclinado com halteres',3,'10-12',14,75,'Normal',''],['Elevação lateral',3,'12-15',6,60,'Normal','Última série até a falha'],['Tríceps na polia',3,'12',20,60,'Drop-set','Na última série, tire metade do peso e continue'],['Abdominal supra',3,'20',null,45,'Normal','']]],
@@ -714,33 +726,114 @@ function txt(v,max,nome,obrig){
 }
 function copia(x){return JSON.parse(JSON.stringify(x))}
 
+/* ---------- contas (demonstração). Com o banco: Supabase Auth faz isso (senha com bcrypt no servidor) ---------- */
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function hashSenha(email,senha){return sha256('treino-do-dia:'+email.toLowerCase()+':'+senha)}
+async function prepararContas(){const B=Mock.base();let m=false;for(const c of B.contas){if(c.hash==='SEED'){c.hash=await hashSenha(c.email,'treino123');m=true}}if(m)Mock.salvar();return B}
+function emailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)&&e.length<=254}
+function senhaProblema(s){if(s.length<8)return'A senha precisa ter pelo menos 8 caracteres.';if(!/[a-zA-Z]/.test(s)||!/[0-9]/.test(s))return'Use letras e números na senha.';if(s.length>72)return'A senha pode ter no máximo 72 caracteres.';return''}
+function mascararEmail(e){const p=String(e).split('@');return(p[0]||'').slice(0,1)+'***@'+(p[1]||'')}
+function enviarEmailDemo(B,para,tipo){B.emails=B.emails.filter(x=>!(x.para===para&&x.tipo===tipo));const m={para,tipo,token:novoId().replace(/-/g,''),em:Date.now()};B.emails.push(m);return m}
+function abrirSessaoConta(B,c){
+  if(c.papel==='aluno'){const a=B.alunos.find(x=>x.id===c.aluno_id);if(!a||!a.ativo)return{erro:'Seu acesso está pausado. Fale com o seu Personal.'}}
+  guardarSessao({papel:c.papel,aluno_id:c.aluno_id||null,conta_id:c.id,email:c.email});return{ok:true};
+}
+function normEmail(e){return String(e||'').trim().toLowerCase()}
+
 const DB={
   modo:CFG.MODO,
   async sessao(){return sessaoLocal()},
-  async entrarPersonal(email,senha){
-    await espera(150);
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim()))throw new Error('Digite um e-mail válido.');
-    if(String(senha).length<6)throw new Error('A senha tem pelo menos 6 caracteres.');
-    const s={papel:'personal'};guardarSessao(s);return s;
+  /* entrar com e-mail e senha (Personal e aluno). Banco: sb.auth.signInWithPassword */
+  async entrar(email,senha){
+    await espera(150);const B=await prepararContas();email=normEmail(email);
+    if(!emailOk(email))return{erro:'Digite um e-mail válido.'};
+    if(!senha)return{erro:'Digite a senha.'};
+    if(Mock.limite('login:'+email))return{erro:'Muitas tentativas. Espere 15 minutos ou toque em "Esqueci a senha".'};
+    const c=B.contas.find(x=>x.email===email);
+    if(!c||c.hash!==await hashSenha(email,senha)){Mock.errou('login:'+email);return{erro:'E-mail ou senha incorretos.'}}
+    if(!c.confirmado)return{erro:'Falta confirmar o seu e-mail. Abra o link que enviamos para '+email+'.',naoConfirmado:true};
+    return abrirSessaoConta(B,c);
   },
-  async entrarAluno(codigo){
-    await espera(150);
-    codigo=String(codigo).replace(/\D/g,'');
+  /* primeiro acesso do aluno: confere o código. Banco: rpc('codigo_disponivel') */
+  async verificarCodigo(codigo){
+    await espera(150);const B=await prepararContas();codigo=String(codigo).replace(/\D/g,'');
     if(codigo.length!==6)return{erro:'Digite os 6 números do código.'};
     if(Mock.limite('codigo'))return{erro:'Muitas tentativas erradas. Espere 15 minutos e tente de novo.'};
-    const a=Mock.base().alunos.find(x=>x.codigo===codigo);
+    const a=B.alunos.find(x=>x.codigo===codigo);
     if(!a){Mock.errou('codigo');return{erro:'Código não encontrado. Confira com o seu Personal.'}}
     if(!a.ativo)return{erro:'Seu acesso está pausado. Fale com o seu Personal.'};
-    const s={papel:'aluno',aluno_id:a.id};guardarSessao(s);return{aluno_id:a.id};
+    const c=B.contas.find(x=>x.aluno_id===a.id);
+    if(c)return{erro:'Este código já foi usado para criar a conta '+mascararEmail(c.email)+'. Entre com e-mail e senha ou toque em "Esqueci a senha".'};
+    return{ok:true,nome:primeiroNome(a.nome)};
   },
+  /* cria a conta do aluno e manda o e-mail de confirmação. Banco: sb.auth.signUp({email,password,options:{data:{codigo},emailRedirectTo}}) */
+  async criarConta(codigo,email,senha,senha2){
+    const v=await this.verificarCodigo(codigo);if(v.erro)return v;
+    const B=Mock.base();email=normEmail(email);
+    if(!emailOk(email))return{erro:'Digite um e-mail válido.'};
+    const ps=senhaProblema(senha);if(ps)return{erro:ps};
+    if(senha!==senha2)return{erro:'As duas senhas não estão iguais.'};
+    if(B.contas.some(x=>x.email===email))return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
+    const a=B.alunos.find(x=>x.codigo===String(codigo).replace(/\D/g,''));
+    B.contas.push({id:novoId(),email,hash:await hashSenha(email,senha),confirmado:false,papel:'aluno',aluno_id:a.id});
+    enviarEmailDemo(B,email,'confirmar');Mock.salvar();return{ok:true,email};
+  },
+  /* Banco: sb.auth.resend({type:'signup',email}) */
+  async reenviarConfirmacao(email){
+    const B=Mock.base();email=normEmail(email);const c=B.contas.find(x=>x.email===email);
+    if(!c||c.confirmado)return{ok:true};
+    const ult=B.emails.find(x=>x.para===email&&x.tipo==='confirmar');
+    if(ult&&Date.now()-ult.em<60000)return{erro:'Espere 1 minuto para pedir de novo.'};
+    enviarEmailDemo(B,email,'confirmar');Mock.salvar();return{ok:true};
+  },
+  /* link do e-mail de confirmação. Banco: o Supabase confirma e o app recebe a sessão na URL */
+  async confirmarEmail(tk){
+    const B=Mock.base(),m=B.emails.find(x=>x.tipo==='confirmar'&&x.token===tk);
+    if(!m||Date.now()-m.em>24*3600e3)return{erro:'Este link expirou ou já foi usado. Entre com e-mail e senha para receber outro.'};
+    const c=B.contas.find(x=>x.email===m.para);if(!c)return{erro:'Conta não encontrada.'};
+    c.confirmado=true;B.emails=B.emails.filter(x=>x!==m);Mock.salvar();return abrirSessaoConta(B,c);
+  },
+  /* esqueci a senha: a resposta é sempre a mesma (não revela se o e-mail tem conta). Banco: sb.auth.resetPasswordForEmail */
+  async pedirNovaSenha(email){
+    await espera(150);const B=await prepararContas();email=normEmail(email);
+    if(!emailOk(email))return{erro:'Digite um e-mail válido.'};
+    const c=B.contas.find(x=>x.email===email);
+    if(c){const ult=B.emails.find(x=>x.para===email&&x.tipo==='senha');if(!(ult&&Date.now()-ult.em<60000)){enviarEmailDemo(B,email,'senha');Mock.salvar()}}
+    return{ok:true};
+  },
+  /* link do e-mail de recuperação → senha nova. Banco: sb.auth.updateUser({password}) com a sessão de recuperação */
+  async redefinirSenha(tk,senha,senha2){
+    const B=Mock.base(),m=B.emails.find(x=>x.tipo==='senha'&&x.token===tk);
+    if(!m||Date.now()-m.em>3600e3)return{erro:'Este link expirou ou já foi usado. Peça outro em "Esqueci a senha".'};
+    const ps=senhaProblema(senha);if(ps)return{erro:ps};
+    if(senha!==senha2)return{erro:'As duas senhas não estão iguais.'};
+    const c=B.contas.find(x=>x.email===m.para);if(!c)return{erro:'Conta não encontrada.'};
+    c.hash=await hashSenha(c.email,senha);c.confirmado=true;B.emails=B.emails.filter(x=>x!==m);Mock.salvar();
+    return abrirSessaoConta(B,c);
+  },
+  /* trocar a senha estando logado. Banco: confere a atual com signInWithPassword e chama updateUser */
+  async trocarSenha(atual,nova,nova2){
+    const s=sessaoLocal();if(!s)throw new Error('Entre de novo.');
+    const B=await prepararContas(),c=B.contas.find(x=>x.id===s.conta_id);if(!c)throw new Error('Conta não encontrada.');
+    if(c.hash!==await hashSenha(c.email,atual))throw new Error('A senha atual está errada.');
+    const ps=senhaProblema(nova);if(ps)throw new Error(ps);
+    if(nova!==nova2)throw new Error('As duas senhas novas não estão iguais.');
+    if(nova===atual)throw new Error('A senha nova precisa ser diferente da atual.');
+    c.hash=await hashSenha(c.email,nova);Mock.salvar();
+  },
+  /* Personal: tira a conta do aluno (ele cria de novo com o código; o histórico fica). Banco: rpc('desvincular_aluno') */
+  async desvincularConta(alunoId){exigePersonal();const B=Mock.base();const em=B.contas.filter(c=>c.aluno_id===alunoId).map(c=>c.email);B.contas=B.contas.filter(c=>c.aluno_id!==alunoId);B.emails=B.emails.filter(m=>em.indexOf(m.para)<0);Mock.salvar()},
+  /* só na demonstração: o "e-mail" que seria enviado aparece na tela */
+  emailDemo(email,tipo){if(DB.modo!=='demo')return null;const B=Mock.base();return B.emails.find(x=>x.para===normEmail(email)&&x.tipo===tipo)||null},
   async sair(){guardarSessao(null)},
   /* carrega tudo o que o usuário pode ver (o RLS do banco fará esse mesmo recorte) */
   async carregar(){
     await espera(120);
     const s=sessaoLocal(),B=Mock.base();
     if(!s)throw new Error('Sessão expirada. Entre de novo.');
+    if(!s.conta_id||!B.contas.some(c=>c.id===s.conta_id)){guardarSessao(null);throw new Error('Sua sessão terminou. Entre de novo com e-mail e senha.')}
     fecharAbandonadas(B);
-    if(s.papel==='personal')return copia({personal:B.personal,alunos:B.alunos,exercicios:B.exercicios,treinos:B.treinos,itens:B.itens,sessoes:B.sessoes,series:B.series});
+    if(s.papel==='personal')return copia({personal:B.personal,alunos:B.alunos.map(a=>{const c=B.contas.find(x=>x.aluno_id===a.id);return Object.assign({},a,{conta_email:c?c.email:null,conta_ok:c?c.confirmado:false})}),exercicios:B.exercicios,treinos:B.treinos,itens:B.itens,sessoes:B.sessoes,series:B.series});
     const a=B.alunos.find(x=>x.id===s.aluno_id);
     if(!a||!a.ativo){guardarSessao(null);throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
     const trs=B.treinos.filter(t=>t.aluno_id===a.id),tids=trs.map(t=>t.id);
@@ -765,7 +858,7 @@ const DB={
     const tids=B.treinos.filter(t=>t.aluno_id===id).map(t=>t.id),sids=B.sessoes.filter(s=>s.aluno_id===id).map(s=>s.id);
     B.itens=B.itens.filter(i=>tids.indexOf(i.treino_id)<0);B.treinos=B.treinos.filter(t=>t.aluno_id!==id);
     B.series=B.series.filter(s=>sids.indexOf(s.sessao_id)<0);B.sessoes=B.sessoes.filter(s=>s.aluno_id!==id);
-    B.alunos=B.alunos.filter(a=>a.id!==id);Mock.salvar();
+    B.contas=B.contas.filter(c=>c.aluno_id!==id);B.alunos=B.alunos.filter(a=>a.id!==id);Mock.salvar();
   },
   async salvarExercicio(e){
     exigePersonal();await espera(80);const B=Mock.base();
@@ -912,7 +1005,7 @@ function gerarCodigo(B){let c;do{c=String(Math.floor(100000+Math.random()*900000
    ===================================================================== */
 let SES=null;   /* {papel, aluno_id} */
 let D=null;     /* dados carregados */
-const U={tab:null,aluno:null,sub:'treinos',treino:null,busca:'',grupo:'',arquivados:false,evoEx:null,hist:{},escolha:null,rasc:{},concluido:null,loginPapel:'aluno',loginErr:'',esforco:null,pickBusca:'',pickGrupo:'',pickTreino:null,bancoBusca:'',bancoGrupo:'',exRasc:null,exRascUsado:false};
+const U={tab:null,aluno:null,sub:'treinos',treino:null,busca:'',grupo:'',arquivados:false,evoEx:null,hist:{},escolha:null,rasc:{},concluido:null,tela:'entrar',loginErr:'',authEmail:'',authCodigo:'',authNome:'',authToken:'',naoConfirmado:false,esforco:null,pickBusca:'',pickGrupo:'',pickTreino:null,bancoBusca:'',bancoGrupo:'',exRasc:null,exRascUsado:false};
 
 /* ---------- consultas aos dados carregados ---------- */
 const alunoDe=id=>D.alunos.find(a=>a.id===id);
@@ -1019,36 +1112,62 @@ function vAluno(){
   return vATreino();
 }
 
-/* ---------- login ---------- */
+/* ---------- login, primeiro acesso, confirmação de e-mail e senha nova ---------- */
+function campoSenha(id,ac,rot){return'<label class="w">'+rot+'<input id="'+id+'" type="password" autocomplete="'+ac+'" maxlength="72"></label>'}
+function emailDemoHtml(email,tipo){
+  const m=DB.emailDemo(email,tipo);if(!m)return'';
+  const conf=tipo==='confirmar';
+  return'<div class="demo-mail"><div class="mut sm-t">📧 <b>Simulação do e-mail</b> (com o banco ligado ele chega de verdade na caixa de entrada)</div><div class="mail">'+
+    '<div class="sm-t"><b>De:</b> Treino do Dia<br><b>Para:</b> '+esc(m.para)+'<br><b>Assunto:</b> '+(conf?'Confirme seu e-mail':'Criar uma senha nova')+'</div>'+
+    '<p>'+(conf?'Olá! Toque no botão para ativar sua conta no Treino do Dia.':'Recebemos um pedido para criar uma senha nova. O link vale por 1 hora. Se não foi você, ignore este e-mail.')+'</p>'+
+    '<button class="b p w" data-act="linkDemo" data-tipo="'+tipo+'" data-token="'+esc(m.token)+'">'+(conf?'Confirmar e-mail':'Criar senha nova')+'</button></div></div>';
+}
 function telaLogin(){
-  const al=U.loginPapel==='aluno';
-  return '<div class="login"><div class="card">'+
-    '<div class="login-brand">'+logoSvg('lg')+'</div>'+
-    '<h2>Treino do Dia</h2><p class="mut" style="margin:6px 0 14px">Seu treino no celular, série por série.</p>'+
-    '<div class="role-seg" role="tablist"><button class="'+(al?'on':'')+'" data-act="loginPapel" data-v="aluno" role="tab" aria-selected="'+al+'">Sou aluno</button><button class="'+(!al?'on':'')+'" data-act="loginPapel" data-v="personal" role="tab" aria-selected="'+!al+'">Sou o Personal</button></div>'+
-    (al?
-      '<form data-sub="entrarAluno" autocomplete="off"><label class="mut" for="l-code" style="display:block;margin-bottom:6px">Digite o código de 6 números que o seu Personal passou</label>'+
-      '<input id="l-code" class="code-inp" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="Código de 6 números">'+
-      '<div class="err" id="l-err">'+esc(U.loginErr)+'</div><button class="b p w" type="submit">Entrar</button></form>'
-    :
-      '<form data-sub="entrarPersonal"><div class="f"><input class="w" id="l-email" type="email" autocomplete="username" placeholder="Seu e-mail" aria-label="E-mail"><input class="w" id="l-senha" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha"></div>'+
-      '<div class="err" id="l-err">'+esc(U.loginErr)+'</div><button class="b p w" type="submit">Entrar</button></form>'
-    )+
-    (DB.modo==='demo'?'<div class="demo-box"><b>Modo demonstração</b> — tudo aqui é fictício e fica só neste aparelho. Aluno de teste: código <b>123456</b>. Personal: qualquer e-mail e senha (6+ letras).'+
-      '<div class="btns"><button class="b sm" data-act="demoAluno">Ver como aluno</button><button class="b sm" data-act="demoPersonal">Ver como Personal</button></div></div>':'')+
-    '</div></div>';
+  const t=U.tela||'entrar',err='<div class="err" id="l-err" role="alert">'+esc(U.loginErr)+'</div>';
+  const voltar='<div style="margin-top:6px"><button class="link-b" data-act="tela" data-v="entrar">‹ Voltar para entrar</button></div>';
+  let h='<div class="login"><div class="card"><div class="login-brand">'+logoSvg('lg')+'</div>';
+  if(t==='codigo'){
+    h+='<h2>Primeiro acesso</h2><p class="mut" style="margin:6px 0 14px">Digite o código de 6 números que o seu Personal passou.</p>'+
+      '<form data-sub="codigo" autocomplete="off"><input id="l-code" class="code-inp" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••••" aria-label="Código de 6 números" value="'+esc(U.authCodigo)+'">'+err+'<button class="b p w" type="submit">Continuar</button></form>'+voltar;
+  }else if(t==='cadastro'){
+    h+='<h2>Olá, '+esc(U.authNome)+'!</h2><p class="mut" style="margin:6px 0 14px">Agora crie sua conta. É com este e-mail e senha que você vai entrar no app.</p>'+
+      '<form data-sub="cadastro" class="f"><label class="w">Seu e-mail<input id="c-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="254" value="'+esc(U.authEmail)+'"></label>'+
+      campoSenha('c-senha','new-password','Crie uma senha')+campoSenha('c-senha2','new-password','Repita a senha')+
+      '<div class="w dica-senha">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button>'+err+'<button class="b p w" type="submit">Criar minha conta</button></div></form>'+voltar;
+  }else if(t==='confirme'){
+    h+='<h2>Confirme seu e-mail</h2><p style="margin:10px 0 6px">Enviamos um link para <b>'+esc(U.authEmail)+'</b>.</p><p class="mut" style="margin:0 0 12px">Abra o e-mail e toque em “Confirmar e-mail” para ativar sua conta. Não chegou? Veja a caixa de spam.</p>'+
+      err+'<button class="b w" data-act="reenviar">Reenviar e-mail</button>'+emailDemoHtml(U.authEmail,'confirmar')+voltar;
+  }else if(t==='esqueci'){
+    h+='<h2>Esqueci a senha</h2><p class="mut" style="margin:6px 0 14px">Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>'+
+      '<form data-sub="esqueci" class="f"><label class="w">E-mail<input id="e-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" maxlength="254" value="'+esc(U.authEmail)+'"></label><div class="w">'+err+'<button class="b p w" type="submit">Enviar link</button></div></form>'+voltar;
+  }else if(t==='esqueciOk'){
+    h+='<h2>Confira seu e-mail</h2><p style="margin:10px 0 12px">Se existir uma conta com <b>'+esc(U.authEmail)+'</b>, enviamos um link para criar uma senha nova. O link vale por 1 hora.</p><p class="mut sm-t" style="margin:0">Não chegou? Veja a caixa de spam ou confira se digitou o e-mail certo.</p>'+
+      emailDemoHtml(U.authEmail,'senha')+voltar;
+  }else if(t==='novaSenha'){
+    h+='<h2>Criar senha nova</h2><p class="mut" style="margin:6px 0 14px">Escolha uma senha nova para a sua conta.</p>'+
+      '<form data-sub="novaSenha" class="f">'+campoSenha('n-senha','new-password','Senha nova')+campoSenha('n-senha2','new-password','Repita a senha nova')+
+      '<div class="w dica-senha">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button>'+err+'<button class="b p w" type="submit">Salvar e entrar</button></div></form>'+voltar;
+  }else{
+    h+='<h2>Treino do Dia</h2><p class="mut" style="margin:6px 0 14px">Seu treino no celular, série por série.</p>'+
+      '<form data-sub="entrar" class="f"><label class="w">E-mail<input id="l-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" maxlength="254" value="'+esc(U.authEmail)+'"></label>'+
+      campoSenha('l-senha','current-password','Senha')+
+      '<div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button>'+err+
+      (U.naoConfirmado?'<button type="button" class="b sm w" style="margin-bottom:8px" data-act="reenviar">Reenviar e-mail de confirmação</button>':'')+
+      '<button class="b p w" type="submit">Entrar</button></div></form>'+
+      '<div style="margin-top:4px"><button class="link-b" data-act="tela" data-v="esqueci">Esqueci a senha</button></div>'+
+      '<div class="primeiro"><b>Primeiro acesso?</b><div class="mut sm-t" style="margin-top:2px">Se você é aluno e recebeu um código de 6 números do seu Personal, crie sua conta aqui.</div><button class="b w" style="margin-top:10px" data-act="tela" data-v="codigo">Criar minha conta com o código</button></div>'+
+      (DB.modo==='demo'?'<div class="demo-box"><b>Modo demonstração</b> — tudo é fictício e fica só neste aparelho. Os e-mails não são enviados: aparecem aqui na tela.<br>Contas de teste (senha <b>treino123</b>): personal@exemplo.com e mariana@exemplo.com (aluna). Para testar o primeiro acesso, use o código <b>345678</b>.'+
+        '<div class="btns"><button class="b sm" data-act="demoAluno">Ver como aluno</button><button class="b sm" data-act="demoPersonal">Ver como Personal</button></div></div>':'');
+  }
+  return h+'</div></div>';
 }
-async function entrarAluno(codigo){
-  U.loginErr='';
-  try{
-    const r=await DB.entrarAluno(codigo);
-    if(r.erro){U.loginErr=r.erro;const e=$('#l-err');if(e)e.textContent=r.erro;return}
-    await abrirApp();
-  }catch(e){erro(e)}
-}
-async function entrarPersonal(email,senha){
-  try{await DB.entrarPersonal(email,senha);U.loginErr='';await abrirApp()}
-  catch(e){U.loginErr=e.message;const el=$('#l-err');if(el)el.textContent=e.message}
+function irTela(t){U.tela=t;U.loginErr='';if(t!=='entrar')U.naoConfirmado=false;render();window.scrollTo(0,0);const i=document.querySelector('.login input');if(i&&t!=='confirme'&&t!=='esqueciOk')i.focus()}
+function erroLogin(msg){U.loginErr=msg;const e=$('#l-err');if(e)e.textContent=msg}
+async function fazerEntrar(email,senha){
+  U.authEmail=normEmail(email);
+  const r=await DB.entrar(email,senha);
+  if(r.erro){U.naoConfirmado=!!r.naoConfirmado;U.loginErr=r.erro;render();return}
+  U.loginErr='';U.naoConfirmado=false;U.tela='entrar';await abrirApp();
 }
 async function abrirApp(){
   SES=await DB.sessao();
@@ -1111,13 +1230,13 @@ function vPAlunos(){
   h+='<div class="lst" id="lst-alunos">'+(lst.length?lst.map(a=>{
     const n=treinosDe(a.id).length,ab=abertaDe(a.id);
     return '<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+
-      (ab?'Treinando agora':esc(ultimoTreinoTxt(a.id)))+' · '+plural(n,'treino','treinos')+'</span></span>'+(ab?'<span class="tag ac">agora</span>':'')+'<span class="go">›</span></button>';
+      (ab?'Treinando agora':esc(ultimoTreinoTxt(a.id)))+' · '+plural(n,'treino','treinos')+(a.conta_email?'':' · sem conta')+'</span></span>'+(ab?'<span class="tag ac">agora</span>':'')+'<span class="go">›</span></button>';
   }).join(''):'<div class="card empty"><span class="ic">👥</span>'+(q?'Nenhum aluno com esse nome.':U.arquivados?'Nenhum aluno arquivado.':'Cadastre seu primeiro aluno no botão “+ Novo aluno”.')+'</div>')+'</div>';
   if(nArq||U.arquivados)h+='<div style="text-align:center;margin-top:10px"><button class="link-b" data-act="verArquivados">'+(U.arquivados?'‹ Voltar para os alunos ativos':'Ver arquivados ('+nArq+')')+'</button></div>';
   return h;
 }
 function linkApp(){return location.origin+location.pathname.replace(/index\.html$/,'')}
-function textoConvite(a){return 'Oi, '+primeiroNome(a.nome)+'! Seu treino está no app Treino do Dia 💪\n\n1) Abra: '+linkApp()+'\n2) Toque em "Sou aluno" e digite o código: '+a.codigo+'\n\nDica: adicione o app à Tela de Início do celular para abrir mais rápido.'}
+function textoConvite(a){return 'Oi, '+primeiroNome(a.nome)+'! Seu treino está no app Treino do Dia 💪\n\n1) Abra: '+linkApp()+'\n2) Toque em "Criar minha conta com o código" e digite: '+a.codigo+'\n3) Crie seu e-mail e senha e confirme pelo e-mail que vai chegar.\n\nDica: adicione o app à Tela de Início do celular para abrir mais rápido.'}
 function vPAluno(){
   const a=alunoDe(U.aluno);if(!a){U.aluno=null;return vPAlunos()}
   let h='<button class="back" data-act="voltarAlunos">‹ Alunos</button>';
@@ -1125,8 +1244,12 @@ function vPAluno(){
      '<div class="mut">'+esc(a.objetivo||'Sem objetivo anotado')+'</div></div><button class="b sm" data-act="editarAluno" data-id="'+esc(a.id)+'">Editar</button></div>'+
      '<div class="tags">'+(a.ativo?'':'<span class="tag bad">Arquivado</span>')+validadeTag(a)+'<span class="tag">'+esc(ultimoTreinoTxt(a.id))+'</span></div>'+
      (a.obs?'<div class="cmt">📝 '+esc(a.obs)+'</div>':'')+
-     '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--ln)"><div class="lbl" style="color:var(--mut)">Código de acesso do aluno</div><div class="codigo">'+esc(a.codigo)+'</div>'+
-     '<div class="btns"><a class="b sm wa" href="https://wa.me/?text='+encodeURIComponent(textoConvite(a))+'" target="_blank" rel="noopener">Enviar no WhatsApp</a><button class="b sm" data-act="copiarConvite" data-id="'+esc(a.id)+'">Copiar convite</button></div></div></div>';
+     '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--ln)">'+(a.conta_email?
+       '<div class="lbl" style="color:var(--mut)">Conta do aluno</div><div style="margin-top:4px;word-break:break-all"><b>'+esc(a.conta_email)+'</b> '+(a.conta_ok?'<span class="tag ok">confirmada</span>':'<span class="tag warn">falta confirmar o e-mail</span>')+'</div>'+
+       '<div class="btns"><button class="b sm" data-act="desvincular" data-id="'+esc(a.id)+'">Desvincular conta</button></div><div class="mut sm-t" style="margin-top:6px">Esqueceu a senha? O aluno usa “Esqueci a senha” na tela de entrar.</div>'
+     :
+       '<div class="lbl" style="color:var(--mut)">Código para o primeiro acesso</div><div class="codigo">'+esc(a.codigo)+'</div><div class="mut sm-t" style="margin-top:4px">'+esc(primeiroNome(a.nome))+' ainda não criou a conta. Envie o convite:</div>'+
+       '<div class="btns"><a class="b sm wa" href="https://wa.me/?text='+encodeURIComponent(textoConvite(a))+'" target="_blank" rel="noopener">Enviar no WhatsApp</a><button class="b sm" data-act="copiarConvite" data-id="'+esc(a.id)+'">Copiar convite</button></div>')+'</div></div>';
   h+='<div class="seg2" role="tablist">'+[['treinos','Treinos'],['historico','Histórico'],['evolucao','Evolução']].map(s=>'<button class="'+(U.sub===s[0]?'on':'')+'" data-act="subAba" data-v="'+s[0]+'" role="tab" aria-selected="'+(U.sub===s[0])+'">'+s[1]+'</button>').join('')+'</div>';
   if(U.sub==='historico')return h+vHistorico(a.id);
   if(U.sub==='evolucao')return h+vEvolucao(a.id);
@@ -1375,6 +1498,7 @@ function vAjustes(){
   const P=SES.papel==='personal';
   let h='<h2 class="h">Ajustes</h2>';
   if(P)h+='<div class="card"><b>Seu nome</b><div class="mut sm-t">Aparece na saudação.</div><div class="f" style="margin-top:8px;grid-template-columns:minmax(0,1fr) auto"><input id="aj-nome" maxlength="60" placeholder="Ex.: Danilo" value="'+esc(D.personal.nome)+'" aria-label="Seu nome"><button class="b p" data-act="salvarNome">Salvar</button></div></div>';
+  h+='<div class="card"><b>👤 Minha conta</b><div class="mut" style="margin-top:4px;word-break:break-all">'+esc(SES.email||'')+'</div><div class="btns"><button class="b sm" data-act="trocarSenha">Trocar senha</button></div></div>';
   const on=pushLigado();
   h+='<div class="card"><div class="row"><b>🔔 Avisos no celular</b>'+(on?'<span class="tag ok">Ligados</span>':'')+'</div>'+
     '<div class="mut" style="margin-top:4px">'+(P?'Receba um aviso quando um aluno terminar o treino (com o comentário dele).':'Receba um aviso quando o Personal mudar o seu treino e um lembrete nos dias de treino.')+'</div>';
@@ -1570,10 +1694,19 @@ const ACT={
   msgOk:()=>{const f=msgOk;fecharMsg();if(f)f()},
   fecharSheet:()=>fecharSheet(),
   aba:el=>{fecharSheet();irAba(el.dataset.tab)},
-  loginPapel:el=>{U.loginPapel=el.dataset.v;U.loginErr='';render();const i=$(U.loginPapel==='aluno'?'#l-code':'#l-email');if(i)i.focus()},
-  demoAluno:()=>entrarAluno('123456'),
-  demoPersonal:()=>entrarPersonal('personal@exemplo.com','demonstracao'),
-  sair:()=>showMsg('Sair da conta neste celular?',async()=>{await DB.sair();clearInterval(descT);desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.concluido=null;U.rasc={};render();window.scrollTo(0,0)},'Sair'),
+  tela:el=>irTela(el.dataset.v),
+  demoAluno:()=>rodar(()=>fazerEntrar('mariana@exemplo.com','treino123')),
+  demoPersonal:()=>rodar(()=>fazerEntrar('personal@exemplo.com','treino123')),
+  verSenha:el=>{const ins=document.querySelectorAll('.login input[autocomplete$="password"], #sheet input[autocomplete$="password"]');const mostrar=ins[0]&&ins[0].type==='password';ins.forEach(i=>i.type=mostrar?'text':'password');el.textContent=mostrar?'Esconder senha':'Mostrar senha'},
+  reenviar:()=>rodar(async()=>{const r=await DB.reenviarConfirmacao(U.authEmail);if(r.erro)return erroLogin(r.erro);U.loginErr='';if(U.tela==='entrar'){U.tela='confirme'}render();toast('E-mail de confirmação enviado de novo')}),
+  linkDemo:el=>rodar(async()=>{
+    if(el.dataset.tipo==='senha'){U.authToken=el.dataset.token;irTela('novaSenha');return}
+    const r=await DB.confirmarEmail(el.dataset.token);if(r.erro)return erroLogin(r.erro);
+    U.tela='entrar';await abrirApp();toast('E-mail confirmado! Bem-vindo(a) ao Treino do Dia 💪');
+  }),
+  trocarSenha:()=>abrirSheet('Trocar senha','<form data-sub="trocarSenha" class="f">'+campoSenha('t-atual','current-password','Senha atual')+campoSenha('t-nova','new-password','Senha nova')+campoSenha('t-nova2','new-password','Repita a senha nova')+'<div class="w dica-senha" style="margin-top:0">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button><button class="b p w" type="submit">Salvar senha nova</button></div></form>'),
+  desvincular:el=>{const a=alunoDe(el.dataset.id);showMsg('Desvincular a conta de '+a.nome+'? '+primeiroNome(a.nome)+' sai do app e vai precisar criar a conta de novo com o código. Os treinos e o histórico continuam guardados.',()=>rodar(async()=>{await DB.desvincularConta(a.id);await recarregar();toast('Conta desvinculada')}),'Desvincular')},
+  sair:()=>showMsg('Sair da conta neste celular?',async()=>{await DB.sair();clearInterval(descT);desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.concluido=null;U.rasc={};U.tela='entrar';U.loginErr='';render();window.scrollTo(0,0)},'Sair'),
   /* personal */
   abrirAluno:el=>{U.tab='alunos';U.aluno=el.dataset.id;U.treino=null;U.sub=el.dataset.sub||'treinos';U.evoEx=null;render();window.scrollTo(0,0)},
   voltarAlunos:()=>{U.aluno=null;render();window.scrollTo(0,0)},
@@ -1654,8 +1787,12 @@ const ACT={
   descartar:el=>showMsg('Cancelar este treino? As séries marcadas hoje serão apagadas.',()=>rodar(async()=>{await DB.descartarSessao(el.dataset.id);U.rasc={};desc=null;tickDescanso();await recarregar();window.scrollTo(0,0)}),'Cancelar treino')
 };
 const SUB={
-  entrarAluno:()=>entrarAluno(val('l-code')),
-  entrarPersonal:()=>entrarPersonal(val('l-email'),val('l-senha')),
+  entrar:()=>rodar(()=>fazerEntrar(val('l-email'),val('l-senha'))),
+  codigo:()=>rodar(async()=>{const c=val('l-code');U.authCodigo=c;const r=await DB.verificarCodigo(c);if(r.erro)return erroLogin(r.erro);U.authNome=r.nome;irTela('cadastro')}),
+  cadastro:()=>rodar(async()=>{const em=val('c-email');U.authEmail=normEmail(em);const r=await DB.criarConta(U.authCodigo,em,val('c-senha'),val('c-senha2'));if(r.erro)return erroLogin(r.erro);U.authCodigo='';irTela('confirme')}),
+  esqueci:()=>rodar(async()=>{const em=val('e-email');const r=await DB.pedirNovaSenha(em);if(r.erro)return erroLogin(r.erro);U.authEmail=normEmail(em);irTela('esqueciOk')}),
+  novaSenha:()=>rodar(async()=>{const r=await DB.redefinirSenha(U.authToken,val('n-senha'),val('n-senha2'));if(r.erro)return erroLogin(r.erro);U.authToken='';U.tela='entrar';await abrirApp();toast('Senha nova salva ✓')}),
+  trocarSenha:()=>rodar(async()=>{await DB.trocarSenha(val('t-atual'),val('t-nova'),val('t-nova2'));fecharSheet();toast('Senha trocada ✓')}),
   salvarAluno:f=>rodar(async()=>{const id=f.dataset.id||null;const a=await DB.salvarAluno({id,nome:val('fa-nome'),objetivo:val('fa-obj'),treino_ate:val('fa-ate'),obs:val('fa-obs')});fecharSheet();if(!id){U.tab='alunos';U.aluno=a.id;U.sub='treinos'}await recarregar();toast(id?'Aluno salvo':'Aluno cadastrado! Código: '+a.codigo)}),
   salvarExercicio:f=>rodar(async()=>{
     const url=U.midiaEdit;
@@ -1697,7 +1834,7 @@ document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#msgbox').hidden)fecharMsg();else if(!$('#sheet').hidden)fecharSheet()}});
 /* código do aluno: entra sozinho ao completar os 6 números */
-document.addEventListener('input',e=>{if(e.target.id==='l-code'){e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);if(e.target.value.length===6)entrarAluno(e.target.value)}});
+document.addEventListener('input',e=>{if(e.target.id==='l-code'){e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);if(e.target.value.length===6)SUB.codigo()}});
 /* volta ao app: recarrega (pega mudanças feitas em outro aparelho) */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SES&&D&&$('#sheet').hidden&&!document.activeElement.matches('input,textarea,select'))recarregar()});
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener&&matchMedia('(prefers-color-scheme: dark)').addEventListener('change',aplicarCorBarra);

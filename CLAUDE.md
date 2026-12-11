@@ -1,0 +1,70 @@
+# CLAUDE.md — Treino do Personal
+
+## 1. Visão geral
+- **O que é:** app de treino (PWA) de **uso interno**, só para os alunos do próprio Danilo (Personal Trainer presencial). **Não é produto à venda:** sem Kiwify, sem teste grátis, sem página de vendas, sem vários Personais. Existe **um** Personal (o Danilo, administrador) e os alunos dele.
+- **Irmão do "Diário do Personal"** (repositório `teamdaniloluizconsultoria-png/diario-do-personal`): mesmo visual, mesmas regras de código e de celular. Aquele repositório e os bancos dele (`rncrapyjszmyokpiuaks` e o antigo `jiudjwiicarrzrcpdknt`) são **só leitura** como referência: **nunca alterar**.
+- **Substitui o uso do MFIT** pelo Danilo. Não copiar GIFs, textos ou dados do MFIT (são de lá). Não exportar dados do MFIT.
+- **Conversa com o Danilo:** sempre em português simples. Ele está autorizado automaticamente para coisas de rotina.
+
+## 2. Estrutura de arquivos
+- `/index.html` — o app inteiro (login, visão do Personal, visão do aluno). **Arquivo único**, HTML5 + CSS3 + JS Vanilla, **zero build** (sem React/npm/bundler).
+- `/sw.js` — Service Worker: só avisos push (não guarda páginas em cache).
+- `/manifest.webmanifest`, `/favicon.svg`, `/icon-192.png`, `/icon-512.png`, `/icon-maskable-512.png`, `/apple-touch-icon.png` — PWA. Ícones gerados por `node ferramentas/icones.js` (Playwright) a partir do `favicon.svg`.
+- `/supabase-schema.sql` — schema **planejado** do banco (ainda não aplicado).
+- **Caminhos sempre relativos** (`sw.js`, `icon-192.png`, `./`): o GitHub Pages serve o app em `/treino-do-personal/`.
+
+## 3. Regras técnicas (iguais ao Diário)
+- **Nunca** `alert()`/`confirm()`: usar `showMsg(txt, onOk, okTxt)`. Toda ação que apaga ou arquiva pede confirmação.
+- **Todo texto de usuário passa por `esc()`**. **Nunca** `onclick` com texto: os cliques são delegados por `data-act` (+ `data-id`, `data-v`…) e tratados no objeto `ACT`; formulários por `data-sub` (`SUB`), digitação por `data-inp` (`INP`), mudanças por `data-chg` (`CHG`).
+- **Celular a 360 px:** sem rolagem horizontal (`overflow-x: clip`, `minmax(0,1fr)` nas grids, `.lst` com `grid-template-columns:minmax(0,1fr)`), `font-size:16px` em input/select/textarea, alvos de toque de ~32 px ou mais, texto nunca escondido atrás do menu de baixo.
+- Header com `top:0; padding-top: calc(env(safe-area-inset-top,0px) + 8px)`.
+- Tela de abertura `#splash` (some no `abrirApp()`; no máximo 10 s).
+- Plurais com `plural()`/`diasTxt()`; números com `numBR()`/`kg()` (vírgula decimal, sem depender do idioma do aparelho).
+- **CSP** no `<meta>` do `index.html`: scripts só do site + jsDelivr/unpkg; conexões só `*.supabase.co`. Ao ligar o Supabase, trocar `*.supabase.co` pela URL exata do projeto.
+- Repositório: **nunca** commitar segredos (service_role, `sb_secret_`, VAPID privada, senhas, tokens) nem dados pessoais reais (nomes, telefones, e-mails de alunos). Dados de exemplo são **fictícios**. Commits com autor noreply:
+  `git -c user.name=teamdaniloluizconsultoria-png -c user.email=361266689+teamdaniloluizconsultoria-png@users.noreply.github.com commit ...`
+
+## 4. Visual ("iOS Liquid Glass", igual ao Diário)
+- Cores claro: fundo `#F2F2F7`, superfície `rgba(255,255,255,.78)`, texto `#111318`/`#6E6E73`, acento `#10B981` (`#059669`), botão primário `#111318`. Escuro: fundo `#0B0D11`, superfície `rgba(24,27,34,.74)`, texto `#F5F5F7`, botão primário `#10B981` com texto `#051B11`.
+- Tema claro/escuro com o botão de sol (canto superior direito), salvo em `localStorage` `treino_personal_theme`.
+- Logo: squircle com "T" preto e o check verde (classe `.pulse-clock-hand`, gira a cada 10 s). Menu de baixo em pílula, sem logo.
+
+## 5. Funções da primeira versão
+**Personal** (menu: Início · Alunos · Exercícios · Ajustes)
+- **Início:** quantos alunos treinaram hoje / na semana; "Treinando agora"; "Precisa de atenção" (7+ dias sem treinar, treino vencendo em 7 dias ou vencido, aluno sem treino); últimos treinos feitos com esforço e recado do aluno.
+- **Alunos:** cadastrar/editar (nome, objetivo, validade do treino, anotação privada), código de 6 dígitos (enviar pelo WhatsApp / copiar convite / gerar novo), arquivar (pausa o acesso) e apagar de vez (só arquivado). Dentro do aluno: Treinos | Histórico | Evolução.
+- **Treinos do aluno:** A/B/C… (até 12), reordenar, duplicar, apagar, copiar todos de outro aluno. Cada exercício (até 30 por treino): séries (1–20), repetições (texto: "10-12", "30s"), carga (kg, opcional), descanso (s), método (Normal, Bi-set, Tri-set, Drop-set, Rest-pause, Pirâmide, Isometria) e observação.
+- **Biblioteca de exercícios:** nome (único), grupo muscular, **GIF/vídeo** (enviar do celular, colar link https:// — YouTube/Instagram/Drive abrem em outra página — ou uma das 10 animações de demonstração) e dica de execução. Exercício em uso não pode ser apagado.
+
+**Aluno** (menu: Treino · Histórico · Evolução · Ajustes)
+- **Treino de hoje:** o próximo da sequência (A → B → C → A) depois do último feito; pode trocar. Mostra orientação do Personal, validade e a lista com GIF.
+- **Durante o treino:** cronômetro, barra de progresso, cada série com carga e reps (já preenchidas com o que fez da última vez) e botão ✓; ao marcar, abre o **descanso** (contagem regressiva, +15 s, pular, vibra no fim). A tela fica acesa (Wake Lock). Finalizar pede esforço (1–5) e recado opcional ao Personal; cancelar apaga as séries do dia. Treino esquecido aberto por 6 h fecha sozinho.
+- **Histórico:** frequência das últimas 8 semanas + lista dos treinos (toque para ver séries). **Evolução:** por exercício, carga do começo × agora (%), gráfico da maior carga por treino e registros.
+- **Ajustes:** avisos no celular, tema, instalar app, sair.
+
+**Animações de demonstração** (`ANIM` no `index.html`): desenhos simples em SVG feitos para este app (agachamento, supino, remada, rosca, elevação lateral, abdominal, tríceps na polia, extensora, puxada, elevação pélvica). Referência no banco: `midia_url = 'anim:<nome>'`.
+
+## 6. Camada de dados (modo demonstração) — PENDENTE ligar o Supabase
+- Ainda **não existe projeto Supabase** para este app (plano grátis no limite de 2 projetos; o Danilo libera a vaga por volta de **18/12** e **não quer nada apagado antes**). **Não criar nem apagar projeto Supabase** sem ele pedir.
+- Hoje `CFG.MODO = 'demo'`: as telas só falam com o objeto **`DB`**, que usa o **`Mock`** (dados fictícios no `localStorage` `treino_personal_demo_v1`; sessão em `treino_personal_sessao_v1`). O Mock aplica as **mesmas regras** do banco (limites, dono, status da sessão, código, tentativas). Ajustes → "Restaurar dados de exemplo" volta ao começo.
+- Demonstração: aluno de teste com código **123456** (Mariana, fictícia); Personal entra com qualquer e-mail válido e senha de 6+ caracteres.
+- **Para ligar o Supabase (próximo passo):**
+  1. Criar o projeto (região São Paulo) quando o Danilo liberar a vaga; aplicar `supabase-schema.sql` como migration; rodar o advisor de segurança.
+  2. Auth: ligar e-mail/senha (Personal) e **Anonymous sign-ins** (aluno) — de preferência com CAPTCHA; criar o usuário do Danilo e `INSERT INTO personal(user_id) ...`.
+  3. No `index.html`: carregar `@supabase/supabase-js` com versão fixa + SRI (como no Diário), preencher `CFG.SUPABASE_URL`/`SUPABASE_KEY` (publishable), `CFG.MODO='supabase'`, e trocar o corpo de cada função do `DB` pela consulta/RPC equivalente:
+     `entrarPersonal` → `auth.signInWithPassword`; `entrarAluno` → `auth.signInAnonymously` + `rpc('claim_code')`; `carregar` → selects em paralelo (`Promise.all`) + `rpc('alunos_do_personal')` (Personal) / `rpc('meu_personal_nome')`; `salvar*`/`apagar*`/`mover*`/`copiarTreinos` → insert/update/delete nas tabelas (o RLS libera só o Personal); `iniciarSessao`/`marcarSerie`/`finalizarSessao`/`descartarSessao` → RPCs de mesmo nome; `novoCodigo` → `rpc('novo_codigo')`; `enviarMidia` → Storage bucket `midias` (até 15 MB); `restaurarDemo` some.
+  4. Avisos push: gerar par VAPID (pública em `CFG.VAPID_PUBLIC_KEY`, privada só no Vault), Edge Function `push` (como a `push-personal` do Diário), completar `_avisar_personal()` com `pg_net`, chamar `rpc('registrar_push')` no `ativarPush()` e `remover_push` ao sair. Lembrete do aluno nos dias de treino e aviso "seu treino mudou" ficam para depois.
+  5. Migrar os alunos reais à mão (cadastrar no app); **não** importar do MFIT.
+- **Banco planejado** (`supabase-schema.sql`): tabelas `personal` (um só), `alunos`, `codigos_acesso`, `vinculos`, `exercicios`, `treinos`, `treino_itens`, `sessoes`, `series_feitas`, `push_inscricoes`, `tentativas`. RLS em todas; aluno lê só o que é dele (sem `obs` e sem código); escrita do aluno só pelas RPCs; toda RPC com `REVOKE ... FROM PUBLIC, anon` + `GRANT ... TO authenticated`; funções internas (`_...`) sem GRANT. `claim_code` com limite de 5 erros em 15 min.
+  - **Testado em 2026-12-11** num Postgres 16 local descartável (com `auth`/`storage` simulados, nada aplicado em Supabase): schema aplica sem erro; aluno vê só os próprios dados, não lê código nem `obs`, não grava treino nem sessão direto, não mexe em sessão de outro aluno nem em sessão finalizada; `anon` sem tabela e sem função; push só de serviços conhecidos; exercício em uso não apaga; ninguém vira Personal pela API. (O teste achou e corrigiu um erro no gatilho de limites.)
+
+## 7. Revisão a cada entrega
+1. **Segurança:** regra de negócio no banco e no Mock; RPC nova com REVOKE/GRANT; `esc()` + `data-*`; nada de segredo ou dado real no commit.
+2. **Celular:** abrir em **360 px** no Chromium (Playwright) nas visões do Personal e do aluno: sem rolagem horizontal, nada atrás do menu de baixo, botões ~32 px, confirmação antes de apagar, mensagens em português simples.
+3. **Documentação:** este arquivo e o `supabase-schema.sql` atualizados; o relatório ao Danilo diz o que foi e o que não foi testado.
+
+## 8. Ideias para depois (não feitas)
+- Modelos de treino prontos (sem aluno) para aplicar em vários alunos.
+- Avaliação física (medidas, fotos, % de gordura).
+- Funcionar sem internet na academia (cache do app + fila de séries).
+- Lembrete push nos dias de treino e aviso "seu treino foi atualizado".

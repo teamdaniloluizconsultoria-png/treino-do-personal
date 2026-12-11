@@ -62,8 +62,9 @@ CREATE TABLE public.exercicios (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   nome        text NOT NULL CHECK (char_length(nome) BETWEEN 1 AND 80),
   grupo       text NOT NULL CHECK (grupo IN ('Peito','Costas','Pernas','Glúteos','Ombros','Bíceps','Tríceps','Abdômen','Cardio','Outros')),
-  -- GIF/vídeo: link https://, caminho no Storage (bucket "midias") ou animação embutida 'anim:<nome>'
-  midia_url   text NOT NULL DEFAULT '' CHECK (midia_url = '' OR midia_url ~ '^anim:[a-z]+$' OR (midia_url ~ '^https://' AND char_length(midia_url) <= 2048)),
+  -- GIF/vídeo: link https:// (inclusive o Storage, bucket "midias"), animação embutida 'anim:<nome>'
+  -- ou fotos do Free Exercise DB (domínio público) 'fedb:<id>'
+  midia_url   text NOT NULL DEFAULT '' CHECK (midia_url = '' OR midia_url ~ '^anim:[a-z]+$' OR midia_url ~ '^fedb:[A-Za-z0-9_-]{1,120}$' OR (midia_url ~ '^https://' AND char_length(midia_url) <= 2048)),
   dica        text NOT NULL DEFAULT '' CHECK (char_length(dica) <= 500),
   criado_em   timestamptz NOT NULL DEFAULT now()
 );

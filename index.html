@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" id="meta-theme-color" content="#F2F2F7">
@@ -226,6 +226,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac);box-
 .midia.g{width:100%;height:auto;aspect-ratio:1/1;max-height:min(62vh,420px);border-radius:18px;font-size:46px;background:var(--sf-solid)}
 .midia.g img,.midia.g video{object-fit:contain}
 .midia.m{width:76px;height:76px}
+.midia.fotos{background:#FFFFFF}
+.midia.fotos img{position:absolute;inset:0}
+.midia.fotos img.f2{animation:trocaFoto 2.4s steps(1,end) infinite}
+@keyframes trocaFoto{0%{opacity:0}50%{opacity:1}}
+.midia.g.fotos{aspect-ratio:3/2}
+@media(prefers-reduced-motion:reduce){.midia.fotos img.f2{animation:none;opacity:0}}
+.credito{font-size:11.5px;color:var(--mut);margin-top:6px}
+.credito a{color:inherit}
 button.midia{padding:0;cursor:pointer}
 .midia .lk{position:absolute;right:3px;bottom:3px;font-size:11px;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:0 4px}
 .anim-ink{stroke:currentColor;fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
@@ -448,6 +456,16 @@ const TABS={
   aluno:[['treino','💪','Treino'],['historico','📅','Histórico'],['evolucao','📈','Evolução'],['ajustes','⚙️','Ajustes']]
 };
 const MAX_MIDIA_DEMO=1.5*1024*1024;
+/* Banco de exercícios com fotos: Free Exercise DB (github.com/yuhonas/free-exercise-db), domínio público (Unlicense).
+   Cada exercício tem 2 fotos (início e fim do movimento); o app alterna as duas como um GIF.
+   As fotos dos exercícios de exemplo ficam copiadas em /midias/exercicios/ (mais rápido e sem depender de terceiros);
+   as demais vêm do CDN jsDelivr. Referência guardada no exercício: midia_url = 'fedb:<id>'. */
+const FEDB_BASE='https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/';
+const FEDB_LOCAL=new Set(['Barbell_Bench_Press_-_Medium_Grip','Incline_Dumbbell_Press','Butterfly','Pushups','Wide-Grip_Lat_Pulldown','Bent_Over_Barbell_Row','Seated_Cable_Rows','Barbell_Squat','Leg_Press','Leg_Extensions','Lying_Leg_Curls','Dumbbell_Lunges','Barbell_Hip_Thrust','Thigh_Abductor','Side_Lateral_Raise','Dumbbell_Shoulder_Press','Barbell_Curl','Hammer_Curls','Triceps_Pushdown','Standing_Dumbbell_Triceps_Extension','Crunches','Plank','Bicycling_Stationary','Jogging_Treadmill']);
+function fedbFoto(id,n){return FEDB_LOCAL.has(id)?'midias/exercicios/'+id+'/'+n+'.jpg':FEDB_BASE+'exercises/'+encodeURIComponent(id)+'/'+n+'.jpg'}
+const MUSCULO_GRUPO={abdominals:'Abdômen',chest:'Peito',lats:'Costas','middle back':'Costas','lower back':'Costas',traps:'Costas',quadriceps:'Pernas',hamstrings:'Pernas',calves:'Pernas',adductors:'Pernas',glutes:'Glúteos',abductors:'Glúteos',shoulders:'Ombros',biceps:'Bíceps',forearms:'Bíceps',triceps:'Tríceps',neck:'Outros'};
+const BUSCA_PT=[['supino','bench press'],['agachamento','squat'],['rosca','curl'],['remada','row'],['puxada','pulldown'],['triceps','triceps'],['elevacao lateral','lateral raise'],['desenvolvimento','shoulder press'],['abdominal','crunch'],['prancha','plank'],['afundo','lunge'],['passada','lunge'],['flexora','leg curl'],['extensora','leg extension'],['crucifixo','fly'],['voador','butterfly'],['flexao','push'],['terra','deadlift'],['panturrilha','calf'],['gluteo','glute'],['elevacao pelvica','hip thrust'],['esteira','treadmill'],['bicicleta','bicycl'],['barra fixa','pull-up'],['mergulho','dip'],['paralela','dip'],['encolhimento','shrug'],['stiff','stiff'],['halter','dumbbell'],['barra','barbell'],['polia','cable'],['cabo','cable'],['maquina','machine'],['adutora','adduct'],['abdutora','abduct'],['bola','ball'],['elastico','band'],['kettlebell','kettlebell'],['alongamento','stretch'],['corda','rope']];
+function semAcento(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s);
@@ -535,7 +553,7 @@ function animSvg(k){
   });
   return s+'</svg>';
 }
-function midiaOk(url){return !url||/^anim:[a-z]+$/.test(url)||/^https:\/\/[^\s"'<>]+$/i.test(url)||/^data:(image|video)\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(url)}
+function midiaOk(url){return !url||/^anim:[a-z]+$/.test(url)||/^fedb:[A-Za-z0-9_-]{1,120}$/.test(url)||/^https:\/\/[^\s"'<>]+$/i.test(url)||/^data:(image|video)\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(url)}
 function ehLinkVideo(url){return /^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be|instagram\.com|vimeo\.com|tiktok\.com|drive\.google\.com)\//i.test(url)}
 function midiaHtml(url,cls,act){
   cls=cls||'';
@@ -543,6 +561,7 @@ function midiaHtml(url,cls,act){
   const fim=act?'</button>':'</div>';
   if(!url||!midiaOk(url))return'<'+tag+' class="midia '+cls+'" aria-label="Exercício sem GIF">🏋️'+fim;
   if(url.indexOf('anim:')===0)return'<'+tag+' class="midia '+cls+'" aria-label="Ver demonstração">'+animSvg(url.slice(5))+fim;
+  if(url.indexOf('fedb:')===0){const id=url.slice(5);return'<'+tag+' class="midia fotos '+cls+'" aria-label="Ver exercício"><img src="'+esc(fedbFoto(id,0))+'" alt="" loading="lazy" decoding="async"><img class="f2" src="'+esc(fedbFoto(id,1))+'" alt="" loading="lazy" decoding="async">'+fim}
   if(ehLinkVideo(url))return'<'+tag+' class="midia '+cls+'" aria-label="Ver vídeo">▶️<span class="lk">vídeo</span>'+fim;
   if(/^data:video\/|\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url))return'<'+tag+' class="midia '+cls+'" aria-label="Ver vídeo"><video src="'+esc(url)+'" autoplay loop muted playsinline preload="metadata"></video>'+fim;
   return'<'+tag+' class="midia '+cls+'" aria-label="Ver GIF"><img src="'+esc(url)+'" alt="" loading="lazy" decoding="async">'+fim;
@@ -560,7 +579,7 @@ const Mock=(()=>{
   const tent={};
   function base(){
     if(B)return B;
-    try{const j=localStorage.getItem(LS.demo);if(j){const x=JSON.parse(j);if(x&&x.v===1){B=x;return B}}}catch(e){}
+    try{const j=localStorage.getItem(LS.demo);if(j){const x=JSON.parse(j);if(x&&x.v===2){B=x;return B}}}catch(e){}
     B=seed();salvar();return B;
   }
   function salvar(){
@@ -570,7 +589,7 @@ const Mock=(()=>{
   function reset(){B=seed();salvar()}
   function seed(){
     const agora=new Date();
-    const d={v:1,personal:{nome:''},alunos:[],exercicios:[],treinos:[],itens:[],sessoes:[],series:[]};
+    const d={v:2,personal:{nome:''},alunos:[],exercicios:[],treinos:[],itens:[],sessoes:[],series:[]};
     const EX=[
       ['Supino reto com barra','Peito','anim:supino','Desça a barra até encostar de leve no peito e empurre sem tirar os ombros do banco.'],
       ['Supino inclinado com halteres','Peito','anim:supino','Banco a 30°. Cotovelos a uns 45° do corpo.'],
@@ -597,7 +616,8 @@ const Mock=(()=>{
       ['Bicicleta ergométrica','Cardio','',''],
       ['Esteira','Cardio','','']
     ];
-    EX.forEach((e,i)=>d.exercicios.push({id:'e'+(i+1),nome:e[0],grupo:e[1],midia_url:e[2],dica:e[3]}));
+    const FOTO={'Supino reto com barra':'Barbell_Bench_Press_-_Medium_Grip','Supino inclinado com halteres':'Incline_Dumbbell_Press','Crucifixo na máquina':'Butterfly','Flexão de braço':'Pushups','Puxada frontal':'Wide-Grip_Lat_Pulldown','Remada curvada com barra':'Bent_Over_Barbell_Row','Remada baixa no cabo':'Seated_Cable_Rows','Agachamento livre':'Barbell_Squat','Leg press 45°':'Leg_Press','Cadeira extensora':'Leg_Extensions','Mesa flexora':'Lying_Leg_Curls','Afundo com halteres':'Dumbbell_Lunges','Elevação pélvica':'Barbell_Hip_Thrust','Abdução na máquina':'Thigh_Abductor','Elevação lateral':'Side_Lateral_Raise','Desenvolvimento com halteres':'Dumbbell_Shoulder_Press','Rosca direta':'Barbell_Curl','Rosca martelo':'Hammer_Curls','Tríceps na polia':'Triceps_Pushdown','Tríceps francês':'Standing_Dumbbell_Triceps_Extension','Abdominal supra':'Crunches','Prancha':'Plank','Bicicleta ergométrica':'Bicycling_Stationary','Esteira':'Jogging_Treadmill'};
+    EX.forEach((e,i)=>d.exercicios.push({id:'e'+(i+1),nome:e[0],grupo:e[1],midia_url:FOTO[e[0]]?'fedb:'+FOTO[e[0]]:e[2],dica:e[3]}));
     const ex=n=>d.exercicios.find(e=>e.nome===n).id;
     const dAte=n=>{const x=new Date();x.setDate(x.getDate()+n);return iso(x)};
     const AL=[
@@ -877,7 +897,7 @@ function gerarCodigo(B){let c;do{c=String(Math.floor(100000+Math.random()*900000
    ===================================================================== */
 let SES=null;   /* {papel, aluno_id} */
 let D=null;     /* dados carregados */
-const U={tab:null,aluno:null,sub:'treinos',treino:null,busca:'',grupo:'',arquivados:false,evoEx:null,hist:{},escolha:null,rasc:{},concluido:null,loginPapel:'aluno',loginErr:'',esforco:null,pickBusca:'',pickGrupo:'',pickTreino:null};
+const U={tab:null,aluno:null,sub:'treinos',treino:null,busca:'',grupo:'',arquivados:false,evoEx:null,hist:{},escolha:null,rasc:{},concluido:null,loginPapel:'aluno',loginErr:'',esforco:null,pickBusca:'',pickGrupo:'',pickTreino:null,bancoBusca:'',bancoGrupo:'',exRasc:null,exRascUsado:false};
 
 /* ---------- consultas aos dados carregados ---------- */
 const alunoDe=id=>D.alunos.find(a=>a.id===id);
@@ -1351,7 +1371,7 @@ function vAjustes(){
   if(!instalado())h+='<div class="card"><b>📲 Instalar no celular</b><div class="mut" style="margin-top:4px">'+(ehIOS()?'No Safari: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”.':'No Chrome: toque nos três pontinhos (⋮) e depois em “Instalar app” ou “Adicionar à tela inicial”.')+'</div></div>';
   if(DB.modo==='demo')h+='<div class="card"><b>🧪 Modo demonstração</b><div class="mut" style="margin-top:4px">Todos os alunos e treinos são fictícios e ficam só neste aparelho. Quando o banco for ligado, entram os dados reais.</div>'+(P?'<div class="btns"><button class="b sm" data-act="restaurarDemo">Restaurar dados de exemplo</button></div>':'')+'</div>';
   h+='<button class="b w" style="margin-top:6px" data-act="sair">Sair da conta</button>';
-  h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Personal · uso interno</p>';
+  h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Personal · uso interno<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
   return h;
 }
 async function registroSW(){
@@ -1409,8 +1429,8 @@ function sheetAluno(id){
     '<button class="b p w" type="submit" style="margin-top:10px">Salvar</button>'+
     (id?'<div style="text-align:center;margin-top:8px"><button type="button" class="link-b" data-act="novoCodigo" data-id="'+esc(id)+'">Gerar novo código de acesso</button></div>':'')+'</form>');
 }
-function sheetExercicio(id,depois){
-  const e=id?exDe(id):{nome:'',grupo:U.grupo||'',midia_url:'',dica:''};
+function sheetExercicio(id,depois,rasc){
+  const e=rasc||(id?exDe(id):{nome:'',grupo:U.grupo||'',midia_url:'',dica:''});
   U.midiaEdit=e.midia_url||'';
   const anims=Object.keys(ANIM);
   abrirSheet(id?'Editar exercício':'Novo exercício',
@@ -1418,7 +1438,8 @@ function sheetExercicio(id,depois){
     '<label class="w">Nome<input id="fe-nome" maxlength="80" autocomplete="off" value="'+esc(e.nome)+'" placeholder="Ex.: Supino reto com barra"></label>'+
     '<label class="w">Grupo muscular<select id="fe-grupo"><option value="">Escolha…</option>'+GRUPOS.map(g=>'<option'+(g===e.grupo?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label>'+
     '<div class="w"><div class="mut" style="font-weight:600;font-size:13px;margin-bottom:6px">GIF ou vídeo do exercício</div><div id="fe-prev">'+previaMidia()+'</div>'+
-      '<div class="up" style="margin-top:8px"><label class="b sm p" style="cursor:pointer">📷 Enviar do celular<input type="file" id="fe-file" accept="image/gif,image/*,video/mp4,video/webm,video/quicktime" data-chg="arquivoMidia"></label>'+
+      '<button type="button" class="b p w" style="margin-top:8px" data-act="abrirBanco">🔎 Buscar no banco de exercícios (fotos)</button>'+
+      '<div class="up" style="margin-top:8px"><label class="b sm" style="cursor:pointer">📷 Enviar do celular<input type="file" id="fe-file" accept="image/gif,image/*,video/mp4,video/webm,video/quicktime" data-chg="arquivoMidia"></label>'+
       '<button type="button" class="b sm" data-act="midiaLimpar">Tirar</button></div>'+
       '<input id="fe-url" style="width:100%;margin-top:8px" inputmode="url" placeholder="ou cole um link (https://…)" aria-label="Link do GIF ou vídeo" data-inp="midiaUrl" value="'+esc(U.midiaEdit.indexOf('https://')===0?U.midiaEdit:'')+'">'+
       '<details style="margin-top:8px"><summary class="mut sm-t" style="cursor:pointer;min-height:32px;display:flex;align-items:center">Usar uma animação de demonstração</summary><div class="chips" style="flex-wrap:wrap">'+anims.map(k=>'<button type="button" data-act="midiaAnim" data-v="'+k+'">'+esc(ANIM_NOMES[k])+'</button>').join('')+'</div></details></div>'+
@@ -1428,14 +1449,51 @@ function sheetExercicio(id,depois){
 }
 function previaMidia(){
   const u=U.midiaEdit;
+  if(u&&u.indexOf('fedb:')===0)return'<div style="max-width:240px">'+midiaHtml(u,'g')+'</div>'+creditoFedb();
   if(!u)return'<div class="mut sm-t">Sem GIF ainda. Grave você mesmo fazendo o exercício ou cole um link.</div>';
   return '<div style="max-width:200px">'+midiaHtml(u,'g')+'</div>'+(ehLinkVideo(u)?'<div class="mut sm-t" style="margin-top:4px">Link de vídeo: o aluno toca para abrir.</div>':'');
 }
+function creditoFedb(){return'<div class="credito">Fotos: Free Exercise DB (domínio público)</div>'}
+/* ---------- banco de exercícios com fotos (Free Exercise DB) ---------- */
+let FEDB=null,fedbCarregando=null;
+async function carregarFedb(){
+  if(FEDB)return FEDB;
+  if(!fedbCarregando)fedbCarregando=fetch(FEDB_BASE+'dist/exercises.json').then(r=>{if(!r.ok)throw new Error();return r.json()}).then(lst=>{
+    FEDB=lst.filter(x=>x&&typeof x.id==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(x.id)&&Array.isArray(x.images)&&x.images.length>=1).map(x=>({
+      id:x.id,nome:String(x.name||x.id),grupo:x.category==='cardio'?'Cardio':(MUSCULO_GRUPO[(x.primaryMuscles||[])[0]]||'Outros'),
+      equip:String(x.equipment||''),busca:semAcento(x.name)+' '+semAcento((x.primaryMuscles||[]).join(' '))+' '+semAcento(x.equipment)}));
+    return FEDB;
+  }).catch(()=>{fedbCarregando=null;throw new Error('Não foi possível abrir o banco de exercícios. Confira a internet e tente de novo.')});
+  return fedbCarregando;
+}
+function filtroFedb(){
+  const q=semAcento(U.bancoBusca).trim(),termos=[];
+  if(q){let r=q;BUSCA_PT.forEach(([pt,en])=>{if(r.indexOf(pt)>=0){termos.push(en);r=r.replace(pt,' ')}});r.split(/\s+/).filter(Boolean).forEach(t=>termos.push(t))}
+  return FEDB.filter(x=>(!U.bancoGrupo||x.grupo===U.bancoGrupo)&&termos.every(t=>x.busca.indexOf(t)>=0));
+}
+function listaFedb(){
+  if(!FEDB)return'<div class="empty">Carregando o banco de exercícios…</div>';
+  const lst=filtroFedb();
+  if(!lst.length)return'<div class="card empty"><span class="ic">🔎</span>Nada encontrado. Tente outra palavra (ex.: supino, agachamento, rosca, remada).</div>';
+  return'<div class="mut sm-t" style="margin:0 2px 6px">'+plural(lst.length,'exercício','exercícios')+(lst.length>40?' · mostrando 40, refine a busca':'')+'</div><div class="lst">'+lst.slice(0,40).map(x=>
+    '<button class="it" data-act="escolherFedb" data-id="'+esc(x.id)+'">'+midiaHtml('fedb:'+x.id)+'<span class="tx"><b>'+esc(x.nome)+'</b><span>'+esc(x.grupo)+(x.equip?' · '+esc(x.equip):'')+'</span></span><span class="go">›</span></button>').join('')+'</div>';
+}
+async function sheetBanco(){
+  abrirSheet('Banco de exercícios',
+    '<p class="mut sm-t" style="margin-top:0">Mais de 800 exercícios com fotos do movimento. Os nomes estão em inglês, mas pode buscar em português (supino, agachamento, rosca…). Depois é só dar o nome que quiser.</p>'+
+    '<input class="busca" type="search" placeholder="Buscar (ex.: supino inclinado)" aria-label="Buscar no banco de exercícios" data-inp="bancoBusca" value="'+esc(U.bancoBusca)+'">'+
+    '<div class="chips" id="banco-chips">'+chipsBanco()+'</div><div id="banco-lst">'+listaFedb()+'</div>'+creditoFedb(),
+    ()=>{if(U.exRasc&&!U.exRascUsado){const r=U.exRasc;U.exRasc=null;setTimeout(()=>sheetExercicio(r.id,r.depois,r),0)}});
+  try{await carregarFedb();const l=$('#banco-lst');if(l)l.innerHTML=listaFedb()}
+  catch(e){const l=$('#banco-lst');if(l)l.innerHTML='<div class="card empty">'+esc(e.message)+'</div>'}
+}
+function chipsBanco(){return'<button class="'+(!U.bancoGrupo?'on':'')+'" data-act="bancoGrupo" data-v="">Todos</button>'+GRUPOS.filter(g=>g!=='Outros').map(g=>'<button class="'+(U.bancoGrupo===g?'on':'')+'" data-act="bancoGrupo" data-v="'+esc(g)+'">'+esc(g)+'</button>').join('')}
 function sheetMidia(exId){
   const e=exDe(exId);if(!e)return;
   const link=e.midia_url&&ehLinkVideo(e.midia_url);
   abrirSheet(e.nome,
     (link?'<div class="card empty"><span class="ic">▶️</span>O vídeo deste exercício abre em outra página.<div class="btns" style="justify-content:center"><a class="b p" href="'+esc(e.midia_url)+'" target="_blank" rel="noopener">Abrir vídeo</a></div></div>':midiaHtml(e.midia_url,'g'))+
+    (e.midia_url&&e.midia_url.indexOf('fedb:')===0?creditoFedb():'')+
     '<div class="tags" style="margin-top:10px"><span class="tag">'+esc(e.grupo)+'</span></div>'+
     (e.dica?'<div class="card" style="margin-top:10px"><div class="lbl" style="color:var(--mut)">Como fazer</div><div style="margin-top:4px;white-space:pre-wrap">'+esc(e.dica)+'</div></div>':''));
 }
@@ -1538,6 +1596,15 @@ const ACT={
   midiaLimpar:()=>{U.midiaEdit='';const u=$('#fe-url');if(u)u.value='';$('#fe-prev').innerHTML=previaMidia()},
   midiaAnim:el=>{U.midiaEdit='anim:'+el.dataset.v;const u=$('#fe-url');if(u)u.value='';$('#fe-prev').innerHTML=previaMidia()},
   verMidia:el=>sheetMidia(el.dataset.id),
+  abrirBanco:()=>{const f=document.querySelector('form[data-sub=salvarExercicio]');
+    U.exRasc={id:f.dataset.id||null,depois:f.dataset.depois||'',nome:val('fe-nome'),grupo:val('fe-grupo'),dica:val('fe-dica'),midia_url:U.midiaEdit};U.exRascUsado=false;
+    if(!U.bancoGrupo&&U.exRasc.grupo&&U.exRasc.grupo!=='Outros')U.bancoGrupo=U.exRasc.grupo;
+    if(!U.bancoBusca&&U.exRasc.nome)U.bancoBusca=U.exRasc.nome;
+    sheetBanco()},
+  bancoGrupo:el=>{U.bancoGrupo=el.dataset.v;$('#banco-chips').innerHTML=chipsBanco();$('#banco-lst').innerHTML=listaFedb()},
+  escolherFedb:el=>{const x=(FEDB||[]).find(y=>y.id===el.dataset.id);if(!x||!U.exRasc)return;
+    const r=U.exRasc;U.exRascUsado=true;U.exRasc=null;r.midia_url='fedb:'+x.id;if(!r.nome.trim())r.nome=x.nome;if(!r.grupo)r.grupo=x.grupo;
+    fecharSheet();sheetExercicio(r.id,r.depois,r);toast('Fotos escolhidas. Confira o nome e toque em Salvar.')},
   salvarNome:()=>rodar(async()=>{await DB.salvarPerfil(val('aj-nome'));await recarregar();toast('Nome salvo')}),
   restaurarDemo:()=>showMsg('Voltar todos os dados fictícios para o começo? O que você mudou na demonstração será perdido.',()=>rodar(async()=>{await DB.restaurarDemo();await recarregar();toast('Dados de exemplo restaurados')}),'Restaurar'),
   ativarPush:()=>rodar(ativarPush),
@@ -1591,6 +1658,7 @@ const SUB={
 const INP={
   busca:el=>{U.busca=el.value;const l=$('#lst-alunos');if(l){const tmp=document.createElement('div');tmp.innerHTML=vPAlunos();l.innerHTML=tmp.querySelector('#lst-alunos').innerHTML}},
   buscaEx:el=>{U.busca=el.value;$('#lst-ex').innerHTML=listaExercicios(filtroExercicios(U.busca,U.grupo),'editarExercicio')},
+  bancoBusca:el=>{U.bancoBusca=el.value;const l=$('#banco-lst');if(l&&FEDB)l.innerHTML=listaFedb()},
   pickBusca:el=>{U.pickBusca=el.value;$('#pick-lst').innerHTML=listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')},
   midiaUrl:el=>{const v=el.value.trim();U.midiaEdit=v;$('#fe-prev').innerHTML=v&&!midiaOk(v)?'<div class="err" style="text-align:left">O link precisa começar com https://</div>':previaMidia()},
   rasc:el=>{const k=el.dataset.k,o=U.rasc[k]=U.rasc[k]||{};if(el.dataset.campo==='c'){const n=num(el.value);o.c=Number.isNaN(n)?null:n}else o.r=el.value.trim()===''?null:parseInt(el.value,10)}

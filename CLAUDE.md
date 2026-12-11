@@ -15,6 +15,13 @@
 - `/midias/exercicios/<id>/0.jpg` e `1.jpg` — fotos (início e fim do movimento) dos 24 exercícios de exemplo, copiadas do Free Exercise DB e reduzidas para 480 px (ver seção 5.1).
 - **Caminhos sempre relativos** (`sw.js`, `icon-192.png`, `./`): o GitHub Pages serve o app em `/treino-do-personal/`.
 
+## 2.1 Publicação (Netlify) — repositório continua PRIVADO
+- **Endereço:** https://treino-do-dia-app.netlify.app (projeto Netlify `treino-do-dia-app`, id `fd4bcc24-4f69-4ff5-b3ac-08a7687af11e`; "treino-do-dia" e "treinododia" já eram de outras pessoas). Publicado em 2026-12-11, ainda em **modo demonstração** (dados fictícios), a pedido do Danilo.
+- O Danilo quer o repositório **privado** (por isso não usamos GitHub Pages).
+- **Só os arquivos do app vão para o ar:** `index.html`, `sw.js`, `manifest.webmanifest`, `favicon.svg`, ícones PNG, `midias/` e `netlify.toml` (cabeçalhos `noindex`, `nosniff`). **Nunca** publicar `CLAUDE.md`, `supabase-schema.sql`, `ferramentas/` nem `.git`.
+- Como publicar de novo: copiar esses arquivos para uma pasta vazia, pedir ao conector Netlify `deploy-site` com o id acima e rodar, de dentro da pasta, o comando `npx -y @netlify/mcp@latest --site-id ... --proxy-path ...` que ele devolve, com `NODE_USE_ENV_PROXY=1` (no ambiente de nuvem o Node só usa o proxy assim). O ambiente precisa do host `mcp.netlify.com` liberado (liberado em 2026-12-11).
+- A equipe do Netlify está com "login da equipe" ligado para os projetos: se pedir login ao abrir, é essa proteção; para os alunos abrirem, é preciso desligar no projeto (Project configuration → Access & security → Visitor access).
+
 ## 3. Regras técnicas (iguais ao Diário)
 - **Nunca** `alert()`/`confirm()`: usar `showMsg(txt, onOk, okTxt)`. Toda ação que apaga ou arquiva pede confirmação.
 - **Todo texto de usuário passa por `esc()`**. **Nunca** `onclick` com texto: os cliques são delegados por `data-act` (+ `data-id`, `data-v`…) e tratados no objeto `ACT`; formulários por `data-sub` (`SUB`), digitação por `data-inp` (`INP`), mudanças por `data-chg` (`CHG`).

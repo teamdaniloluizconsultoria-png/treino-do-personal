@@ -1016,7 +1016,7 @@ function fecharAbandonadas(B){
    ===================================================================== */
 function erroBanco(e){
   const m=String((e&&e.message)||e||''),c=e&&e.code;
-  if(/Failed to fetch|NetworkError|network|Load failed/i.test(m))return new Error('Sem conexão com a internet. Confira e tente de novo.');
+  if(/Failed to fetch|NetworkError|network|Load failed/i.test(m)){const er=new Error('A internet oscilou e não deu para confirmar. Espere um pouco: a tela vai se atualizar sozinha. Confira antes de tentar de novo.');er.rede=true;return er}
   if(c==='23505')return new Error('Já existe um cadastro com esse nome.');
   if(c==='23503')return new Error('Não dá para apagar: isto está sendo usado em algum treino.');
   if(c==='23514'||c==='22001'||c==='22P02')return new Error('Algum campo está com um valor fora do permitido. Confira e tente de novo.');
@@ -1025,6 +1025,12 @@ function erroBanco(e){
   return new Error(m||'Não foi possível salvar agora. Tente de novo.');
 }
 function ok(r){if(r.error)throw erroBanco(r.error);return r.data}
+/* grava uma vez só: o id é criado no celular; se o mesmo pedido chegar repetido (internet oscilando), o banco recusa a cópia e usamos o que já foi gravado */
+async function inserirUmaVez(tabela,linha,colunas){
+  const r=await sb.from(tabela).insert(linha).select(colunas).single();
+  if(r.error&&r.error.code==='23505'&&linha.id){const j=await sb.from(tabela).select(colunas).eq('id',linha.id).maybeSingle();if(j.data)return j.data}
+  return ok(r);
+}
 async function todas(montar){let out=[],de=0;for(;;){const r=await montar().range(de,de+999);const d=ok(r);out=out.concat(d);if(d.length<1000)break;de+=1000}return out}
 let SUPA_SES=null;
 async function uid(){const {data}=await sb.auth.getSession();return data.session?data.session.user.id:null}
@@ -1153,7 +1159,7 @@ const DBSupa={
     const nome=txt(a.nome,80,'o nome',true);if(nome.length<2)throw new Error('Digite o nome do aluno.');
     const dados={nome,objetivo:txt(a.objetivo,80,'o objetivo'),obs:txt(a.obs,300,'a anotação'),treino_ate:a.treino_ate&&/^\d{4}-\d{2}-\d{2}$/.test(a.treino_ate)?a.treino_ate:null};
     if(a.id){ok(await sb.from('alunos').update(dados).eq('id',a.id));return Object.assign({id:a.id},dados)}
-    const novo=ok(await sb.from('alunos').insert(dados).select('id').single());
+    const novo=await inserirUmaVez('alunos',Object.assign({id:a.novo_id||novoId()},dados),'id');
     const c=ok(await sb.from('codigos_acesso').select('codigo').eq('aluno_id',novo.id).maybeSingle());
     return Object.assign({id:novo.id,codigo:c?c.codigo:''},dados);
   },
@@ -1169,7 +1175,7 @@ const DBSupa={
     const dados={nome,grupo:e.grupo,midia_url:url,dica:txt(e.dica,500,'a dica')};
     try{
       if(e.id){ok(await sb.from('exercicios').update(dados).eq('id',e.id));return Object.assign({id:e.id},dados)}
-      return ok(await sb.from('exercicios').insert(dados).select('id,nome,grupo,midia_url,dica').single());
+      return await inserirUmaVez('exercicios',Object.assign({id:e.novo_id||novoId()},dados),'id,nome,grupo,midia_url,dica');
     }catch(er){if(/cadastro com esse nome/.test(er.message))throw new Error('Já existe um exercício com esse nome na biblioteca.');throw er}
   },
   async apagarExercicio(id){
@@ -1182,7 +1188,7 @@ const DBSupa={
     if(t.id){ok(await sb.from('treinos').update(Object.assign({atualizado_em:new Date().toISOString()},dados)).eq('id',t.id));return Object.assign({id:t.id},dados)}
     const doAluno=D?D.treinos.filter(x=>x.aluno_id===t.aluno_id):[];
     if(doAluno.length>=12)throw new Error('Cada aluno pode ter até 12 treinos.');
-    return ok(await sb.from('treinos').insert(Object.assign({aluno_id:t.aluno_id,ordem:doAluno.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados)).select('id,aluno_id,nome,foco,obs,ordem').single());
+    return await inserirUmaVez('treinos',Object.assign({id:t.novo_id||novoId(),aluno_id:t.aluno_id,ordem:doAluno.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados),'id,aluno_id,nome,foco,obs,ordem');
   },
   async apagarTreino(id){ok(await sb.from('treinos').delete().eq('id',id))},
   async moverTreino(id,dir){
@@ -1213,7 +1219,7 @@ const DBSupa={
     if(i.id){ok(await sb.from('treino_itens').update(dados).eq('id',i.id));return Object.assign({id:i.id},dados)}
     const doTreino=D.itens.filter(x=>x.treino_id===i.treino_id);
     if(doTreino.length>=30)throw new Error('Cada treino pode ter até 30 exercícios.');
-    return ok(await sb.from('treino_itens').insert(Object.assign({treino_id:i.treino_id,exercicio_id:i.exercicio_id,ordem:doTreino.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados)).select('id').single());
+    return await inserirUmaVez('treino_itens',Object.assign({id:i.novo_id||novoId(),treino_id:i.treino_id,exercicio_id:i.exercicio_id,ordem:doTreino.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados),'id');
   },
   async apagarItem(id){ok(await sb.from('treino_itens').delete().eq('id',id))},
   async moverItem(id,dir){
@@ -1808,7 +1814,7 @@ function fecharSheet(){const el=$('#sheet');el.hidden=true;el.innerHTML='';docum
 function sheetAluno(id){
   const a=id?alunoDe(id):{nome:'',objetivo:'',obs:'',treino_ate:''};
   abrirSheet(id?'Editar aluno':'Novo aluno',
-    '<form data-sub="salvarAluno" data-id="'+esc(id||'')+'"><div class="f">'+
+    '<form data-sub="salvarAluno" data-id="'+esc(id||'')+'" data-novo="'+novoId()+'"><div class="f">'+
     '<label class="w">Nome<input id="fa-nome" maxlength="80" autocomplete="off" value="'+esc(a.nome)+'" placeholder="Nome e sobrenome"></label>'+
     '<label class="w">Objetivo<input id="fa-obj" maxlength="80" value="'+esc(a.objetivo)+'" placeholder="Ex.: hipertrofia, emagrecimento"></label>'+
     '<label class="w">Treino válido até<input id="fa-ate" type="date" value="'+esc(a.treino_ate||'')+'"></label>'+
@@ -1822,7 +1828,7 @@ function sheetExercicio(id,depois,rasc){
   U.midiaEdit=e.midia_url||'';
   const anims=Object.keys(ANIM);
   abrirSheet(id?'Editar exercício':'Novo exercício',
-    '<form data-sub="salvarExercicio" data-id="'+esc(id||'')+'" data-depois="'+esc(depois||'')+'"><div class="f">'+
+    '<form data-sub="salvarExercicio" data-id="'+esc(id||'')+'" data-novo="'+novoId()+'" data-depois="'+esc(depois||'')+'"><div class="f">'+
     '<label class="w">Nome<input id="fe-nome" maxlength="80" autocomplete="off" value="'+esc(e.nome)+'" placeholder="Ex.: Supino reto com barra"></label>'+
     '<label class="w">Grupo muscular<select id="fe-grupo"><option value="">Escolha…</option>'+GRUPOS.map(g=>'<option'+(g===e.grupo?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label>'+
     '<div class="w"><div class="mut" style="font-weight:600;font-size:13px;margin-bottom:6px">GIF ou vídeo do exercício</div><div id="fe-prev">'+previaMidia()+'</div>'+
@@ -1888,7 +1894,7 @@ function sheetMidia(exId){
 function sheetTreinoInfo(id,alunoId){
   const t=id?D.treinos.find(x=>x.id===id):{nome:'Treino '+String.fromCharCode(65+Math.min(25,treinosDe(alunoId).length)),foco:'',obs:''};
   abrirSheet(id?'Editar treino':'Novo treino',
-    '<form data-sub="salvarTreino" data-id="'+esc(id||'')+'" data-aluno="'+esc(alunoId||'')+'"><div class="f">'+
+    '<form data-sub="salvarTreino" data-id="'+esc(id||'')+'" data-novo="'+novoId()+'" data-aluno="'+esc(alunoId||'')+'"><div class="f">'+
     '<label class="w">Nome<input id="ft-nome" maxlength="40" value="'+esc(t.nome)+'" placeholder="Ex.: Treino A"></label>'+
     '<label class="w">Foco<input id="ft-foco" maxlength="80" value="'+esc(t.foco)+'" placeholder="Ex.: Peito e tríceps"></label>'+
     '<label class="w">Orientação para o aluno<textarea id="ft-obs" maxlength="300" placeholder="Ex.: aqueça 5 minutos antes">'+esc(t.obs||'')+'</textarea></label>'+
@@ -1898,7 +1904,7 @@ function sheetItem(it,novoEx,treinoId){
   const e=exDe(novoEx||it.exercicio_id);
   it=it||{series:3,reps:'10-12',carga:'',descanso:60,metodo:'Normal',obs:''};
   abrirSheet(e?e.nome:'Exercício',
-    '<form data-sub="salvarItem" data-id="'+esc(it.id||'')+'" data-ex="'+esc(novoEx||'')+'" data-treino="'+esc(treinoId||'')+'"><div class="f f3">'+
+    '<form data-sub="salvarItem" data-id="'+esc(it.id||'')+'" data-novo="'+novoId()+'" data-ex="'+esc(novoEx||'')+'" data-treino="'+esc(treinoId||'')+'"><div class="f f3">'+
     '<label>Séries<input id="fi-series" inputmode="numeric" maxlength="2" value="'+esc(it.series)+'"></label>'+
     '<label>Repetições<input id="fi-reps" maxlength="20" value="'+esc(it.reps)+'" placeholder="10-12"></label>'+
     '<label>Carga (kg)<input id="fi-carga" inputmode="decimal" maxlength="6" value="'+esc(it.carga==null?'':numBR(it.carga))+'" placeholder="—"></label>'+
@@ -1936,7 +1942,7 @@ function sheetFinalizar(sid){
 /* =====================================================================
    AÇÕES (cliques delegados por data-act: nada de onclick com texto)
    ===================================================================== */
-async function rodar(fn){try{await fn()}catch(e){erro(e)}}
+async function rodar(fn){try{await fn()}catch(e){erro(e);if(e&&e.rede&&SES&&D)setTimeout(recarregar,4000)}}
 const ACT={
   tema:()=>{alternarTema();if(SES&&U.tab==='ajustes')render()},
   msgFechar:()=>fecharMsg(),
@@ -2043,17 +2049,17 @@ const SUB={
   esqueci:()=>rodar(async()=>{const em=val('e-email');const r=await DB.pedirNovaSenha(em);if(r.erro)return erroLogin(r.erro);U.authEmail=normEmail(em);irTela('esqueciOk')}),
   novaSenha:()=>rodar(async()=>{const r=await DB.redefinirSenha(U.authToken,val('n-senha'),val('n-senha2'));if(r.erro)return erroLogin(r.erro);U.authToken='';U.tela='entrar';await abrirApp();toast('Senha nova salva ✓')}),
   trocarSenha:()=>rodar(async()=>{await DB.trocarSenha(val('t-atual'),val('t-nova'),val('t-nova2'));fecharSheet();toast('Senha trocada ✓')}),
-  salvarAluno:f=>rodar(async()=>{const id=f.dataset.id||null;const a=await DB.salvarAluno({id,nome:val('fa-nome'),objetivo:val('fa-obj'),treino_ate:val('fa-ate'),obs:val('fa-obs')});fecharSheet();if(!id){U.tab='alunos';U.aluno=a.id;U.sub='treinos'}await recarregar();toast(id?'Aluno salvo':'Aluno cadastrado! Código: '+a.codigo)}),
+  salvarAluno:f=>rodar(async()=>{const id=f.dataset.id||null;const a=await DB.salvarAluno({id,novo_id:f.dataset.novo,nome:val('fa-nome'),objetivo:val('fa-obj'),treino_ate:val('fa-ate'),obs:val('fa-obs')});fecharSheet();if(!id){U.tab='alunos';U.aluno=a.id;U.sub='treinos'}await recarregar();toast(id?'Aluno salvo':'Aluno cadastrado! Código: '+a.codigo)}),
   salvarExercicio:f=>rodar(async()=>{
     const url=U.midiaEdit;
-    const e=await DB.salvarExercicio({id:f.dataset.id||null,nome:val('fe-nome'),grupo:val('fe-grupo'),midia_url:url,dica:val('fe-dica')});
+    const e=await DB.salvarExercicio({id:f.dataset.id||null,novo_id:f.dataset.novo,nome:val('fe-nome'),grupo:val('fe-grupo'),midia_url:url,dica:val('fe-dica')});
     const depois=f.dataset.depois;fecharSheet();await recarregar();
     if(depois&&depois.indexOf('pick:')===0)sheetItem(null,e.id,depois.slice(5));else toast('Exercício salvo');
   }),
-  salvarTreino:f=>rodar(async()=>{const id=f.dataset.id||null;const t=await DB.salvarTreino({id,aluno_id:f.dataset.aluno,nome:val('ft-nome'),foco:val('ft-foco'),obs:val('ft-obs')});fecharSheet();if(!id){U.treino=t.id}await recarregar();window.scrollTo(0,0);if(!id){U.pickBusca='';U.pickGrupo='';sheetPick(t.id)}else toast('Treino salvo')}),
+  salvarTreino:f=>rodar(async()=>{const id=f.dataset.id||null;const t=await DB.salvarTreino({id,novo_id:f.dataset.novo,aluno_id:f.dataset.aluno,nome:val('ft-nome'),foco:val('ft-foco'),obs:val('ft-obs')});fecharSheet();if(!id){U.treino=t.id}await recarregar();window.scrollTo(0,0);if(!id){U.pickBusca='';U.pickGrupo='';sheetPick(t.id)}else toast('Treino salvo')}),
   salvarItem:f=>rodar(async()=>{
     const id=f.dataset.id||null,base=id?D.itens.find(i=>i.id===id):{};
-    await DB.salvarItem(Object.assign({},base,{id,treino_id:f.dataset.treino||base.treino_id,exercicio_id:f.dataset.ex||base.exercicio_id,series:val('fi-series'),reps:val('fi-reps'),carga:val('fi-carga'),descanso:val('fi-desc'),metodo:val('fi-metodo'),obs:val('fi-obs')}));
+    await DB.salvarItem(Object.assign({},base,{id,novo_id:f.dataset.novo,treino_id:f.dataset.treino||base.treino_id,exercicio_id:f.dataset.ex||base.exercicio_id,series:val('fi-series'),reps:val('fi-reps'),carga:val('fi-carga'),descanso:val('fi-desc'),metodo:val('fi-metodo'),obs:val('fi-obs')}));
     fecharSheet();await recarregar();toast(id?'Exercício atualizado':'Exercício adicionado ao treino');
   })
 };
@@ -2073,13 +2079,24 @@ function copiar(t,ok){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast(ok),()=>showMsg(t));
   else showMsg(t);
 }
+/* toque repetido na mesma ação enquanto ela ainda está salvando é ignorado */
+const EM_ANDAMENTO=new Set();
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
   const fn=ACT[el.dataset.act];if(!fn)return;
   if(el.tagName!=='A'||el.dataset.act)e.preventDefault();
-  fn(el,e);
+  const chave=[el.dataset.act,el.dataset.id,el.dataset.item,el.dataset.n,el.dataset.v,el.dataset.de,el.dataset.para].join('|');
+  if(EM_ANDAMENTO.has(chave))return;
+  const r=fn(el,e);
+  if(r&&typeof r.then==='function'){EM_ANDAMENTO.add(chave);r.finally(()=>EM_ANDAMENTO.delete(chave))}
 });
-document.addEventListener('submit',e=>{const f=e.target.closest('form[data-sub]');if(!f)return;e.preventDefault();const fn=SUB[f.dataset.sub];if(fn)fn(f)});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('form[data-sub]');if(!f)return;e.preventDefault();
+  const fn=SUB[f.dataset.sub];if(!fn||f.dataset.ocupado)return;
+  const bts=[...f.querySelectorAll('button[type=submit]')],txts=bts.map(b=>b.textContent);
+  f.dataset.ocupado='1';bts.forEach(b=>{b.disabled=true;b.textContent='Aguarde…'});
+  Promise.resolve(fn(f)).finally(()=>{delete f.dataset.ocupado;bts.forEach((b,i)=>{b.disabled=false;b.textContent=txts[i]})});
+});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if(el&&INP[el.dataset.inp])INP[el.dataset.inp](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#msgbox').hidden)fecharMsg();else if(!$('#sheet').hidden)fecharSheet()}});

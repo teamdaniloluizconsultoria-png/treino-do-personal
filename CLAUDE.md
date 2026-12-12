@@ -15,12 +15,14 @@
 - `/midias/exercicios/<id>/0.jpg` e `1.jpg` — fotos (início e fim do movimento) dos 24 exercícios de exemplo, copiadas do Free Exercise DB e reduzidas para 480 px (ver seção 5.1).
 - **Caminhos sempre relativos** (`sw.js`, `icon-192.png`, `./`): o GitHub Pages serve o app em `/treino-do-personal/`.
 
-## 2.1 Publicação (Netlify) — repositório continua PRIVADO
-- **Endereço:** https://treino-do-dia-app.netlify.app (projeto Netlify `treino-do-dia-app`, id `fd4bcc24-4f69-4ff5-b3ac-08a7687af11e`; "treino-do-dia" e "treinododia" já eram de outras pessoas). Publicado em 2026-12-11 (demonstração); desde 2026-12-12 ligado ao banco de verdade. Demonstração em `?demo=1`. O Danilo deixou o site público no Netlify ("Make public").
-- O Danilo quer o repositório **privado** (por isso não usamos GitHub Pages).
-- **Só os arquivos do app vão para o ar:** `index.html`, `sw.js`, `manifest.webmanifest`, `favicon.svg`, ícones PNG, `midias/` e `netlify.toml` (cabeçalhos `noindex`, `nosniff`). **Nunca** publicar `CLAUDE.md`, `supabase-schema.sql`, `ferramentas/` nem `.git`.
-- Como publicar de novo: copiar esses arquivos para uma pasta vazia, pedir ao conector Netlify `deploy-site` com o id acima e rodar, de dentro da pasta, o comando `npx -y @netlify/mcp@latest --site-id ... --proxy-path ...` que ele devolve, com `NODE_USE_ENV_PROXY=1` (no ambiente de nuvem o Node só usa o proxy assim). O ambiente precisa do host `mcp.netlify.com` liberado (liberado em 2026-12-11).
-- A equipe do Netlify está com "login da equipe" ligado para os projetos: se pedir login ao abrir, é essa proteção; para os alunos abrirem, é preciso desligar no projeto (Project configuration → Access & security → Visitor access).
+## 2.1 Publicação (GitHub Pages) — repositório PÚBLICO desde 2026-12-12
+- **Endereço:** https://teamdaniloluizconsultoria-png.github.io/treino-do-personal/ (GitHub Pages, ramo **`gh-pages`**, pasta raiz). Demonstração em `?demo=1`.
+- **Por quê:** o Netlify grátis coloca o selo "Powered by Netlify" e só tira pagando. O Danilo escolheu o GitHub Pages (2026-12-12), aceitando deixar o repositório **público** (como o do Diário). Antes disso o histórico foi conferido: nenhum segredo, nenhum e-mail pessoal, commits só com o e-mail noreply.
+- **Repositório público:** tudo que é commitado fica visível. **Nunca** commitar segredos nem dados pessoais reais (e-mail do Danilo, nomes/e-mails/telefones de alunos). A chave publishable e a URL do Supabase são públicas por natureza.
+- **Publicar:** depois de commitar na `main`, rodar `bash ferramentas/publicar.sh`. Ele recria o ramo `gh-pages` só com `index.html`, `sw.js`, `manifest.webmanifest`, `favicon.svg`, ícones PNG, `midias/`, `.nojekyll` e `robots.txt` (bloqueia buscadores) e faz push forçado nesse ramo. `CLAUDE.md`, `supabase-schema.sql`, `supabase/` e `ferramentas/` **não** vão para o site (embora fiquem visíveis no repositório).
+- **Configuração feita pelo Danilo no GitHub** (o proxy do Claude não altera configurações): tornar público e Settings → Pages → Deploy from a branch → `gh-pages` / root.
+- **Supabase → Authentication → URL Configuration** deve apontar para o endereço do GitHub Pages (Site URL e Redirect `.../treino-do-personal/**`).
+- **Netlify (antigo):** projeto `treino-do-dia-app` (id `fd4bcc24-4f69-4ff5-b3ac-08a7687af11e`) usado de 2026-12-11 a 2026-12-12; o Danilo apaga pelo painel do Netlify. Não publicar mais lá.
 
 ## 3. Regras técnicas (iguais ao Diário)
 - **Nunca** `alert()`/`confirm()`: usar `showMsg(txt, onOk, okTxt)`. Toda ação que apaga ou arquiva pede confirmação.

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://*.supabase.co wss://*.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://yzhuxcjvjoofonzehgog.supabase.co wss://yzhuxcjvjoofonzehgog.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" id="meta-theme-color" content="#F2F2F7">
@@ -438,21 +438,32 @@ setTimeout(esconderSplash,10000);
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="msgbox" class="msgbox" hidden></div>
 
+<!-- supabase-js com versão fixa + SRI (hash do arquivo). Para atualizar: trocar a versão nas duas URLs e recalcular o hash. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
+<script>if(!window.supabase)document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"><\/script>');</script>
 <script>
 'use strict';
 /* =====================================================================
    CONFIGURAÇÃO
-   Enquanto o projeto Supabase deste app não existe, o app roda em MODO
-   DEMONSTRAÇÃO com dados fictícios guardados só neste aparelho.
-   Para ligar o banco: preencher as chaves públicas abaixo e trocar MODO
-   para 'supabase' (ver CLAUDE.md, seção "Ligar o Supabase").
+   O app usa o banco Supabase "treino-do-dia" (São Paulo).
+   Com ?demo=1 no endereço ele abre o MODO DEMONSTRAÇÃO (dados fictícios
+   guardados só neste aparelho), usado para testes e para mostrar o app.
    ===================================================================== */
 const CFG={
-  MODO:'demo',
-  SUPABASE_URL:'',
-  SUPABASE_KEY:'',      /* chave publishable (pública por natureza) */
+  MODO:/[?&]demo=1\b/.test(location.search)?'demo':'supabase',
+  SUPABASE_URL:'https://yzhuxcjvjoofonzehgog.supabase.co',
+  SUPABASE_KEY:'sb_publishable_JjWMkth-TBenAyQTntMLkA_SzYcWis_',      /* chave publishable (pública por natureza) */
   VAPID_PUBLIC_KEY:''   /* chave pública dos avisos push (a privada fica só no Vault) */
 };
+/* Volta de um link de e-mail (confirmação ou senha nova): lido antes de o supabase-js limpar o endereço */
+const AUTH_RETORNO=(function(){
+  const h=(location.hash||'').replace(/^#/,''),q=(location.search||'').replace(/^\?/,''),p=new URLSearchParams(h+'&'+q);
+  if(p.get('error')||p.get('error_code'))return{erro:p.get('error_code')||p.get('error')};
+  if(p.get('type')==='recovery')return{recuperacao:true};
+  if(p.get('type')==='signup'||p.get('type')==='email')return{confirmado:true};
+  return null;
+})();
+const sb=(CFG.MODO==='supabase'&&window.supabase)?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}}):null;
 const LS={tema:'treino_personal_theme',demo:'treino_personal_demo_v1',sessao:'treino_personal_sessao_v1',push:'treino_personal_push_v1'};
 const GRUPOS=['Peito','Costas','Pernas','Glúteos','Ombros','Bíceps','Tríceps','Abdômen','Cardio','Outros'];
 const METODOS=['Normal','Bi-set','Tri-set','Drop-set','Rest-pause','Pirâmide','Isometria'];
@@ -740,8 +751,8 @@ function abrirSessaoConta(B,c){
 }
 function normEmail(e){return String(e||'').trim().toLowerCase()}
 
-const DB={
-  modo:CFG.MODO,
+const DBDemo={
+  modo:'demo',
   async sessao(){return sessaoLocal()},
   /* entrar com e-mail e senha (Personal e aluno). Banco: sb.auth.signInWithPassword */
   async entrar(email,senha){
@@ -824,7 +835,7 @@ const DB={
   /* Personal: tira a conta do aluno (ele cria de novo com o código; o histórico fica). Banco: rpc('desvincular_aluno') */
   async desvincularConta(alunoId){exigePersonal();const B=Mock.base();const em=B.contas.filter(c=>c.aluno_id===alunoId).map(c=>c.email);B.contas=B.contas.filter(c=>c.aluno_id!==alunoId);B.emails=B.emails.filter(m=>em.indexOf(m.para)<0);Mock.salvar()},
   /* só na demonstração: o "e-mail" que seria enviado aparece na tela */
-  emailDemo(email,tipo){if(DB.modo!=='demo')return null;const B=Mock.base();return B.emails.find(x=>x.para===normEmail(email)&&x.tipo===tipo)||null},
+  emailDemo(email,tipo){const B=Mock.base();return B.emails.find(x=>x.para===normEmail(email)&&x.tipo===tipo)||null},
   async sair(){guardarSessao(null)},
   /* carrega tudo o que o usuário pode ver (o RLS do banco fará esse mesmo recorte) */
   async carregar(){
@@ -998,6 +1009,238 @@ function fecharAbandonadas(B){
   });
   if(mudou)Mock.salvar();
 }
+/* =====================================================================
+   DB DO SUPABASE — mesmas funções do DBDemo, agora no banco de verdade.
+   As regras ficam no banco (RLS + RPCs); aqui só validamos para dar
+   mensagens claras antes de enviar.
+   ===================================================================== */
+function erroBanco(e){
+  const m=String((e&&e.message)||e||''),c=e&&e.code;
+  if(/Failed to fetch|NetworkError|network|Load failed/i.test(m))return new Error('Sem conexão com a internet. Confira e tente de novo.');
+  if(c==='23505')return new Error('Já existe um cadastro com esse nome.');
+  if(c==='23503')return new Error('Não dá para apagar: isto está sendo usado em algum treino.');
+  if(c==='23514'||c==='22001'||c==='22P02')return new Error('Algum campo está com um valor fora do permitido. Confira e tente de novo.');
+  if(c==='42501'||/permission denied|row-level security/i.test(m))return new Error('Você não tem permissão para fazer isso.');
+  if(/JWT|session|not authenticated/i.test(m))return new Error('Sua sessão expirou. Entre de novo.');
+  return new Error(m||'Não foi possível salvar agora. Tente de novo.');
+}
+function ok(r){if(r.error)throw erroBanco(r.error);return r.data}
+async function todas(montar){let out=[],de=0;for(;;){const r=await montar().range(de,de+999);const d=ok(r);out=out.concat(d);if(d.length<1000)break;de+=1000}return out}
+let SUPA_SES=null;
+async function uid(){const {data}=await sb.auth.getSession();return data.session?data.session.user.id:null}
+const DBSupa={
+  modo:'supabase',
+  /* quem está logado: Personal, aluno ou conta ainda sem aluno */
+  async sessao(){
+    if(!sb)throw new Error('Não foi possível carregar o app. Confira a internet e abra de novo.');
+    const {data}=await sb.auth.getSession();const se=data.session;
+    if(!se){SUPA_SES=null;return null}
+    const u=se.user,email=u.email||'';
+    const [p,v]=await Promise.all([sb.from('personal').select('user_id').eq('user_id',u.id).maybeSingle(),sb.from('vinculos').select('aluno_id').eq('user_id',u.id).maybeSingle()]);
+    if(p.error||v.error)throw erroBanco(p.error||v.error);
+    if(p.data)SUPA_SES={papel:'personal',aluno_id:null,conta_id:u.id,email};
+    else if(v.data){
+      const a=await sb.from('alunos').select('id').eq('id',v.data.aluno_id).maybeSingle();
+      if(!a.data){await sb.auth.signOut();SUPA_SES=null;throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
+      SUPA_SES={papel:'aluno',aluno_id:v.data.aluno_id,conta_id:u.id,email};
+    }else SUPA_SES={papel:'semAluno',aluno_id:null,conta_id:u.id,email};
+    return SUPA_SES;
+  },
+  async entrar(email,senha){
+    email=normEmail(email);
+    if(!emailOk(email))return{erro:'Digite um e-mail válido.'};
+    if(!senha)return{erro:'Digite a senha.'};
+    if(Mock.limite('login:'+email))return{erro:'Muitas tentativas. Espere 15 minutos ou toque em "Esqueci a senha".'};
+    const r=await sb.auth.signInWithPassword({email,password:senha});
+    if(r.error){
+      const m=r.error.message||'',c=r.error.code||'';
+      if(/not confirmed/i.test(m)||c==='email_not_confirmed')return{erro:'Falta confirmar o seu e-mail. Abra o link que enviamos para '+email+'.',naoConfirmado:true};
+      if(/invalid login|invalid_credentials/i.test(m+c)){Mock.errou('login:'+email);return{erro:'E-mail ou senha incorretos.'}}
+      if(r.error.status===429)return{erro:'Muitas tentativas. Espere alguns minutos e tente de novo.'};
+      return{erro:erroBanco(r.error).message};
+    }
+    try{await this.sessao()}catch(e){return{erro:e.message}}
+    return{ok:true};
+  },
+  async verificarCodigo(codigo){
+    codigo=String(codigo).replace(/\D/g,'');
+    if(codigo.length!==6)return{erro:'Digite os 6 números do código.'};
+    const r=await sb.rpc('codigo_disponivel',{p_codigo:codigo});
+    if(r.error)return{erro:erroBanco(r.error).message};
+    return r.data&&r.data.erro?{erro:r.data.erro}:{ok:true,nome:(r.data&&r.data.nome)||''};
+  },
+  async criarConta(codigo,email,senha,senha2){
+    const v=await this.verificarCodigo(codigo);if(v.erro)return v;
+    email=normEmail(email);
+    if(!emailOk(email))return{erro:'Digite um e-mail válido.'};
+    const ps=senhaProblema(senha);if(ps)return{erro:ps};
+    if(senha!==senha2)return{erro:'As duas senhas não estão iguais.'};
+    const r=await sb.auth.signUp({email,password:senha,options:{data:{codigo:String(codigo).replace(/\D/g,'')},emailRedirectTo:linkApp()}});
+    if(r.error){
+      const m=r.error.message||'';
+      if(/already registered|already exists/i.test(m))return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
+      if(/password/i.test(m))return{erro:'Senha fraca. Use pelo menos 8 caracteres, com letras e números.'};
+      if(r.error.status===429)return{erro:'Muitos cadastros agora. Espere alguns minutos e tente de novo.'};
+      return{erro:'Não foi possível criar a conta: '+erroBanco(r.error).message};
+    }
+    if(r.data&&r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0)return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
+    if(r.data&&r.data.session)await sb.auth.signOut(); /* a conta só vale depois de confirmar o e-mail */
+    return{ok:true,email};
+  },
+  async reenviarConfirmacao(email){
+    const r=await sb.auth.resend({type:'signup',email:normEmail(email),options:{emailRedirectTo:linkApp()}});
+    if(r.error)return{erro:r.error.status===429?'Espere 1 minuto para pedir de novo.':erroBanco(r.error).message};
+    return{ok:true};
+  },
+  async confirmarEmail(){return{erro:'Abra o link que chegou no seu e-mail.'}},
+  async pedirNovaSenha(email){
+    email=normEmail(email);if(!emailOk(email))return{erro:'Digite um e-mail válido.'};
+    const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:linkApp()});
+    if(r.error&&r.error.status===429)return{erro:'Espere 1 minuto para pedir de novo.'};
+    return{ok:true}; /* mesma resposta exista ou não a conta */
+  },
+  async redefinirSenha(_tk,senha,senha2){
+    const ps=senhaProblema(senha);if(ps)return{erro:ps};
+    if(senha!==senha2)return{erro:'As duas senhas não estão iguais.'};
+    const {data}=await sb.auth.getSession();
+    if(!data.session)return{erro:'Este link expirou ou já foi usado. Peça outro em "Esqueci a senha".'};
+    const r=await sb.auth.updateUser({password:senha});
+    if(r.error)return{erro:/same|different/i.test(r.error.message)?'A senha nova precisa ser diferente da atual.':erroBanco(r.error).message};
+    try{await this.sessao()}catch(e){return{erro:e.message}}
+    return{ok:true};
+  },
+  async trocarSenha(atual,nova,nova2){
+    if(!SUPA_SES)throw new Error('Entre de novo.');
+    const ps=senhaProblema(nova);if(ps)throw new Error(ps);
+    if(nova!==nova2)throw new Error('As duas senhas novas não estão iguais.');
+    if(nova===atual)throw new Error('A senha nova precisa ser diferente da atual.');
+    const c=await sb.auth.signInWithPassword({email:SUPA_SES.email,password:atual});
+    if(c.error)throw new Error('A senha atual está errada.');
+    const r=await sb.auth.updateUser({password:nova});if(r.error)throw erroBanco(r.error);
+  },
+  async vincularCodigo(codigo){
+    const r=await sb.rpc('claim_code',{p_codigo:String(codigo).replace(/\D/g,'')});
+    if(r.error)return{erro:erroBanco(r.error).message};
+    return r.data&&r.data.erro?{erro:r.data.erro}:{ok:true};
+  },
+  async desvincularConta(alunoId){ok(await sb.rpc('desvincular_aluno',{p_aluno:alunoId}))},
+  emailDemo(){return null},
+  async sair(){
+    try{if(pushSuportado()){const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){await sb.rpc('remover_push',{p_endpoint:sub.endpoint});await sub.unsubscribe()}}}catch(e){}
+    try{localStorage.removeItem(LS.push)}catch(e){}
+    await sb.auth.signOut();SUPA_SES=null;
+  },
+  async carregar(){
+    const s=SUPA_SES||await this.sessao();
+    if(!s||s.papel==='semAluno')throw new Error('Sua sessão terminou. Entre de novo com e-mail e senha.');
+    try{
+      const comuns=[todas(()=>sb.from('exercicios').select('id,nome,grupo,midia_url,dica').order('nome')),
+        todas(()=>sb.from('treinos').select('id,aluno_id,nome,foco,obs,ordem').order('ordem')),
+        todas(()=>sb.from('treino_itens').select('id,treino_id,exercicio_id,ordem,series,reps,carga,descanso,metodo,obs').order('ordem')),
+        todas(()=>sb.from('sessoes').select('id,aluno_id,treino_id,treino_nome,inicio,fim,status,esforco,comentario').order('inicio',{ascending:false})),
+        todas(()=>sb.from('series_feitas').select('id,sessao_id,item_id,exercicio_id,exercicio_nome,serie,carga,reps,feito_em').order('id'))];
+      if(s.papel==='personal'){
+        const [ex,tr,it,se,sr,al,pe]=await Promise.all(comuns.concat([sb.rpc('alunos_do_personal').then(ok),sb.from('personal').select('nome').eq('user_id',s.conta_id).maybeSingle().then(ok)]));
+        return{personal:{nome:(pe&&pe.nome)||''},alunos:al,exercicios:ex,treinos:tr,itens:it,sessoes:se,series:sr.map(numSerie)};
+      }
+      const [ex,tr,it,se,sr,al,nome]=await Promise.all(comuns.concat([sb.from('alunos').select('id,nome,objetivo,treino_ate,ativo,criado_em').then(ok),sb.rpc('meu_personal_nome').then(ok)]));
+      if(!al.length){await sb.auth.signOut();SUPA_SES=null;throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
+      return{personal:{nome:nome||''},alunos:al,exercicios:ex,treinos:tr,itens:it,sessoes:se,series:sr.map(numSerie)};
+    }catch(e){throw e instanceof Error&&!e.code?e:erroBanco(e)}
+  },
+  async salvarPerfil(nome){ok(await sb.from('personal').update({nome:txt(nome,60,'o nome')}).eq('user_id',SUPA_SES.conta_id))},
+  async salvarAluno(a){
+    const nome=txt(a.nome,80,'o nome',true);if(nome.length<2)throw new Error('Digite o nome do aluno.');
+    const dados={nome,objetivo:txt(a.objetivo,80,'o objetivo'),obs:txt(a.obs,300,'a anotação'),treino_ate:a.treino_ate&&/^\d{4}-\d{2}-\d{2}$/.test(a.treino_ate)?a.treino_ate:null};
+    if(a.id){ok(await sb.from('alunos').update(dados).eq('id',a.id));return Object.assign({id:a.id},dados)}
+    const novo=ok(await sb.from('alunos').insert(dados).select('id').single());
+    const c=ok(await sb.from('codigos_acesso').select('codigo').eq('aluno_id',novo.id).maybeSingle());
+    return Object.assign({id:novo.id,codigo:c?c.codigo:''},dados);
+  },
+  async ativarAluno(id,ativo){ok(await sb.from('alunos').update({ativo:!!ativo}).eq('id',id))},
+  async novoCodigo(id){return ok(await sb.rpc('novo_codigo',{p_aluno:id}))},
+  async apagarAluno(id){ok(await sb.rpc('desvincular_aluno',{p_aluno:id}));ok(await sb.from('alunos').delete().eq('id',id))},
+  async salvarExercicio(e){
+    const nome=txt(e.nome,80,'o nome',true);
+    if(GRUPOS.indexOf(e.grupo)<0)throw new Error('Escolha o grupo muscular.');
+    const url=String(e.midia_url||'').trim();
+    if(!midiaOk(url)||url.indexOf('data:')===0)throw new Error('O link do GIF ou vídeo precisa começar com https://');
+    if(url.length>2048)throw new Error('Link muito longo.');
+    const dados={nome,grupo:e.grupo,midia_url:url,dica:txt(e.dica,500,'a dica')};
+    try{
+      if(e.id){ok(await sb.from('exercicios').update(dados).eq('id',e.id));return Object.assign({id:e.id},dados)}
+      return ok(await sb.from('exercicios').insert(dados).select('id,nome,grupo,midia_url,dica').single());
+    }catch(er){if(/cadastro com esse nome/.test(er.message))throw new Error('Já existe um exercício com esse nome na biblioteca.');throw er}
+  },
+  async apagarExercicio(id){
+    const usos=D?D.itens.filter(i=>i.exercicio_id===id).length:0;
+    if(usos)throw new Error('Este exercício está em '+plural(usos,'treino','treinos')+'. Tire dos treinos antes de apagar.');
+    ok(await sb.from('exercicios').delete().eq('id',id));
+  },
+  async salvarTreino(t){
+    const dados={nome:txt(t.nome,40,'o nome do treino',true),foco:txt(t.foco,80,'o foco'),obs:txt(t.obs,300,'a orientação')};
+    if(t.id){ok(await sb.from('treinos').update(Object.assign({atualizado_em:new Date().toISOString()},dados)).eq('id',t.id));return Object.assign({id:t.id},dados)}
+    const doAluno=D?D.treinos.filter(x=>x.aluno_id===t.aluno_id):[];
+    if(doAluno.length>=12)throw new Error('Cada aluno pode ter até 12 treinos.');
+    return ok(await sb.from('treinos').insert(Object.assign({aluno_id:t.aluno_id,ordem:doAluno.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados)).select('id,aluno_id,nome,foco,obs,ordem').single());
+  },
+  async apagarTreino(id){ok(await sb.from('treinos').delete().eq('id',id))},
+  async moverTreino(id,dir){
+    const t=D.treinos.find(x=>x.id===id);if(!t)return;
+    const lst=D.treinos.filter(x=>x.aluno_id===t.aluno_id).sort((a,b)=>a.ordem-b.ordem),i=lst.indexOf(t),j=i+dir;
+    if(j<0||j>=lst.length)return;lst.splice(i,1);lst.splice(j,0,t);
+    await Promise.all(lst.map((x,k)=>sb.from('treinos').update({ordem:k+1}).eq('id',x.id).then(ok)));
+  },
+  async copiarTreinos(origem,destinoAluno,soUmTreino){
+    const trs=soUmTreino?D.treinos.filter(t=>t.id===origem):D.treinos.filter(t=>t.aluno_id===origem).sort((a,b)=>a.ordem-b.ordem);
+    let ordem=D.treinos.filter(x=>x.aluno_id===destinoAluno).reduce((m,x)=>Math.max(m,x.ordem),0);
+    if(ordem+trs.length>12)throw new Error('Cada aluno pode ter até 12 treinos.');
+    for(const t of trs){
+      const nt=ok(await sb.from('treinos').insert({aluno_id:destinoAluno,nome:(soUmTreino&&t.aluno_id===destinoAluno)?(t.nome+' (cópia)').slice(0,40):t.nome,foco:t.foco,obs:t.obs,ordem:++ordem}).select('id').single());
+      const its=D.itens.filter(i=>i.treino_id===t.id).map(i=>({treino_id:nt.id,exercicio_id:i.exercicio_id,ordem:i.ordem,series:i.series,reps:i.reps,carga:i.carga,descanso:i.descanso,metodo:i.metodo,obs:i.obs}));
+      if(its.length)ok(await sb.from('treino_itens').insert(its));
+    }
+    return trs.length;
+  },
+  async salvarItem(i){
+    const series=parseInt(i.series,10);if(!(series>=1&&series<=20))throw new Error('Séries: de 1 a 20.');
+    const reps=txt(i.reps,20,'as repetições',true);
+    const carga=i.carga===''||i.carga==null?null:num(i.carga);
+    if(carga!==null&&!(carga>=0&&carga<=999))throw new Error('Carga: de 0 a 999 kg.');
+    const descanso=parseInt(i.descanso,10)||0;if(descanso<0||descanso>900)throw new Error('Descanso: até 900 segundos (15 min).');
+    if(METODOS.indexOf(i.metodo)<0)throw new Error('Escolha o método.');
+    const dados={series,reps,carga,descanso,metodo:i.metodo,obs:txt(i.obs,300,'a observação')};
+    if(i.id){ok(await sb.from('treino_itens').update(dados).eq('id',i.id));return Object.assign({id:i.id},dados)}
+    const doTreino=D.itens.filter(x=>x.treino_id===i.treino_id);
+    if(doTreino.length>=30)throw new Error('Cada treino pode ter até 30 exercícios.');
+    return ok(await sb.from('treino_itens').insert(Object.assign({treino_id:i.treino_id,exercicio_id:i.exercicio_id,ordem:doTreino.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados)).select('id').single());
+  },
+  async apagarItem(id){ok(await sb.from('treino_itens').delete().eq('id',id))},
+  async moverItem(id,dir){
+    const it=D.itens.find(x=>x.id===id);if(!it)return;
+    const lst=D.itens.filter(x=>x.treino_id===it.treino_id).sort((a,b)=>a.ordem-b.ordem),i=lst.indexOf(it),j=i+dir;
+    if(j<0||j>=lst.length)return;lst.splice(i,1);lst.splice(j,0,it);
+    await Promise.all(lst.map((x,k)=>sb.from('treino_itens').update({ordem:k+1}).eq('id',x.id).then(ok)));
+  },
+  async iniciarSessao(treinoId){return ok(await sb.rpc('iniciar_sessao',{p_treino:treinoId}))},
+  async marcarSerie(sessaoId,itemId,n,carga,reps,feito){
+    ok(await sb.rpc('marcar_serie',{p_sessao:sessaoId,p_item:itemId,p_serie:n,p_carga:carga==null||Number.isNaN(carga)?null:carga,p_reps:reps==null||Number.isNaN(reps)?null:reps,p_feito:!!feito}));
+  },
+  async finalizarSessao(sessaoId,esforco,comentario){ok(await sb.rpc('finalizar_sessao',{p_sessao:sessaoId,p_esforco:esforco==null?null:esforco,p_comentario:txt(comentario,300,'o comentário')}))},
+  async descartarSessao(sessaoId){ok(await sb.rpc('descartar_sessao',{p_sessao:sessaoId}))},
+  /* GIF/vídeo enviado do celular → Storage (bucket público "midias", até 15 MB) */
+  async enviarMidia(file){
+    if(!/^(image|video)\//.test(file.type))throw new Error('Escolha um GIF, imagem ou vídeo.');
+    if(file.size>15*1024*1024)throw new Error('O arquivo pode ter até 15 MB. Se for maior, cole um link do YouTube ou do Drive.');
+    const ext=(file.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||(file.type.split('/')[1]||'bin');
+    const caminho='exercicios/'+novoId()+'.'+ext;
+    ok(await sb.storage.from('midias').upload(caminho,file,{contentType:file.type,upsert:false,cacheControl:'31536000'}));
+    return sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
+  },
+  async restaurarDemo(){}
+};
+function numSerie(x){return Object.assign({},x,{carga:x.carga==null?null:Number(x.carga),reps:x.reps==null?null:Number(x.reps)})}
+const DB=CFG.MODO==='demo'?DBDemo:DBSupa;
 function gerarCodigo(B){let c;do{c=String(Math.floor(100000+Math.random()*900000))}while(B.alunos.some(a=>a.codigo===c));return c}
 
 /* =====================================================================
@@ -1096,6 +1339,7 @@ function render(){
   renderHeader();renderNav();
   const m=$('#app');
   if(!SES||!D){m.innerHTML=telaLogin();return}
+  if(SES.papel==='semAluno'){m.innerHTML=telaLogin();return}
   m.innerHTML=SES.papel==='personal'?vPersonal():vAluno();
   if(SES.papel==='aluno')manterTelaAcesa();
 }
@@ -1143,6 +1387,10 @@ function telaLogin(){
   }else if(t==='esqueciOk'){
     h+='<h2>Confira seu e-mail</h2><p style="margin:10px 0 12px">Se existir uma conta com <b>'+esc(U.authEmail)+'</b>, enviamos um link para criar uma senha nova. O link vale por 1 hora.</p><p class="mut sm-t" style="margin:0">Não chegou? Veja a caixa de spam ou confira se digitou o e-mail certo.</p>'+
       emailDemoHtml(U.authEmail,'senha')+voltar;
+  }else if(t==='vincular'){
+    h+='<h2>Falta o código</h2><p class="mut" style="margin:6px 0 14px">A conta <b>'+esc((SES&&SES.email)||'')+'</b> ainda não está ligada a um aluno. Digite o código de 6 números que o seu Personal passou.</p>'+
+      '<form data-sub="vincular" autocomplete="off"><input id="l-vinc" class="code-inp" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••••" aria-label="Código de 6 números">'+err+'<button class="b p w" type="submit">Ligar minha conta</button></form>'+
+      '<div style="margin-top:6px"><button class="link-b" data-act="sair">Sair desta conta</button></div>';
   }else if(t==='novaSenha'){
     h+='<h2>Criar senha nova</h2><p class="mut" style="margin:6px 0 14px">Escolha uma senha nova para a sua conta.</p>'+
       '<form data-sub="novaSenha" class="f">'+campoSenha('n-senha','new-password','Senha nova')+campoSenha('n-senha2','new-password','Repita a senha nova')+
@@ -1170,8 +1418,9 @@ async function fazerEntrar(email,senha){
   U.loginErr='';U.naoConfirmado=false;U.tela='entrar';await abrirApp();
 }
 async function abrirApp(){
-  SES=await DB.sessao();
+  try{SES=await DB.sessao()}catch(e){SES=null;D=null;render();esconderSplash();showMsg(e.message);return}
   if(!SES){D=null;render();esconderSplash();return}
+  if(SES.papel==='semAluno'){D=null;U.tela='vincular';render();esconderSplash();return}
   try{D=await DB.carregar()}catch(e){SES=null;D=null;render();esconderSplash();showMsg(e.message);return}
   if(!U.tab||TABS[SES.papel].every(t=>t[0]!==U.tab))U.tab=SES.papel==='personal'?'inicio':'treino';
   render();esconderSplash();
@@ -1706,7 +1955,7 @@ const ACT={
   }),
   trocarSenha:()=>abrirSheet('Trocar senha','<form data-sub="trocarSenha" class="f">'+campoSenha('t-atual','current-password','Senha atual')+campoSenha('t-nova','new-password','Senha nova')+campoSenha('t-nova2','new-password','Repita a senha nova')+'<div class="w dica-senha" style="margin-top:0">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button><button class="b p w" type="submit">Salvar senha nova</button></div></form>'),
   desvincular:el=>{const a=alunoDe(el.dataset.id);showMsg('Desvincular a conta de '+a.nome+'? '+primeiroNome(a.nome)+' sai do app e vai precisar criar a conta de novo com o código. Os treinos e o histórico continuam guardados.',()=>rodar(async()=>{await DB.desvincularConta(a.id);await recarregar();toast('Conta desvinculada')}),'Desvincular')},
-  sair:()=>showMsg('Sair da conta neste celular?',async()=>{await DB.sair();clearInterval(descT);desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.concluido=null;U.rasc={};U.tela='entrar';U.loginErr='';render();window.scrollTo(0,0)},'Sair'),
+  sair:()=>showMsg('Sair da conta neste celular?',async()=>{try{await DB.sair()}catch(e){}clearInterval(descT);desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.concluido=null;U.rasc={};U.tela='entrar';U.loginErr='';render();window.scrollTo(0,0)},'Sair'),
   /* personal */
   abrirAluno:el=>{U.tab='alunos';U.aluno=el.dataset.id;U.treino=null;U.sub=el.dataset.sub||'treinos';U.evoEx=null;render();window.scrollTo(0,0)},
   voltarAlunos:()=>{U.aluno=null;render();window.scrollTo(0,0)},
@@ -1788,6 +2037,7 @@ const ACT={
 };
 const SUB={
   entrar:()=>rodar(()=>fazerEntrar(val('l-email'),val('l-senha'))),
+  vincular:()=>rodar(async()=>{const r=await DB.vincularCodigo(val('l-vinc'));if(r.erro)return erroLogin(r.erro);U.tela='entrar';U.loginErr='';await abrirApp();toast('Conta ligada! Bom treino 💪')}),
   codigo:()=>rodar(async()=>{const c=val('l-code');U.authCodigo=c;const r=await DB.verificarCodigo(c);if(r.erro)return erroLogin(r.erro);U.authNome=r.nome;irTela('cadastro')}),
   cadastro:()=>rodar(async()=>{const em=val('c-email');U.authEmail=normEmail(em);const r=await DB.criarConta(U.authCodigo,em,val('c-senha'),val('c-senha2'));if(r.erro)return erroLogin(r.erro);U.authCodigo='';irTela('confirme')}),
   esqueci:()=>rodar(async()=>{const em=val('e-email');const r=await DB.pedirNovaSenha(em);if(r.erro)return erroLogin(r.erro);U.authEmail=normEmail(em);irTela('esqueciOk')}),
@@ -1844,7 +2094,17 @@ $('#hdr-logo').innerHTML=logoSvg('hd');
 $('#splash-logo').innerHTML=logoSvg('sp');
 aplicarCorBarra();
 registroSW();
-abrirApp();
+(async function iniciar(){
+  if(DB.modo==='supabase'&&AUTH_RETORNO){
+    try{history.replaceState(null,'',location.pathname+(location.search.indexOf('demo=1')>=0?'?demo=1':''))}catch(e){}
+    if(AUTH_RETORNO.erro){U.loginErr=/expired|invalid/i.test(AUTH_RETORNO.erro)?'Este link expirou ou já foi usado. Entre com e-mail e senha ou peça um novo.':'Não foi possível abrir o link do e-mail. Tente de novo.';render();esconderSplash();return}
+    if(AUTH_RETORNO.recuperacao){await espera(300);U.tela='novaSenha';render();esconderSplash();return}
+    if(AUTH_RETORNO.confirmado){await abrirApp();if(SES)toast('E-mail confirmado! Bem-vindo(a) ao Treino do Dia 💪');return}
+  }
+  abrirApp();
+})();
+/* Personal: atualiza sozinho a cada 60 s na tela Início (para ver quem está treinando) */
+setInterval(()=>{if(document.visibilityState==='visible'&&SES&&D&&SES.papel==='personal'&&U.tab==='inicio'&&$('#sheet').hidden&&$('#msgbox').hidden)recarregar()},60000);
 </script>
 </body>
 </html>

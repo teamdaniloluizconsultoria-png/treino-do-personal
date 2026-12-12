@@ -16,7 +16,7 @@
 - **Caminhos sempre relativos** (`sw.js`, `icon-192.png`, `./`): o GitHub Pages serve o app em `/treino-do-personal/`.
 
 ## 2.1 Publicação (Netlify) — repositório continua PRIVADO
-- **Endereço:** https://treino-do-dia-app.netlify.app (projeto Netlify `treino-do-dia-app`, id `fd4bcc24-4f69-4ff5-b3ac-08a7687af11e`; "treino-do-dia" e "treinododia" já eram de outras pessoas). Publicado em 2026-12-11, ainda em **modo demonstração** (dados fictícios), a pedido do Danilo.
+- **Endereço:** https://treino-do-dia-app.netlify.app (projeto Netlify `treino-do-dia-app`, id `fd4bcc24-4f69-4ff5-b3ac-08a7687af11e`; "treino-do-dia" e "treinododia" já eram de outras pessoas). Publicado em 2026-12-11 (demonstração); desde 2026-12-12 ligado ao banco de verdade. Demonstração em `?demo=1`. O Danilo deixou o site público no Netlify ("Make public").
 - O Danilo quer o repositório **privado** (por isso não usamos GitHub Pages).
 - **Só os arquivos do app vão para o ar:** `index.html`, `sw.js`, `manifest.webmanifest`, `favicon.svg`, ícones PNG, `midias/` e `netlify.toml` (cabeçalhos `noindex`, `nosniff`). **Nunca** publicar `CLAUDE.md`, `supabase-schema.sql`, `ferramentas/` nem `.git`.
 - Como publicar de novo: copiar esses arquivos para uma pasta vazia, pedir ao conector Netlify `deploy-site` com o id acima e rodar, de dentro da pasta, o comando `npx -y @netlify/mcp@latest --site-id ... --proxy-path ...` que ele devolve, com `NODE_USE_ENV_PROXY=1` (no ambiente de nuvem o Node só usa o proxy assim). O ambiente precisa do host `mcp.netlify.com` liberado (liberado em 2026-12-11).
@@ -29,7 +29,7 @@
 - Header com `top:0; padding-top: calc(env(safe-area-inset-top,0px) + 8px)`.
 - Tela de abertura `#splash` (some no `abrirApp()`; no máximo 10 s).
 - Plurais com `plural()`/`diasTxt()`; números com `numBR()`/`kg()` (vírgula decimal, sem depender do idioma do aparelho).
-- **CSP** no `<meta>` do `index.html`: scripts só do site + jsDelivr/unpkg; conexões só `cdn.jsdelivr.net` (banco de exercícios) e `*.supabase.co`. Ao ligar o Supabase, trocar `*.supabase.co` pela URL exata do projeto.
+- **CSP** no `<meta>` do `index.html`: scripts só do site + jsDelivr/unpkg; conexões só `cdn.jsdelivr.net` (banco de exercícios) e `yzhuxcjvjoofonzehgog.supabase.co` (https e wss).
 - Repositório: **nunca** commitar segredos (service_role, `sb_secret_`, VAPID privada, senhas, tokens) nem dados pessoais reais (nomes, telefones, e-mails de alunos). Dados de exemplo são **fictícios**. Commits com autor noreply:
   `git -c user.name=teamdaniloluizconsultoria-png -c user.email=361266689+teamdaniloluizconsultoria-png@users.noreply.github.com commit ...`
 
@@ -73,7 +73,7 @@
 
 **Animações de demonstração** (`ANIM` no `index.html`): desenhos simples em SVG feitos para este app (agachamento, supino, remada, rosca, elevação lateral, abdominal, tríceps na polia, extensora, puxada, elevação pélvica). Referência no banco: `midia_url = 'anim:<nome>'`.
 
-## 6. Banco de dados (Supabase) — CRIADO; falta ligar o app
+## 6. Banco de dados (Supabase) — LIGADO ao app (2026-12-12)
 - **Projeto `treino-do-dia`** criado em 2026-12-12 com autorização do Danilo, depois que o projeto antigo do Diário foi pausado: id `yzhuxcjvjoofonzehgog`, região **São Paulo (sa-east-1)**, plano grátis, organização do Danilo.
   - `SUPABASE_URL`: `https://yzhuxcjvjoofonzehgog.supabase.co`
   - Chave publishable (pública por natureza, pode ficar no front): `sb_publishable_JjWMkth-TBenAyQTntMLkA_SzYcWis_`
@@ -81,12 +81,16 @@
   - Advisor de segurança: só os avisos esperados (`rls_enabled_no_policy` em `tentativas`, `anon_security_definer_function_executable` em `codigo_disponivel`, `authenticated_security_definer_function_executable` nas RPCs do app). Performance: só "índice não usado" (banco novo).
   - **Testado no banco real** (transação desfeita, nada gravado): conta nova com o código liga ao aluno; intruso com o mesmo código não liga nem consegue `claim_code`; anon só confere código (não lê tabela nem RPC); aluno vê só a própria linha, sem código e sem `obs`, não cria treino nem grava sessão direto, não desvincula, não mexe em treino finalizado; conta sem aluno não vê nada nem envia arquivo ao bucket; Personal vê a conta do aluno, não apaga exercício em uso e desvincula sem afetar a própria conta.
 - **Nunca** mexer nos projetos do Diário (`rncrapyjszmyokpiuaks` no ar; `jiudjwiicarrzrcpdknt` pausado: não religar nem apagar).
-- Hoje `CFG.MODO = 'demo'`: as telas só falam com o objeto **`DB`**, que usa o **`Mock`** (dados fictícios no `localStorage` `treino_personal_demo_v1`; sessão em `treino_personal_sessao_v1`). O Mock aplica as **mesmas regras** do banco (limites, dono, status da sessão, código, tentativas). Ajustes → "Restaurar dados de exemplo" volta ao começo.
-- Demonstração: contas de teste com senha `treino123` (ver 5.0); botões "Ver como aluno" e "Ver como Personal" na tela de entrar.
+- **O app usa o banco** (`CFG.MODO='supabase'`): `DB = DBSupa` (supabase-js 2.119.0 fixo com SRI, mesma versão/hash do Diário; `sb` criado com `flowType:'implicit'`). `AUTH_RETORNO` lê o endereço antes do supabase-js: `type=recovery` abre "Criar senha nova", `type=signup` mostra "E-mail confirmado!", `error` mostra "link expirou". Conta logada sem aluno abre a tela "Falta o código" (`claim_code`). `carregar()` busca tudo em paralelo, paginando de 1000 em 1000 (`todas()`). O Personal na tela Início recarrega sozinho a cada 60 s.
+- **Modo demonstração** continua em `?demo=1` (ex.: https://treino-do-dia-app.netlify.app/?demo=1): `DB = DBDemo` + `Mock` (dados fictícios no `localStorage` `treino_personal_demo_v1`; contas com senha `treino123`, ver 5.0). Usado nos testes do Playwright e para mostrar o app. A prévia no Claude (artefato) usa sempre o demo.
+- **Conta do Danilo** criada em 2026-12-12 direto no Auth (e-mail dele, já confirmado, senha aleatória que ninguém conhece) + linha em `personal` (nome "Danilo"). Ele define a senha pelo **"Esqueci a senha"**. O e-mail dele **não** vai para o repositório.
+- **Biblioteca inicial:** os 24 exercícios de exemplo (nomes em português, fotos `fedb:`, dicas) foram inseridos em `exercicios`.
+- **Teste no banco real (2026-12-12)** com contas temporárias, apagadas no fim (o banco ficou só com a conta do Danilo e a biblioteca): senha errada, código usado/errado/livre, Personal cria exercício com foto do banco de exercícios, monta treino, cadastra aluno (código gerado); aluna faz o treino (séries, descanso, finalizar com recado), histórico, evolução, sessão continua após recarregar; Personal vê o treino e o recado no Início; primeiro acesso cria a conta e o gatilho liga ao aluno certo. O ambiente de nuvem do Claude precisa do host `yzhuxcjvjoofonzehgog.supabase.co` liberado (liberado em 2026-12-12).
+- **Pendente (Danilo, no painel do Supabase):** Authentication → URL Configuration → Site URL `https://treino-do-dia-app.netlify.app` e Redirect URL `https://treino-do-dia-app.netlify.app/**` (sem isso os links dos e-mails abrem `localhost`). **SMTP próprio** (Resend) antes de convidar alunos: o SMTP padrão só entrega para a equipe do projeto e poucos por hora. Modelos em `/supabase/templates/`.
 - **Para ligar o Supabase (próximo passo):**
   1. ~~Criar o projeto e aplicar o schema~~ (feito em 2026-12-12).
-  2. Auth: e-mail/senha com confirmação de e-mail (anônimo desligado), SMTP próprio e modelos de `/supabase/templates/`; criar o usuário do Danilo e `INSERT INTO personal(user_id) ...` (ver 5.0 e o fim do `supabase-schema.sql`).
-  3. No `index.html`: carregar `@supabase/supabase-js` com versão fixa + SRI (como no Diário), preencher `CFG.SUPABASE_URL`/`SUPABASE_KEY` (publishable), `CFG.MODO='supabase'`, e trocar o corpo de cada função do `DB` pela consulta/RPC equivalente:
+  2. Auth: ~~usuário do Danilo + `personal`~~ (feito); falta URL Configuration e SMTP próprio com os modelos de `/supabase/templates/` (ver acima).
+  3. ~~Ligar o `index.html` no banco~~ (feito em 2026-12-12, `DBSupa`). Referência do que cada função faz: carregar `@supabase/supabase-js` com versão fixa + SRI (como no Diário), preencher `CFG.SUPABASE_URL`/`SUPABASE_KEY` (publishable), `CFG.MODO='supabase'`, e trocar o corpo de cada função do `DB` pela consulta/RPC equivalente:
      contas e login: ver 5.0; `carregar` → selects em paralelo (`Promise.all`) + `rpc('alunos_do_personal')` (Personal) / `rpc('meu_personal_nome')`; `salvar*`/`apagar*`/`mover*`/`copiarTreinos` → insert/update/delete nas tabelas (o RLS libera só o Personal); `iniciarSessao`/`marcarSerie`/`finalizarSessao`/`descartarSessao` → RPCs de mesmo nome; `novoCodigo` → `rpc('novo_codigo')`; `enviarMidia` → Storage bucket `midias` (até 15 MB); `restaurarDemo` some.
   4. Avisos push: gerar par VAPID (pública em `CFG.VAPID_PUBLIC_KEY`, privada só no Vault), Edge Function `push` (como a `push-personal` do Diário), completar `_avisar_personal()` com `pg_net`, chamar `rpc('registrar_push')` no `ativarPush()` e `remover_push` ao sair. Lembrete do aluno nos dias de treino e aviso "seu treino mudou" ficam para depois.
   5. Migrar os alunos reais à mão (cadastrar no app); **não** importar do MFIT.

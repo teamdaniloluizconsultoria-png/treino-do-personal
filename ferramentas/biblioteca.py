@@ -135,9 +135,67 @@ X = [
 ('Bicicleta (ao ar livre)','Cardio','Bicycling','Ritmo leve a moderado; mantenha a respiração controlada.'),
 ('Corda naval','Cardio','Battling_Ropes','Ondas alternadas com os braços, joelhos semiflexionados.'),
 ('Kettlebell swing','Glúteos','One-Arm_Kettlebell_Swings','A força vem do quadril: empurre o quadril à frente e o kettlebell sobe.'),
+# ---------------- PESO DO CORPO (mais) ----------------
+('Abdominal completo (sit-up)','Abdômen','Sit-Up','Deitado com os joelhos dobrados, suba o tronco até sentar e desça devagar.'+CASA),
+('Abdominal 3/4','Abdômen','3_4_Sit-Up','Suba o tronco até uns 3/4 do caminho, sem chegar a sentar, e volte controlando.'+CASA),
+('Abdominal cruzado','Abdômen','Cross-Body_Crunch','Leve o cotovelo em direção ao joelho oposto, alternando os lados.'+CASA),
+('Abdominal com braços estendidos','Abdômen','Crunch_-_Hands_Overhead','Braços esticados acima da cabeça; suba só as escápulas do chão.'+CASA),
+('Abdominal cotovelo no joelho','Abdômen','Elbow_to_Knee','Mãos atrás da cabeça; encoste o cotovelo no joelho oposto, alternando.'+CASA),
+('Abdominal canivete lateral','Abdômen','Side_Jackknife','Deitado de lado, suba tronco e pernas ao mesmo tempo, aproximando os dois.'+CASA),
+('Abdominal grupado sentado','Abdômen','Seated_Leg_Tucks','Sentado, mãos apoiadas atrás; traga os joelhos ao peito e estenda as pernas sem tocar o chão.'+CASA),
+('Abdominal grupado deitado','Abdômen','Tuck_Crunch','Joelhos dobrados no ar; suba o tronco em direção aos joelhos.'+CASA),
+('Abdominal casulo','Abdômen','Cocoons','Deitado esticado; feche o corpo trazendo joelhos e braços juntos ao centro.'+CASA),
+('Abdominal borboleta','Abdômen','Frog_Sit-Ups','Solas dos pés juntas e joelhos abertos; suba o tronco até sentar.'+CASA),
+('Elevação de quadril deitado (infra)','Abdômen','Bent-Knee_Hip_Raise','Joelhos dobrados no ar; tire o quadril do chão usando o abdômen.'+CASA),
+('Prancha com elevação de quadril','Abdômen','Butt-Ups','Na prancha, suba o quadril formando um V invertido e volte à prancha.'+CASA),
+('Flexão com prancha lateral','Peito','Push_Up_to_Side_Plank','Faça a flexão e gire para a prancha lateral, alternando os lados.'+CASA),
+('Flexão explosiva','Peito','Plyo_Push-up','Empurre o chão com força até as mãos saírem do chão; aterrisse macio.'+CASA),
+('Flexão relógio','Peito','Clock_Push-Up','A cada flexão, ande com as mãos um pouco para o lado, girando em volta dos pés.'+CASA),
+('Flexão com uma mão','Peito','Single-Arm_Push-Up','Pés afastados para equilibrar; desça devagar com um braço só. Avançado.'+CASA),
+('Flexão inclinada fechada','Tríceps','Incline_Push-Up_Close-Grip','Mãos juntas num banco ou sofá; cotovelos colados no corpo.'+CASA),
+('Flexão na parada de mão (parede)','Ombros','Handstand_Push-Ups','De ponta-cabeça apoiado na parede, desça a cabeça perto do chão e empurre. Avançado.'+CASA),
+('Tríceps com o peso do corpo','Tríceps','Body_Tricep_Press','Mãos numa barra baixa ou banco; dobre só os cotovelos levando a testa até as mãos.'+CASA),
+('Extensão lombar no chão','Costas','Hyperextensions_With_No_Hyperextension_Bench','De bruços, tire o peito do chão contraindo a lombar e o glúteo, sem forçar o pescoço.'+CASA),
+('Flexora nórdica','Pernas','Natural_Glute_Ham_Raise','Ajoelhado com os pés presos (sofá ou parceiro), desça o tronco devagar o máximo que conseguir.'+CASA),
+('Agachamento pistol (uma perna)','Pernas','Kettlebell_Pistol_Squat','Agache numa perna só com a outra esticada à frente. Pode segurar um peso à frente para equilibrar. Avançado.'+CASA),
+('Elevação de perna em pé (glúteo)','Glúteos','Leg_Lift','Apoiado numa parede ou cadeira, leve a perna esticada para trás contraindo o glúteo.'+CASA),
+('Ponte com encaixe de quadril','Glúteos','Pelvic_Tilt_Into_Bridge','Encaixe o quadril (lombar no chão) e suba vértebra por vértebra até a ponte.'+CASA),
+('Salto em distância','Pernas','Standing_Long_Jump','Com os dois pés, balance os braços e salte o mais longe possível; aterrisse com os joelhos dobrados.'+CASA),
+('Salto com joelhos no peito','Pernas','Knee_Tuck_Jump','Salte trazendo os joelhos ao peito; aterrisse macio.'+CASA),
+('Salto no banco (caixa)','Pernas','Bench_Jump','Salte sobre um banco ou caixa firme e desça com cuidado.'),
+('Salto lateral (patinador)','Pernas','Lateral_Bound','Salte de um pé para o outro para os lados, como um patinador.'+CASA),
+('Salto estendido (foguete)','Cardio','Rocket_Jump','Agache e salte esticando o corpo e os braços para cima.'+CASA),
+('Corrida chutando o glúteo','Cardio','Single_Leg_Butt_Kick','Corra no lugar levando os calcanhares em direção ao glúteo.'+CASA),
+('Caminhada da aranha','Abdômen','Spider_Crawl','Em posição de flexão, ande à frente levando o joelho em direção ao cotovelo do mesmo lado.'+CASA),
+('Lagarta (inchworm)','Outros','Inchworm','Em pé, desça as mãos ao chão, ande com elas até a prancha e volte andando. Bom aquecimento.'+CASA),
+('Agachamento isométrico na parede','Pernas','','Costas na parede e joelhos a 90°, como sentado numa cadeira invisível. Segure o tempo pedido.'+CASA),
 ]
+# Exercícios só com o peso do corpo: ganham "Só com o peso do corpo." na dica (busca por "peso do corpo")
+CORPO = ' Só com o peso do corpo.'
+CORPO_NOMES = {'Agachamento sem peso','Agachamento na cadeira','Agachamento com salto','Afundo andando','Afundo para trás','Agachamento búlgaro',
+ 'Subida no banco (step)','Ponte de glúteo','Ponte de glúteo com uma perna','Coice de quatro apoios','Abdução deitado de lado','Flexão de braço inclinada',
+ 'Flexão com pés elevados','Flexão aberta','Flexão fechada (tríceps)','Mergulho no banco','Barra fixa','Barra fixa supinada','Remada invertida','Super-homem',
+ 'Abdominal remador','Abdominal infra','Abdominal bicicleta','Abdominal oblíquo','Elevação de pernas deitado','Tesoura (flutter kicks)','Prancha lateral',
+ 'Inseto morto (dead bug)','Escalador (mountain climber)','Abdominal toca o calcanhar','Polichinelo','Burpee','Corrida parada (skipping)',
+ 'Polichinelo com afundo (tesoura)','Boxe no ar (shadow boxing)','Mergulho nas paralelas','Mergulho nas paralelas (tríceps)','Elevação de pernas na barra'}
+NOVOS_CORPO_DESDE = 'Abdominal completo (sit-up)'   # daqui para baixo, todos são peso do corpo
+_dentro = False
+def _marca(n, d):
+    global _dentro
+    if n == NOVOS_CORPO_DESDE: _dentro = True
+    if not (_dentro or n in CORPO_NOMES): return d
+    return (d.replace(CASA, '') + CORPO + (CASA if CASA in d else ''))
+X = [(n, g, i, _marca(n, d)) for n, g, i, d in X]
+# exercícios da biblioteca inicial que também são só com o peso do corpo
+BASE_CORPO = ['Flexão de braço', 'Prancha', 'Abdominal supra']
+
 if __name__=='__main__':
     def q(s): return "'"+s.replace("'","''")+"'"
     print('INSERT INTO public.exercicios(nome,grupo,midia_url,dica) VALUES')
     print(',\n'.join('('+q(n)+','+q(g)+','+q('fedb:'+i if i else '')+','+q(d)+')' for n,g,i,d in X))
     print('ON CONFLICT DO NOTHING;')
+    # mantém as dicas do banco iguais às desta lista
+    print('UPDATE public.exercicios e SET dica = v.dica FROM (VALUES')
+    print(',\n'.join('('+q(n)+','+q(d)+')' for n,g,i,d in X))
+    print(') v(nome, dica) WHERE e.nome = v.nome AND e.dica <> v.dica;')
+    print("UPDATE public.exercicios SET dica = trim(regexp_replace(replace(dica, 'Dá para fazer em casa.', '') || '"+CORPO+CASA+"', '\\s{2,}', ' ', 'g')) WHERE nome IN ("+','.join(q(n) for n in BASE_CORPO)+") AND dica NOT LIKE '%peso do corpo%';")

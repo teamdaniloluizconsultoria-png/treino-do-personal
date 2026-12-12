@@ -1,8 +1,10 @@
 -- =====================================================================
 -- Treino do Dia — schema do Supabase
 -- APLICADO em 2026-12-12 no projeto `treino-do-dia` (yzhuxcjvjoofonzehgog,
--- São Paulo / sa-east-1) pelas migrations tabelas_e_rls, rpcs_e_contas e
--- storage_midias. Mudança nova: migration nova + atualizar este arquivo.
+-- São Paulo / sa-east-1) pelas migrations tabelas_e_rls, rpcs_e_contas,
+-- storage_midias e melhorias_v2 (no fim deste arquivo: agenda, modelos,
+-- avaliação física, recados, treino sem internet e avisos push).
+-- Mudança nova: migration nova + atualizar este arquivo.
 -- Nunca aplicar nos projetos do Diário do Personal (rncrapyjszmyokpiuaks,
 -- jiudjwiicarrzrcpdknt).
 --
@@ -524,3 +526,315 @@ ON CONFLICT (id) DO NOTHING;
 CREATE POLICY midias_ins ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'midias' AND (SELECT public.eh_personal()));
 CREATE POLICY midias_upd ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'midias' AND (SELECT public.eh_personal())) WITH CHECK (bucket_id = 'midias' AND (SELECT public.eh_personal()));
 CREATE POLICY midias_del ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'midias' AND (SELECT public.eh_personal()));
+
+-- =====================================================================
+-- MELHORIAS v2 (2026-12-12): agenda, modelos, avaliação física, mensagens,
+-- treino sem internet (ids do celular) e avisos no celular (push).
+-- =====================================================================
+CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+CREATE EXTENSION IF NOT EXISTS pg_cron;
+
+-- ---------- agenda: dias da semana de cada treino (0 = domingo … 6 = sábado)
+ALTER TABLE public.treinos ADD COLUMN dias smallint[] NOT NULL DEFAULT '{}'
+  CHECK (dias <@ ARRAY[0,1,2,3,4,5,6]::smallint[]);
+
+-- ---------- modelos de treino (só o Personal)
+CREATE TABLE public.modelos (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome       text NOT NULL CHECK (char_length(nome) BETWEEN 1 AND 60),
+  obs        text NOT NULL DEFAULT '' CHECK (char_length(obs) <= 300),
+  criado_em  timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.treinos ALTER COLUMN aluno_id DROP NOT NULL;
+ALTER TABLE public.treinos ADD COLUMN modelo_id uuid REFERENCES public.modelos(id) ON DELETE CASCADE;
+ALTER TABLE public.treinos ADD CONSTRAINT treinos_um_dono CHECK ((aluno_id IS NULL) <> (modelo_id IS NULL));
+CREATE INDEX treinos_modelo ON public.treinos(modelo_id);
+CREATE OR REPLACE FUNCTION public._trg_limite_treinos() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NEW.aluno_id IS NOT NULL AND (SELECT count(*) FROM public.treinos WHERE aluno_id = NEW.aluno_id) >= 12 THEN
+    RAISE EXCEPTION 'Cada aluno pode ter até 12 treinos.';
+  END IF;
+  IF NEW.modelo_id IS NOT NULL AND (SELECT count(*) FROM public.treinos WHERE modelo_id = NEW.modelo_id) >= 12 THEN
+    RAISE EXCEPTION 'Cada modelo pode ter até 12 treinos.';
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE EXECUTE ON FUNCTION public._trg_limite_treinos() FROM PUBLIC, anon, authenticated;
+ALTER TABLE public.modelos ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.modelos FROM anon;
+REVOKE TRUNCATE, TRIGGER, REFERENCES ON public.modelos FROM authenticated;
+CREATE POLICY mod_sel ON public.modelos FOR SELECT TO authenticated USING ((SELECT public.eh_personal()));
+CREATE POLICY mod_ins ON public.modelos FOR INSERT TO authenticated WITH CHECK ((SELECT public.eh_personal()));
+CREATE POLICY mod_upd ON public.modelos FOR UPDATE TO authenticated USING ((SELECT public.eh_personal())) WITH CHECK ((SELECT public.eh_personal()));
+CREATE POLICY mod_del ON public.modelos FOR DELETE TO authenticated USING ((SELECT public.eh_personal()));
+
+-- ---------- avaliação física
+CREATE TABLE public.avaliacoes (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  aluno_id    uuid NOT NULL REFERENCES public.alunos(id) ON DELETE CASCADE,
+  data        date NOT NULL DEFAULT current_date,
+  peso        numeric(5,2) CHECK (peso BETWEEN 20 AND 400),
+  altura      smallint CHECK (altura BETWEEN 100 AND 250),
+  gordura     numeric(4,1) CHECK (gordura BETWEEN 2 AND 70),
+  peito       numeric(5,1) CHECK (peito BETWEEN 10 AND 250),
+  cintura     numeric(5,1) CHECK (cintura BETWEEN 10 AND 250),
+  quadril     numeric(5,1) CHECK (quadril BETWEEN 10 AND 250),
+  braco       numeric(5,1) CHECK (braco BETWEEN 10 AND 250),
+  coxa        numeric(5,1) CHECK (coxa BETWEEN 10 AND 250),
+  panturrilha numeric(5,1) CHECK (panturrilha BETWEEN 10 AND 250),
+  obs         text NOT NULL DEFAULT '' CHECK (char_length(obs) <= 500),
+  fotos       text[] NOT NULL DEFAULT '{}' CHECK (cardinality(fotos) <= 4),
+  criado_em   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX avaliacoes_aluno ON public.avaliacoes(aluno_id, data DESC);
+ALTER TABLE public.avaliacoes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.avaliacoes FROM anon;
+REVOKE TRUNCATE, TRIGGER, REFERENCES ON public.avaliacoes FROM authenticated;
+CREATE POLICY av_sel ON public.avaliacoes FOR SELECT TO authenticated USING ((SELECT public.eh_personal()) OR aluno_id = (SELECT public.meu_aluno_id()));
+CREATE POLICY av_ins ON public.avaliacoes FOR INSERT TO authenticated WITH CHECK ((SELECT public.eh_personal()));
+CREATE POLICY av_upd ON public.avaliacoes FOR UPDATE TO authenticated USING ((SELECT public.eh_personal())) WITH CHECK ((SELECT public.eh_personal()));
+CREATE POLICY av_del ON public.avaliacoes FOR DELETE TO authenticated USING ((SELECT public.eh_personal()));
+-- fotos da avaliação: bucket PRIVADO; caminho <aluno_id>/<arquivo>; o aluno só lê a própria pasta
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('avaliacoes', 'avaliacoes', false, 10485760, ARRAY['image/jpeg','image/png','image/webp','image/heic','image/heif'])
+ON CONFLICT (id) DO NOTHING;
+CREATE POLICY avf_sel ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'avaliacoes' AND ((SELECT public.eh_personal()) OR (storage.foldername(name))[1] = (SELECT public.meu_aluno_id())::text));
+CREATE POLICY avf_ins ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'avaliacoes' AND (SELECT public.eh_personal()));
+CREATE POLICY avf_upd ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'avaliacoes' AND (SELECT public.eh_personal())) WITH CHECK (bucket_id = 'avaliacoes' AND (SELECT public.eh_personal()));
+CREATE POLICY avf_del ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'avaliacoes' AND (SELECT public.eh_personal()));
+
+-- ---------- mensagens (recados entre o Personal e cada aluno)
+CREATE TABLE public.mensagens (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  aluno_id   uuid NOT NULL REFERENCES public.alunos(id) ON DELETE CASCADE,
+  de         text NOT NULL CHECK (de IN ('personal','aluno')),
+  texto      text NOT NULL CHECK (char_length(texto) BETWEEN 1 AND 500),
+  criado_em  timestamptz NOT NULL DEFAULT now(),
+  lida_em    timestamptz
+);
+CREATE INDEX mensagens_aluno ON public.mensagens(aluno_id, criado_em DESC);
+ALTER TABLE public.mensagens ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.mensagens FROM anon;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, TRIGGER, REFERENCES ON public.mensagens FROM authenticated;
+GRANT SELECT ON public.mensagens TO authenticated;
+CREATE POLICY msg_sel ON public.mensagens FOR SELECT TO authenticated USING ((SELECT public.eh_personal()) OR aluno_id = (SELECT public.meu_aluno_id()));
+
+-- ---------- avisos pendentes de "treino atualizado" (agrupa várias mudanças em um aviso)
+CREATE TABLE public.avisos_treino (
+  aluno_id     uuid PRIMARY KEY REFERENCES public.alunos(id) ON DELETE CASCADE,
+  alterado_em  timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.avisos_treino ENABLE ROW LEVEL SECURITY;   -- sem política: só servidor
+REVOKE ALL ON public.avisos_treino FROM anon, authenticated;
+
+-- ---------- PUSH: segredos no Vault, disparo pela Edge Function "push"
+-- chave que a Edge Function exige (gerada aqui, ninguém vê)
+SELECT vault.create_secret(encode(extensions.gen_random_bytes(32),'hex'), 'webhook_key', 'Chave interna banco → Edge Function push');
+
+CREATE OR REPLACE FUNCTION public._push_config() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object(
+    'webhook_key', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'webhook_key'),
+    'vapid_publica', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'vapid_publica'),
+    'vapid_privada', (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'vapid_privada'));
+$$;
+-- chamada só pela Edge Function (service_role) na primeira vez: guarda o par VAPID gerado lá
+CREATE OR REPLACE FUNCTION public._push_guardar_vapid(p_publica text, p_privada text) RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM vault.secrets WHERE name = 'vapid_privada') THEN RETURN; END IF;
+  PERFORM vault.create_secret(p_publica, 'vapid_publica', 'Chave pública VAPID (avisos push)');
+  PERFORM vault.create_secret(p_privada, 'vapid_privada', 'Chave privada VAPID (avisos push)');
+END $$;
+REVOKE EXECUTE ON FUNCTION public._push_config(), public._push_guardar_vapid(text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public._push_config(), public._push_guardar_vapid(text, text) TO service_role;
+
+-- o app pega a chave pública para inscrever o celular
+CREATE OR REPLACE FUNCTION public.vapid_publica() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'vapid_publica';
+$$;
+
+-- dispara o aviso (assíncrono, pg_net) para uma lista de usuários
+CREATE OR REPLACE FUNCTION public._disparar_push(p_usuarios uuid[], p_titulo text, p_corpo text, p_url text DEFAULT './', p_tag text DEFAULT NULL) RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_chave text;
+BEGIN
+  IF p_usuarios IS NULL OR cardinality(p_usuarios) = 0 THEN RETURN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.push_inscricoes WHERE user_id = ANY(p_usuarios)) THEN RETURN; END IF;
+  SELECT decrypted_secret INTO v_chave FROM vault.decrypted_secrets WHERE name = 'webhook_key';
+  PERFORM net.http_post(
+    url := 'https://yzhuxcjvjoofonzehgog.supabase.co/functions/v1/push',
+    headers := jsonb_build_object('Content-Type','application/json','x-webhook-key',v_chave),
+    body := jsonb_build_object('user_ids', to_jsonb(p_usuarios), 'title', left(p_titulo,80), 'body', left(p_corpo,240), 'url', p_url, 'tag', p_tag),
+    timeout_milliseconds := 8000);
+END $$;
+REVOKE EXECUTE ON FUNCTION public._disparar_push(uuid[], text, text, text, text) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public._contas_do_aluno(p_aluno uuid) RETURNS uuid[]
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT coalesce(array_agg(v.user_id), '{}') FROM public.vinculos v JOIN public.alunos a ON a.id = v.aluno_id WHERE v.aluno_id = p_aluno AND a.ativo;
+$$;
+REVOKE EXECUTE ON FUNCTION public._contas_do_aluno(uuid) FROM PUBLIC, anon, authenticated;
+
+-- aviso ao Personal (treino concluído)
+CREATE OR REPLACE FUNCTION public._avisar_personal(p_titulo text, p_corpo text) RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  PERFORM public._disparar_push(ARRAY(SELECT user_id FROM public.personal), p_titulo, p_corpo, './', 'treino');
+END $$;
+REVOKE EXECUTE ON FUNCTION public._avisar_personal(text, text) FROM PUBLIC, anon, authenticated;
+
+-- teste: manda um aviso para os aparelhos do próprio usuário (5 a cada 15 min)
+CREATE OR REPLACE FUNCTION public.testar_push() RETURNS text
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_uid uuid := auth.uid();
+BEGIN
+  IF v_uid IS NULL THEN RAISE EXCEPTION 'Sessão expirada.'; END IF;
+  IF (SELECT count(*) FROM public.tentativas WHERE chave = 'pushteste:' || v_uid AND em > now() - interval '15 minutes') >= 5 THEN
+    RAISE EXCEPTION 'Muitos testes seguidos. Espere alguns minutos.';
+  END IF;
+  INSERT INTO public.tentativas(chave) VALUES ('pushteste:' || v_uid);
+  IF NOT EXISTS (SELECT 1 FROM public.push_inscricoes WHERE user_id = v_uid) THEN RETURN 'sem_aparelho'; END IF;
+  PERFORM public._disparar_push(ARRAY[v_uid], 'Treino do Dia', 'Teste: os avisos estão funcionando ✓', './', 'teste');
+  RETURN 'ok';
+END $$;
+
+-- ---------- mensagens: enviar e marcar como lidas
+CREATE OR REPLACE FUNCTION public.enviar_mensagem(p_aluno uuid, p_texto text, p_id uuid DEFAULT NULL) RETURNS public.mensagens
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_uid uuid := auth.uid(); v_de text; v_aluno uuid; v_m public.mensagens; v_nome text; v_txt text := trim(coalesce(p_texto,''));
+BEGIN
+  IF v_uid IS NULL THEN RAISE EXCEPTION 'Sessão expirada.'; END IF;
+  IF public.eh_personal() THEN
+    v_de := 'personal'; v_aluno := p_aluno;
+    IF NOT EXISTS (SELECT 1 FROM public.alunos WHERE id = v_aluno) THEN RAISE EXCEPTION 'Aluno não encontrado.'; END IF;
+  ELSE
+    v_de := 'aluno'; v_aluno := public.meu_aluno_id();
+    IF v_aluno IS NULL OR (p_aluno IS NOT NULL AND p_aluno <> v_aluno) THEN RAISE EXCEPTION 'Você não tem permissão para fazer isso.'; END IF;
+  END IF;
+  IF char_length(v_txt) = 0 THEN RAISE EXCEPTION 'Escreva a mensagem.'; END IF;
+  IF char_length(v_txt) > 500 THEN RAISE EXCEPTION 'A mensagem pode ter no máximo 500 caracteres.'; END IF;
+  IF p_id IS NOT NULL THEN
+    SELECT * INTO v_m FROM public.mensagens WHERE id = p_id AND aluno_id = v_aluno;
+    IF FOUND THEN RETURN v_m; END IF;
+  END IF;
+  IF (SELECT count(*) FROM public.tentativas WHERE chave = 'msg:' || v_uid AND em > now() - interval '15 minutes') >= 40 THEN
+    RAISE EXCEPTION 'Muitas mensagens seguidas. Espere alguns minutos.';
+  END IF;
+  INSERT INTO public.tentativas(chave) VALUES ('msg:' || v_uid);
+  INSERT INTO public.mensagens(id, aluno_id, de, texto) VALUES (coalesce(p_id, gen_random_uuid()), v_aluno, v_de, v_txt) RETURNING * INTO v_m;
+  SELECT nome INTO v_nome FROM public.alunos WHERE id = v_aluno;
+  IF v_de = 'personal' THEN
+    PERFORM public._disparar_push(public._contas_do_aluno(v_aluno), 'Mensagem do seu Personal 💬', left(v_txt, 200), './?aba=mensagens', 'msg');
+  ELSE
+    PERFORM public._disparar_push(ARRAY(SELECT user_id FROM public.personal), split_part(v_nome,' ',1) || ' 💬', left(v_txt, 200), './', 'msg-' || v_aluno);
+  END IF;
+  RETURN v_m;
+END $$;
+CREATE OR REPLACE FUNCTION public.marcar_lidas(p_aluno uuid) RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF public.eh_personal() THEN
+    UPDATE public.mensagens SET lida_em = now() WHERE aluno_id = p_aluno AND de = 'aluno' AND lida_em IS NULL;
+  ELSIF public.meu_aluno_id() IS NOT NULL THEN
+    UPDATE public.mensagens SET lida_em = now() WHERE aluno_id = public.meu_aluno_id() AND de = 'personal' AND lida_em IS NULL;
+  END IF;
+END $$;
+
+-- ---------- treino sem internet: o celular cria o id da sessão e manda a hora real
+DROP FUNCTION public.iniciar_sessao(uuid);
+CREATE OR REPLACE FUNCTION public.iniciar_sessao(p_treino uuid, p_id uuid DEFAULT NULL, p_inicio timestamptz DEFAULT NULL) RETURNS public.sessoes
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_aluno uuid := public.meu_aluno_id(); v_t public.treinos; v_s public.sessoes;
+  v_ini timestamptz := greatest(least(coalesce(p_inicio, now()), now()), now() - interval '12 hours');
+BEGIN
+  IF v_aluno IS NULL THEN RAISE EXCEPTION 'Entre com a sua conta.'; END IF;
+  IF p_id IS NOT NULL THEN
+    SELECT * INTO v_s FROM public.sessoes WHERE id = p_id AND aluno_id = v_aluno;
+    IF FOUND THEN RETURN v_s; END IF;
+  END IF;
+  SELECT * INTO v_t FROM public.treinos WHERE id = p_treino AND aluno_id = v_aluno;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Treino não encontrado.'; END IF;
+  UPDATE public.sessoes s SET status = 'feito', fim = (SELECT max(feito_em) FROM public.series_feitas f WHERE f.sessao_id = s.id)
+   WHERE s.aluno_id = v_aluno AND s.status = 'andamento' AND s.inicio < now() - interval '6 hours'
+     AND EXISTS (SELECT 1 FROM public.series_feitas f WHERE f.sessao_id = s.id);
+  DELETE FROM public.sessoes WHERE aluno_id = v_aluno AND status = 'andamento' AND inicio < now() - interval '6 hours';
+  SELECT * INTO v_s FROM public.sessoes WHERE aluno_id = v_aluno AND status = 'andamento';
+  IF FOUND THEN RETURN v_s; END IF;
+  INSERT INTO public.sessoes(id, aluno_id, treino_id, treino_nome, inicio)
+    VALUES (coalesce(p_id, gen_random_uuid()), v_aluno, v_t.id, left(v_t.nome || CASE WHEN v_t.foco <> '' THEN ' · ' || v_t.foco ELSE '' END, 130), v_ini)
+    RETURNING * INTO v_s;
+  RETURN v_s;
+END $$;
+DROP FUNCTION public.finalizar_sessao(uuid, int, text);
+CREATE OR REPLACE FUNCTION public.finalizar_sessao(p_sessao uuid, p_esforco int, p_comentario text, p_fim timestamptz DEFAULT NULL) RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_s public.sessoes; v_nome text;
+BEGIN
+  SELECT * INTO v_s FROM public.sessoes WHERE id = p_sessao AND aluno_id = public.meu_aluno_id();
+  IF NOT FOUND THEN RAISE EXCEPTION 'Treino não encontrado.'; END IF;
+  IF v_s.status <> 'andamento' THEN RETURN; END IF;   -- já finalizado (pedido repetido): nada a fazer
+  IF p_esforco IS NOT NULL AND p_esforco NOT BETWEEN 1 AND 5 THEN RAISE EXCEPTION 'Escolha como foi o treino.'; END IF;
+  IF char_length(coalesce(p_comentario,'')) > 300 THEN RAISE EXCEPTION 'O comentário pode ter no máximo 300 caracteres.'; END IF;
+  UPDATE public.sessoes SET status = 'feito', fim = greatest(v_s.inicio, least(coalesce(p_fim, now()), now())), esforco = p_esforco, comentario = coalesce(trim(p_comentario),'') WHERE id = p_sessao;
+  SELECT nome INTO v_nome FROM public.alunos WHERE id = v_s.aluno_id;
+  PERFORM public._avisar_personal('Treino concluído 💪', left(split_part(v_nome,' ',1) || ' terminou o ' || v_s.treino_nome ||
+    CASE WHEN coalesce(p_comentario,'') <> '' THEN ': "' || trim(p_comentario) || '"' ELSE '' END, 200));
+END $$;
+
+REVOKE EXECUTE ON FUNCTION public.vapid_publica(), public.testar_push(), public.enviar_mensagem(uuid, text, uuid), public.marcar_lidas(uuid),
+  public.iniciar_sessao(uuid, uuid, timestamptz), public.finalizar_sessao(uuid, int, text, timestamptz) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.vapid_publica(), public.testar_push(), public.enviar_mensagem(uuid, text, uuid), public.marcar_lidas(uuid),
+  public.iniciar_sessao(uuid, uuid, timestamptz), public.finalizar_sessao(uuid, int, text, timestamptz) TO authenticated;
+
+-- ---------- "seu treino foi atualizado": marca a mudança; o cron manda um aviso só, 3 min depois da última
+CREATE OR REPLACE FUNCTION public._trg_treino_mudou() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_aluno uuid;
+BEGIN
+  IF TG_TABLE_NAME = 'treinos' THEN
+    v_aluno := CASE WHEN TG_OP = 'DELETE' THEN OLD.aluno_id ELSE NEW.aluno_id END;
+  ELSE
+    SELECT t.aluno_id INTO v_aluno FROM public.treinos t WHERE t.id = CASE WHEN TG_OP = 'DELETE' THEN OLD.treino_id ELSE NEW.treino_id END;
+  END IF;
+  IF v_aluno IS NOT NULL AND public.eh_personal() THEN
+    INSERT INTO public.avisos_treino(aluno_id, alterado_em) VALUES (v_aluno, now())
+      ON CONFLICT (aluno_id) DO UPDATE SET alterado_em = now();
+  END IF;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER trg_treino_mudou AFTER INSERT OR UPDATE OR DELETE ON public.treinos FOR EACH ROW EXECUTE FUNCTION public._trg_treino_mudou();
+CREATE TRIGGER trg_item_mudou AFTER INSERT OR UPDATE OR DELETE ON public.treino_itens FOR EACH ROW EXECUTE FUNCTION public._trg_treino_mudou();
+REVOKE EXECUTE ON FUNCTION public._trg_treino_mudou() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public._enviar_avisos_treino() RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE r record;
+BEGIN
+  FOR r IN DELETE FROM public.avisos_treino WHERE alterado_em < now() - interval '3 minutes' RETURNING aluno_id LOOP
+    PERFORM public._disparar_push(public._contas_do_aluno(r.aluno_id), 'Seu treino foi atualizado ✏️', 'Seu Personal mexeu no seu treino. Toque para ver.', './', 'treino-atualizado');
+  END LOOP;
+END $$;
+-- lembrete do dia: alunos com treino marcado para hoje (horário de Brasília) que ainda não treinaram hoje
+CREATE OR REPLACE FUNCTION public._lembretes_do_dia() RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE r record; v_hoje date := (now() AT TIME ZONE 'America/Sao_Paulo')::date; v_dow smallint := extract(dow FROM (now() AT TIME ZONE 'America/Sao_Paulo'))::smallint;
+BEGIN
+  FOR r IN
+    SELECT DISTINCT ON (t.aluno_id) t.aluno_id, t.nome
+      FROM public.treinos t JOIN public.alunos a ON a.id = t.aluno_id
+     WHERE a.ativo AND v_dow = ANY(t.dias)
+       AND NOT EXISTS (SELECT 1 FROM public.sessoes s WHERE s.aluno_id = t.aluno_id AND (s.inicio AT TIME ZONE 'America/Sao_Paulo')::date = v_hoje)
+     ORDER BY t.aluno_id, t.ordem
+  LOOP
+    PERFORM public._disparar_push(public._contas_do_aluno(r.aluno_id), 'Hoje é dia de ' || r.nome || ' 💪', 'Seu treino está pronto no app. Bom treino!', './', 'lembrete');
+  END LOOP;
+END $$;
+REVOKE EXECUTE ON FUNCTION public._enviar_avisos_treino(), public._lembretes_do_dia() FROM PUBLIC, anon, authenticated;
+SELECT cron.schedule('avisos-treino-atualizado', '*/5 * * * *', 'SELECT public._enviar_avisos_treino()');
+SELECT cron.schedule('lembretes-do-dia', '0 10 * * *', 'SELECT public._lembretes_do_dia()');   -- 07:00 em Brasília
+-- Depois desta migration: a Edge Function "push" (supabase/functions/push/index.ts,
+-- verify_jwt = false) foi publicada e chamada uma vez com {"acao":"iniciar"} para gerar o
+-- par VAPID (guardado no Vault como vapid_publica / vapid_privada).

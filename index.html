@@ -394,6 +394,44 @@ body.sheet-on{overflow:hidden}
 .busca{width:100%;margin-bottom:10px}
 .up{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .up input[type=file]{display:none}
+/* Agenda (dias da semana) */
+.dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dias button{border:1px solid var(--ln);background:var(--sf-fill);color:var(--ink);border-radius:10px;min-height:40px;font:600 13px var(--font-sans);cursor:pointer;padding:0}
+.dias button.on{background:var(--btn-p-bg);color:var(--btn-p-ink);border-color:transparent}
+.semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.semana div{text-align:center;border-radius:12px;padding:6px 0;background:rgba(255,255,255,.08);font-size:11px;line-height:1.2;color:rgba(255,255,255,.75)}
+.semana div b{display:block;font:700 15px var(--font-disp);margin-top:2px;color:#fff}
+.semana div.hj{box-shadow:inset 0 0 0 2px #34D399}
+.semana div.ok{background:rgba(52,211,153,.28)}
+.semana div.vz b{opacity:.35}
+/* Bi-set / tri-set */
+.grp-lbl{font:700 11.5px/1.3 var(--font-sans);text-transform:uppercase;letter-spacing:.05em;color:var(--ac-ink);margin:12px 2px 6px}
+.ex.grp{border-left:3px solid var(--ac);padding-left:9px}
+.card.exe.grp{border-left:4px solid var(--ac)}
+.card.exe.grp:not(.fim){margin-bottom:5px}
+/* Recados */
+.chat{display:flex;flex-direction:column;gap:6px}
+.bolha{max-width:85%;padding:8px 12px;border-radius:16px 16px 16px 6px;font-size:14.5px;line-height:1.38;white-space:pre-wrap;word-break:break-word;background:var(--sf-solid);border:1px solid var(--ln);align-self:flex-start}
+.bolha.eu{align-self:flex-end;background:var(--ac);color:#051B11;border-color:transparent;border-radius:16px 16px 6px 16px}
+.bolha small{display:block;font-size:11px;opacity:.7;margin-top:3px;text-align:right}
+.chat-dia{align-self:center;font-size:11.5px;font-weight:600;color:var(--mut);margin:8px 0 2px}
+.chat-env{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px}
+.chat-env textarea{min-height:46px;height:46px}
+nav button.tab-btn{position:relative}
+nav .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font:700 11px/18px var(--font-sans)}
+/* Avaliação física */
+.med{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.med div{background:var(--sf-fill);border-radius:12px;padding:7px 4px;text-align:center;min-width:0}
+.med b{display:block;font:700 15px var(--font-disp);font-variant-numeric:tabular-nums}
+.med span{display:block;font-size:11px;color:var(--mut)}
+.med i{display:block;font-style:normal;font-size:11px;font-weight:700;color:var(--ac-ink)}
+.fotos-av{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.fotos-av .ft{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:var(--sf-fill);border:1px solid var(--ln);padding:0;cursor:pointer;display:block;width:100%}
+.fotos-av img{width:100%;height:100%;object-fit:cover;display:block}
+.fotos-av .x{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:14px;cursor:pointer;padding:0}
+.foto-g{width:100%;border-radius:16px;display:block;background:var(--sf-fill)}
+/* Internet: aviso no cabeçalho */
+.rede{flex:0 1 auto;min-width:0;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11.5px/1 var(--font-sans);padding:7px 10px;border-radius:999px;background:var(--warn-bg);color:var(--warn-ink)}
 @media(prefers-reduced-motion:reduce){.sheet-panel,.sheet-bg,.splash-in,.splash-barra span{animation:none}}
 </style>
 </head>
@@ -426,6 +464,7 @@ setTimeout(esconderSplash,10000);
         <h1 id="brand">Treino do Dia</h1>
       </div>
     </div>
+    <span id="rede" class="rede" role="status" hidden></span>
     <button type="button" class="theme-btn" data-act="tema" aria-label="Alternar modo claro e escuro" title="Alternar modo claro e escuro">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
     </button>
@@ -464,14 +503,17 @@ const AUTH_RETORNO=(function(){
   return null;
 })();
 const sb=(CFG.MODO==='supabase'&&window.supabase)?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}}):null;
-const LS={tema:'treino_personal_theme',demo:'treino_personal_demo_v1',sessao:'treino_personal_sessao_v1',push:'treino_personal_push_v1'};
+const LS={tema:'treino_personal_theme',demo:'treino_personal_demo_v1',sessao:'treino_personal_sessao_v1',push:'treino_personal_push_v1',fila:'treino_personal_fila_v1',off:'treino_personal_off_v1'};
 const GRUPOS=['Peito','Costas','Pernas','Glúteos','Ombros','Bíceps','Tríceps','Abdômen','Cardio','Outros'];
 const METODOS=['Normal','Bi-set','Tri-set','Drop-set','Rest-pause','Pirâmide','Isometria'];
 const ESFORCO=[[1,'😌','Muito leve'],[2,'🙂','Leve'],[3,'😤','Moderado'],[4,'🥵','Pesado'],[5,'🔥','No limite']];
 const DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const ORDEM_DIAS=[1,2,3,4,5,6,0];   /* a semana começa na segunda */
+/* medidas da avaliação física: [campo, nome, unidade, mínimo, máximo] (os mesmos limites do banco) */
+const MEDIDAS=[['peso','Peso','kg',20,400],['altura','Altura','cm',100,250],['gordura','Gordura','%',2,70],['peito','Peito','cm',10,250],['cintura','Cintura','cm',10,250],['quadril','Quadril','cm',10,250],['braco','Braço','cm',10,250],['coxa','Coxa','cm',10,250],['panturrilha','Panturrilha','cm',10,250]];
 const TABS={
   personal:[['inicio','🏠','Início'],['alunos','👥','Alunos'],['exercicios','🏋️','Exercícios'],['ajustes','⚙️','Ajustes']],
-  aluno:[['treino','💪','Treino'],['historico','📅','Histórico'],['evolucao','📈','Evolução'],['ajustes','⚙️','Ajustes']]
+  aluno:[['treino','💪','Treino'],['historico','📅','Histórico'],['evolucao','📈','Evolução'],['mensagens','💬','Recados'],['ajustes','⚙️','Ajustes']]
 };
 const MAX_MIDIA_DEMO=1.5*1024*1024;
 /* Banco de exercícios com fotos: Free Exercise DB (github.com/yuhonas/free-exercise-db), domínio público (Unlicense).
@@ -612,7 +654,7 @@ const Mock=(()=>{
   const tent={};
   function base(){
     if(B)return B;
-    try{const j=localStorage.getItem(LS.demo);if(j){const x=JSON.parse(j);if(x&&x.v===3){B=x;return B}}}catch(e){}
+    try{const j=localStorage.getItem(LS.demo);if(j){const x=JSON.parse(j);if(x&&x.v===4){B=x;return B}}}catch(e){}
     B=seed();salvar();return B;
   }
   function salvar(){
@@ -622,7 +664,7 @@ const Mock=(()=>{
   function reset(){B=seed();salvar()}
   function seed(){
     const agora=new Date();
-    const d={v:3,personal:{nome:''},alunos:[],exercicios:[],treinos:[],itens:[],sessoes:[],series:[],contas:[],emails:[]};
+    const d={v:4,personal:{nome:''},alunos:[],exercicios:[],treinos:[],itens:[],sessoes:[],series:[],contas:[],emails:[],modelos:[],avaliacoes:[],mensagens:[]};
     const EX=[
       ['Supino reto com barra','Peito','anim:supino','Desça a barra até encostar de leve no peito e empurre sem tirar os ombros do banco.'],
       ['Supino inclinado com halteres','Peito','anim:supino','Banco a 30°. Cotovelos a uns 45° do corpo.'],
@@ -672,14 +714,21 @@ const Mock=(()=>{
       B:['Costas e bíceps',[['Puxada frontal',4,'10-12',40,75,'Normal',''],['Remada curvada com barra',3,'10',30,75,'Normal',''],['Remada baixa no cabo',3,'12',35,60,'Normal',''],['Rosca direta',3,'10-12',20,60,'Bi-set','Junto com a rosca martelo, sem descanso entre elas'],['Rosca martelo',3,'12',10,60,'Bi-set','']]],
       C:['Pernas e glúteos',[['Agachamento livre',4,'8-10',40,90,'Normal','Desça até a coxa ficar paralela ao chão'],['Leg press 45°',4,'12',120,75,'Pirâmide','Aumente o peso a cada série'],['Cadeira extensora',3,'12-15',35,60,'Normal',''],['Elevação pélvica',4,'10-12',50,75,'Normal',''],['Prancha',3,'30',null,45,'Isometria','Segundos em vez de repetições']]]
     };
-    function montar(aid,letras,fator){
+    const DIAS={a1:[[1],[3],[5]],a2:[[2],[4]],a3:[[1],[4],[6]],a4:[[1],[3]]};
+    function montar(aid,letras,fator,mid){
       letras.forEach((L,i)=>{
-        const tid=aid+'-t'+L;
-        d.treinos.push({id:tid,aluno_id:aid,nome:'Treino '+L,foco:PLANO[L][0],obs:i===0?'Aqueça 5 minutos na esteira antes.':'',ordem:i+1});
+        const tid=(mid||aid)+'-t'+L;
+        d.treinos.push({id:tid,aluno_id:mid?null:aid,modelo_id:mid||null,nome:'Treino '+L,foco:PLANO[L][0],obs:i===0?'Aqueça 5 minutos na esteira antes.':'',ordem:i+1,dias:(!mid&&DIAS[aid]&&DIAS[aid][i])||[]});
         PLANO[L][1].forEach((it,j)=>d.itens.push({id:tid+'-i'+(j+1),treino_id:tid,exercicio_id:ex(it[0]),ordem:j+1,series:it[1],reps:it[2],carga:it[3]==null?null:Math.round(it[3]*fator),descanso:it[4],metodo:it[5],obs:it[6]}));
       });
     }
     montar('a1',['A','B','C'],.6);montar('a2',['A','B'],1);montar('a3',['A','B','C'],.7);montar('a4',['A','B'],1.1);montar('a6',['A','B'],1);
+    /* cardio: tempo (min) e distância (km) */
+    d.itens.push({id:'a2-tA-i6',treino_id:'a2-tA',exercicio_id:ex('Esteira'),ordem:6,series:1,reps:'20 min',carga:2.5,descanso:0,metodo:'Normal',obs:'Caminhada rápida no fim do treino'});
+    /* modelos de treino (sem aluno) */
+    d.modelos.push({id:'m1',nome:'Hipertrofia ABC',obs:'Base para quem treina 3 vezes por semana.',criado_em:new Date(agora-90*864e5).toISOString()});
+    d.modelos.push({id:'m2',nome:'Iniciante AB',obs:'Duas vezes por semana, cargas leves.',criado_em:new Date(agora-80*864e5).toISOString()});
+    montar(null,['A','B','C'],1,'m1');montar(null,['A','B'],.5,'m2');
     const COMENT=['Senti bem o peito hoje 💪','Aumentei a carga no último exercício!','Joelho tranquilo hoje.','Cansei, mas fiz tudo.','',''];
     /* histórico fictício: cada aluno treina em dias diferentes; a carga sobe aos poucos */
     function historico(aid,diasAtras,ultimoHa,emAndamentoHoje){
@@ -694,11 +743,11 @@ const Mock=(()=>{
         const fator=1+(.12*(42-da)/42);
         d.itens.filter(i=>i.treino_id===t.id).sort((a,b)=>a.ordem-b.ordem).forEach(it=>{
           const e=d.exercicios.find(x=>x.id===it.exercicio_id);
-          const repsN=parseInt(String(it.reps).split('-').pop(),10)||10;
+          const repsN=parseInt(String(it.reps).split('-').pop(),10)||10,cardio=e.grupo==='Cardio';
           for(let n=1;n<=it.series;n++){
             t0+=(45+it.descanso)*1000;
             const c=it.carga==null?null:Math.round(it.carga*fator*(it.metodo==='Pirâmide'?1+.05*(n-1):1)*2)/2;
-            d.series.push({id:sid+'-'+it.id+'-'+n,sessao_id:sid,item_id:it.id,exercicio_id:it.exercicio_id,exercicio_nome:e.nome,serie:n,carga:c,reps:Math.max(1,repsN-(n===it.series?2:0)),feito_em:new Date(t0).toISOString()});
+            d.series.push({id:sid+'-'+it.id+'-'+n,sessao_id:sid,item_id:it.id,exercicio_id:it.exercicio_id,exercicio_nome:e.nome,serie:n,carga:c,reps:Math.max(1,repsN-(n===it.series&&!cardio?2:0)),feito_em:new Date(t0).toISOString()});
           }
         });
         d.sessoes.push({id:sid,aluno_id:aid,treino_id:t.id,treino_nome:t.nome+' · '+t.foco,inicio:ini.toISOString(),fim:new Date(t0+60000).toISOString(),status:'feito',esforco:2+(da%3),comentario:COMENT[da%COMENT.length]});
@@ -717,6 +766,17 @@ const Mock=(()=>{
     historico('a2',semana([2,4],42).concat([0]),0,false);
     historico('a3',semana([1,4,6],42).concat([3]),3,true);
     historico('a4',semana([1,3],42).concat([10]),10,false);
+    /* avaliações físicas */
+    const AV=(aid,da,x)=>d.avaliacoes.push(Object.assign({id:aid+'-av'+da,aluno_id:aid,data:dAte(-da),peso:null,altura:null,gordura:null,peito:null,cintura:null,quadril:null,braco:null,coxa:null,panturrilha:null,obs:'',fotos:[],criado_em:new Date(agora-da*864e5).toISOString()},x));
+    AV('a1',62,{peso:64.2,altura:165,gordura:27.5,peito:88,cintura:74,quadril:100,braco:28,coxa:56,panturrilha:35,obs:'Avaliação inicial.'});
+    AV('a1',31,{peso:63.1,altura:165,gordura:26.1,peito:88,cintura:72.5,quadril:99,braco:28.5,coxa:56.5,panturrilha:35});
+    AV('a1',2,{peso:62.4,altura:165,gordura:25,peito:87.5,cintura:71,quadril:98.5,braco:29,coxa:57,panturrilha:35.5,obs:'Cintura caiu 3 cm desde o começo 👏'});
+    AV('a4',20,{peso:82.5,altura:178,gordura:18.2,peito:102,cintura:86,quadril:98,braco:36,coxa:58,panturrilha:38});
+    /* recados */
+    const MSG=(aid,de,texto,horas,lida)=>d.mensagens.push({id:aid+'-m'+horas,aluno_id:aid,de,texto,criado_em:new Date(agora-horas*3600e3).toISOString(),lida_em:lida?new Date(agora-(horas-1)*3600e3).toISOString():null});
+    MSG('a1','personal','Oi, Mariana! Semana que vem vamos subir a carga do agachamento.',72,true);
+    MSG('a1','aluno','Combinado! O joelho está bem melhor 🙂',20,false);
+    MSG('a2','personal','Rafael, não esqueça dos 20 min de esteira no fim do treino A 😉',5,false);
     return d;
   }
   function limite(chave){
@@ -750,6 +810,49 @@ function abrirSessaoConta(B,c){
   guardarSessao({papel:c.papel,aluno_id:c.aluno_id||null,conta_id:c.id,email:c.email});return{ok:true};
 }
 function normEmail(e){return String(e||'').trim().toLowerCase()}
+/* ---------- regras comuns (demonstração e banco) ---------- */
+function diasOk(v){return(Array.isArray(v)?v:[]).map(Number).filter((n,i,a)=>Number.isInteger(n)&&n>=0&&n<=6&&a.indexOf(n)===i).sort((a,b)=>a-b)}
+function donoDe(t){return t.modelo_id?{aluno_id:null,modelo_id:t.modelo_id}:{aluno_id:t.aluno_id,modelo_id:null}}
+function mesmoDono(t,dono){return dono.modelo_id?t.modelo_id===dono.modelo_id:(!t.modelo_id&&t.aluno_id===dono.aluno_id)}
+function donoDestino(dest){return dest.modelo?{aluno_id:null,modelo_id:dest.modelo}:{aluno_id:dest.aluno,modelo_id:null}}
+function limiteTreinos(dono){return dono.modelo_id?'Cada modelo pode ter até 12 treinos.':'Cada aluno pode ter até 12 treinos.'}
+/* origem: {treino:id} (um treino), {aluno:id} ou {modelo:id} (todos os treinos) */
+function escolherTreinos(lista,origem){
+  if(origem.treino)return lista.filter(t=>t.id===origem.treino);
+  return lista.filter(t=>origem.modelo?t.modelo_id===origem.modelo:(!t.modelo_id&&t.aluno_id===origem.aluno)).sort((a,b)=>a.ordem-b.ordem);
+}
+function nomeCopia(t,origem,dono){return(origem.treino&&mesmoDono(t,dono))?(t.nome+' (cópia)').slice(0,40):t.nome}
+function validarAvaliacao(a){
+  const o={data:/^\d{4}-\d{2}-\d{2}$/.test(a.data||'')?a.data:null};
+  if(!o.data)throw new Error('Escolha a data da avaliação.');
+  if(o.data>hoje())throw new Error('A data da avaliação não pode ser no futuro.');
+  let algum=false;
+  MEDIDAS.forEach(([k,nome,un,mn,mx])=>{
+    let v=num(a[k]);
+    if(v==null){o[k]=null;return}
+    if(k==='altura'&&v>0&&v<3)v=v*100;   /* digitou em metros (1,65) */
+    if(Number.isNaN(v)||v<mn||v>mx)throw new Error(nome+': de '+mn+' a '+mx+' '+un+'.');
+    o[k]=k==='altura'?Math.round(v):k==='peso'?Math.round(v*100)/100:Math.round(v*10)/10;algum=true;
+  });
+  o.obs=txt(a.obs,500,'a observação');
+  o.fotos=(Array.isArray(a.fotos)?a.fotos:[]).filter(x=>typeof x==='string'&&x).slice(0,4);
+  if(!algum&&!o.obs&&!o.fotos.length)throw new Error('Preencha pelo menos uma medida.');
+  return o;
+}
+function textoRecado(t){t=String(t==null?'':t).trim();if(!t)throw new Error('Escreva o recado.');if(t.length>500)throw new Error('O recado pode ter no máximo 500 caracteres.');return t}
+/* foto do celular: reduz antes de enviar (fotos de celular têm 3 a 8 MB) */
+async function reduzirFoto(file,max,q){
+  if(!file||!/^image\//.test(file.type||'image/'))throw new Error('Escolha uma foto.');
+  try{
+    const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+    const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bmp.width*k));c.height=Math.max(1,Math.round(bmp.height*k));
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise((ok,falha)=>c.toBlob(b=>b?ok(b):falha(new Error('foto')),'image/jpeg',q));
+  }catch(e){return file}
+}
+/* só nos testes da demonstração: simula a internet caindo (window.__semInternet = true) */
+function testeRede(){if(window.__semInternet){const e=new Error('A internet oscilou e não deu para confirmar.');e.rede=true;throw e}}
 
 const DBDemo={
   modo:'demo',
@@ -844,14 +947,15 @@ const DBDemo={
     if(!s)throw new Error('Sessão expirada. Entre de novo.');
     if(!s.conta_id||!B.contas.some(c=>c.id===s.conta_id)){guardarSessao(null);throw new Error('Sua sessão terminou. Entre de novo com e-mail e senha.')}
     fecharAbandonadas(B);
-    if(s.papel==='personal')return copia({personal:B.personal,alunos:B.alunos.map(a=>{const c=B.contas.find(x=>x.aluno_id===a.id);return Object.assign({},a,{conta_email:c?c.email:null,conta_ok:c?c.confirmado:false})}),exercicios:B.exercicios,treinos:B.treinos,itens:B.itens,sessoes:B.sessoes,series:B.series});
+    if(s.papel==='personal')return copia({personal:B.personal,alunos:B.alunos.map(a=>{const c=B.contas.find(x=>x.aluno_id===a.id);return Object.assign({},a,{conta_email:c?c.email:null,conta_ok:c?c.confirmado:false})}),modelos:B.modelos,exercicios:B.exercicios,treinos:B.treinos,itens:B.itens,sessoes:B.sessoes,series:B.series,avaliacoes:B.avaliacoes,mensagens:B.mensagens});
     const a=B.alunos.find(x=>x.id===s.aluno_id);
     if(!a||!a.ativo){guardarSessao(null);throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
     const trs=B.treinos.filter(t=>t.aluno_id===a.id),tids=trs.map(t=>t.id);
     const its=B.itens.filter(i=>tids.indexOf(i.treino_id)>=0);
     const ses=B.sessoes.filter(x=>x.aluno_id===a.id),sids=ses.map(x=>x.id);
     const {codigo,obs,...alunoVisivel}=a; /* código e anotações do Personal não vão para o aluno */
-    return copia({personal:{nome:B.personal.nome},alunos:[alunoVisivel],exercicios:B.exercicios,treinos:trs,itens:its,sessoes:ses,series:B.series.filter(x=>sids.indexOf(x.sessao_id)>=0)});
+    return copia({personal:{nome:B.personal.nome},alunos:[alunoVisivel],modelos:[],exercicios:B.exercicios,treinos:trs,itens:its,sessoes:ses,series:B.series.filter(x=>sids.indexOf(x.sessao_id)>=0),
+      avaliacoes:B.avaliacoes.filter(x=>x.aluno_id===a.id),mensagens:B.mensagens.filter(x=>x.aluno_id===a.id)});
   },
   async salvarPerfil(nome){exigePersonal();const B=Mock.base();B.personal.nome=txt(nome,60,'o nome');Mock.salvar()},
   async salvarAluno(a){
@@ -869,6 +973,7 @@ const DBDemo={
     const tids=B.treinos.filter(t=>t.aluno_id===id).map(t=>t.id),sids=B.sessoes.filter(s=>s.aluno_id===id).map(s=>s.id);
     B.itens=B.itens.filter(i=>tids.indexOf(i.treino_id)<0);B.treinos=B.treinos.filter(t=>t.aluno_id!==id);
     B.series=B.series.filter(s=>sids.indexOf(s.sessao_id)<0);B.sessoes=B.sessoes.filter(s=>s.aluno_id!==id);
+    B.avaliacoes=B.avaliacoes.filter(x=>x.aluno_id!==id);B.mensagens=B.mensagens.filter(x=>x.aluno_id!==id);
     B.contas=B.contas.filter(c=>c.aluno_id!==id);B.alunos=B.alunos.filter(a=>a.id!==id);Mock.salvar();
   },
   async salvarExercicio(e){
@@ -894,31 +999,47 @@ const DBDemo={
   async salvarTreino(t){
     exigePersonal();await espera(80);const B=Mock.base();
     const dados={nome:txt(t.nome,40,'o nome do treino',true),foco:txt(t.foco,80,'o foco'),obs:txt(t.obs,300,'a orientação')};
+    if(t.dias!==undefined)dados.dias=diasOk(t.dias);
     if(t.id){const x=B.treinos.find(y=>y.id===t.id);if(!x)throw new Error('Treino não encontrado.');Object.assign(x,dados);Mock.salvar();return copia(x)}
-    if(!B.alunos.find(a=>a.id===t.aluno_id))throw new Error('Aluno não encontrado.');
-    const doAluno=B.treinos.filter(x=>x.aluno_id===t.aluno_id);
-    if(doAluno.length>=12)throw new Error('Cada aluno pode ter até 12 treinos.');
-    const novo=Object.assign({id:novoId(),aluno_id:t.aluno_id,ordem:doAluno.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados);
+    const ja=t.novo_id&&B.treinos.find(y=>y.id===t.novo_id);if(ja)return copia(ja);
+    const dono=t.modelo_id?{aluno_id:null,modelo_id:t.modelo_id}:{aluno_id:t.aluno_id,modelo_id:null};
+    if(dono.modelo_id?!B.modelos.find(m=>m.id===dono.modelo_id):!B.alunos.find(a=>a.id===dono.aluno_id))throw new Error(dono.modelo_id?'Modelo não encontrado.':'Aluno não encontrado.');
+    const irmaos=B.treinos.filter(x=>mesmoDono(x,dono));
+    if(irmaos.length>=12)throw new Error(limiteTreinos(dono));
+    const novo=Object.assign({id:t.novo_id||novoId(),ordem:irmaos.reduce((m,x)=>Math.max(m,x.ordem),0)+1,dias:[]},dono,dados);
+    if(dono.modelo_id)novo.dias=[];
     B.treinos.push(novo);Mock.salvar();return copia(novo);
   },
   async apagarTreino(id){exigePersonal();const B=Mock.base();B.itens=B.itens.filter(i=>i.treino_id!==id);B.treinos=B.treinos.filter(t=>t.id!==id);Mock.salvar()},
   async moverTreino(id,dir){
     exigePersonal();const B=Mock.base(),t=B.treinos.find(x=>x.id===id);if(!t)return;
-    const lst=B.treinos.filter(x=>x.aluno_id===t.aluno_id).sort((a,b)=>a.ordem-b.ordem),i=lst.indexOf(t),j=i+dir;
+    const lst=B.treinos.filter(x=>mesmoDono(x,donoDe(t))).sort((a,b)=>a.ordem-b.ordem),i=lst.indexOf(t),j=i+dir;
     if(j<0||j>=lst.length)return;lst.splice(i,1);lst.splice(j,0,t);lst.forEach((x,k)=>x.ordem=k+1);Mock.salvar();
   },
-  /* copia um treino (ou todos os treinos de um aluno) para outro aluno */
-  async copiarTreinos(origem,destinoAluno,soUmTreino){
+  /* copia treinos: de um treino, de um aluno ou de um modelo → para um aluno ou modelo (os dias da semana não vão junto) */
+  async copiarTreinos(origem,destino){
     exigePersonal();const B=Mock.base();
-    const trs=soUmTreino?B.treinos.filter(t=>t.id===origem):B.treinos.filter(t=>t.aluno_id===origem).sort((a,b)=>a.ordem-b.ordem);
-    let ordem=B.treinos.filter(x=>x.aluno_id===destinoAluno).reduce((m,x)=>Math.max(m,x.ordem),0);
-    if(ordem+trs.length>12)throw new Error('Cada aluno pode ter até 12 treinos.');
+    const trs=escolherTreinos(B.treinos,origem),dono=donoDestino(destino);
+    if(dono.modelo_id?!B.modelos.find(m=>m.id===dono.modelo_id):!B.alunos.find(a=>a.id===dono.aluno_id))throw new Error('Destino não encontrado.');
+    let ordem=B.treinos.filter(x=>mesmoDono(x,dono)).reduce((m,x)=>Math.max(m,x.ordem),0);
+    if(ordem+trs.length>12)throw new Error(limiteTreinos(dono));
     trs.forEach(t=>{
-      const nt={id:novoId(),aluno_id:destinoAluno,nome:(soUmTreino&&t.aluno_id===destinoAluno)?(t.nome+' (cópia)').slice(0,40):t.nome,foco:t.foco,obs:t.obs,ordem:++ordem};
+      const nt=Object.assign({id:novoId(),nome:nomeCopia(t,origem,dono),foco:t.foco,obs:t.obs,dias:[],ordem:++ordem},dono);
       B.treinos.push(nt);
       B.itens.filter(i=>i.treino_id===t.id).forEach(i=>B.itens.push(Object.assign({},i,{id:novoId(),treino_id:nt.id})));
     });
     Mock.salvar();return trs.length;
+  },
+  async salvarModelo(m){
+    exigePersonal();await espera(60);const B=Mock.base();
+    const dados={nome:txt(m.nome,60,'o nome do modelo',true),obs:txt(m.obs,300,'a descrição')};
+    if(m.id){const x=B.modelos.find(y=>y.id===m.id);if(!x)throw new Error('Modelo não encontrado.');Object.assign(x,dados);Mock.salvar();return copia(x)}
+    const ja=m.novo_id&&B.modelos.find(y=>y.id===m.novo_id);if(ja)return copia(ja);
+    const novo=Object.assign({id:m.novo_id||novoId(),criado_em:new Date().toISOString()},dados);B.modelos.push(novo);Mock.salvar();return copia(novo);
+  },
+  async apagarModelo(id){
+    exigePersonal();const B=Mock.base();const tids=B.treinos.filter(t=>t.modelo_id===id).map(t=>t.id);
+    B.itens=B.itens.filter(i=>tids.indexOf(i.treino_id)<0);B.treinos=B.treinos.filter(t=>t.modelo_id!==id);B.modelos=B.modelos.filter(m=>m.id!==id);Mock.salvar();
   },
   async salvarItem(i){
     exigePersonal();await espera(60);const B=Mock.base();
@@ -944,18 +1065,20 @@ const DBDemo={
     if(j<0||j>=lst.length)return;lst.splice(i,1);lst.splice(j,0,it);lst.forEach((x,k)=>x.ordem=k+1);Mock.salvar();
   },
   /* ---- aluno: execução do treino (no banco: RPCs que conferem se a sessão é dele e está em andamento) ---- */
-  async iniciarSessao(treinoId){
-    const s=exigeAluno(),B=Mock.base();
+  async iniciarSessao(treinoId,id,inicio){
+    testeRede();const s=exigeAluno(),B=Mock.base();
+    if(id){const ja=B.sessoes.find(x=>x.id===id&&x.aluno_id===s.aluno_id);if(ja)return copia(ja)}
     const t=B.treinos.find(x=>x.id===treinoId&&x.aluno_id===s.aluno_id);
     if(!t)throw new Error('Treino não encontrado.');
     fecharAbandonadas(B);
     const aberta=B.sessoes.find(x=>x.aluno_id===s.aluno_id&&x.status==='andamento');
     if(aberta)return copia(aberta);
-    const nova={id:novoId(),aluno_id:s.aluno_id,treino_id:t.id,treino_nome:(t.nome+(t.foco?' · '+t.foco:'')).slice(0,130),inicio:new Date().toISOString(),fim:null,status:'andamento',esforco:null,comentario:''};
+    const ini=Math.max(Date.now()-12*3600e3,Math.min(Date.now(),inicio?new Date(inicio).getTime()||Date.now():Date.now()));
+    const nova={id:id||novoId(),aluno_id:s.aluno_id,treino_id:t.id,treino_nome:(t.nome+(t.foco?' · '+t.foco:'')).slice(0,130),inicio:new Date(ini).toISOString(),fim:null,status:'andamento',esforco:null,comentario:''};
     B.sessoes.push(nova);Mock.salvar();return copia(nova);
   },
   async marcarSerie(sessaoId,itemId,n,carga,reps,feito){
-    const ses=sessaoAbertaDoAluno(sessaoId),B=Mock.base();
+    testeRede();const ses=sessaoAbertaDoAluno(sessaoId),B=Mock.base();
     const it=B.itens.find(i=>i.id===itemId&&i.treino_id===ses.treino_id);
     if(!it)throw new Error('Exercício não está neste treino.');
     n=parseInt(n,10);if(!(n>=1&&n<=20))throw new Error('Série inválida.');
@@ -969,17 +1092,62 @@ const DBDemo={
     }
     Mock.salvar();
   },
-  async finalizarSessao(sessaoId,esforco,comentario){
-    const ses=sessaoAbertaDoAluno(sessaoId);
+  /* pedido repetido (já finalizado) não dá erro: a internet pode ter mandado duas vezes */
+  async finalizarSessao(sessaoId,esforco,comentario,fim){
+    testeRede();const s=exigeAluno(),ses=Mock.base().sessoes.find(y=>y.id===sessaoId&&y.aluno_id===s.aluno_id);
+    if(!ses)throw new Error('Treino não encontrado.');
+    if(ses.status!=='andamento')return;
     esforco=esforco==null?null:parseInt(esforco,10);if(esforco!==null&&!(esforco>=1&&esforco<=5))throw new Error('Escolha como foi o treino.');
-    ses.comentario=txt(comentario,300,'o comentário');ses.esforco=esforco;ses.fim=new Date().toISOString();ses.status='feito';
+    const f=fim?new Date(fim).getTime()||Date.now():Date.now();
+    ses.comentario=txt(comentario,300,'o comentário');ses.esforco=esforco;ses.fim=new Date(Math.max(new Date(ses.inicio).getTime(),Math.min(Date.now(),f))).toISOString();ses.status='feito';
     Mock.salvar();
-    /* no banco: avisa o Personal (push) que o aluno terminou o treino */
   },
   async descartarSessao(sessaoId){
-    sessaoAbertaDoAluno(sessaoId);const B=Mock.base();
-    B.series=B.series.filter(x=>x.sessao_id!==sessaoId);B.sessoes=B.sessoes.filter(x=>x.id!==sessaoId);Mock.salvar();
+    testeRede();const s=exigeAluno(),B=Mock.base(),x=B.sessoes.find(y=>y.id===sessaoId&&y.aluno_id===s.aluno_id&&y.status==='andamento');
+    if(!x)throw new Error('Treino não encontrado ou já finalizado.');
+    B.series=B.series.filter(y=>y.sessao_id!==sessaoId);B.sessoes=B.sessoes.filter(y=>y.id!==sessaoId);Mock.salvar();
   },
+  /* ---- avaliação física (só o Personal grava; o aluno só vê) ---- */
+  async salvarAvaliacao(a){
+    exigePersonal();await espera(60);const B=Mock.base();
+    if(!B.alunos.find(x=>x.id===a.aluno_id))throw new Error('Aluno não encontrado.');
+    const dados=validarAvaliacao(a);
+    if(dados.fotos.some(f=>f.indexOf('data:image/')!==0))throw new Error('Foto inválida.');
+    if(a.id){const x=B.avaliacoes.find(y=>y.id===a.id);if(!x)throw new Error('Avaliação não encontrada.');Object.assign(x,dados);Mock.salvar();return copia(x)}
+    const ja=a.novo_id&&B.avaliacoes.find(y=>y.id===a.novo_id);if(ja)return copia(ja);
+    const nova=Object.assign({id:a.novo_id||novoId(),aluno_id:a.aluno_id,criado_em:new Date().toISOString()},dados);
+    B.avaliacoes.push(nova);Mock.salvar();return copia(nova);
+  },
+  async apagarAvaliacao(id){exigePersonal();const B=Mock.base();B.avaliacoes=B.avaliacoes.filter(x=>x.id!==id);Mock.salvar()},
+  /* demonstração: a foto vira data: URL pequena (fica só neste aparelho). Banco: Storage, bucket privado "avaliacoes" */
+  async enviarFotoAvaliacao(file){
+    exigePersonal();
+    const b=await reduzirFoto(file,640,.7);
+    if(b.size>400*1024)throw new Error('Na demonstração a foto precisa ser menor. Com o banco ligado o limite é de 10 MB.');
+    return await new Promise((ok,falha)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>falha(new Error('Não foi possível ler a foto.'));r.readAsDataURL(b)});
+  },
+  async urlsFotos(paths){const m={};paths.forEach(p=>{if(String(p).indexOf('data:image/')===0)m[p]=p});return m},
+  /* ---- recados entre o Personal e o aluno ---- */
+  async enviarMensagem(alunoId,texto,id){
+    const s=sessaoLocal(),B=Mock.base();if(!s)throw new Error('Entre de novo.');
+    let de,aid;
+    if(s.papel==='personal'){de='personal';aid=alunoId;if(!B.alunos.find(a=>a.id===aid))throw new Error('Aluno não encontrado.')}
+    else{testeRede();de='aluno';aid=s.aluno_id;if(alunoId&&alunoId!==aid)throw new Error('Você não tem permissão para fazer isso.')}
+    const t=textoRecado(texto);
+    const ja=id&&B.mensagens.find(m=>m.id===id&&m.aluno_id===aid);if(ja)return copia(ja);
+    const m={id:id||novoId(),aluno_id:aid,de,texto:t,criado_em:new Date().toISOString(),lida_em:null};
+    B.mensagens.push(m);Mock.salvar();return copia(m);
+  },
+  async marcarLidas(alunoId){
+    const s=sessaoLocal(),B=Mock.base();if(!s)return;
+    const aid=s.papel==='personal'?alunoId:s.aluno_id,de=s.papel==='personal'?'aluno':'personal',agora=new Date().toISOString();
+    B.mensagens.forEach(m=>{if(m.aluno_id===aid&&m.de===de&&!m.lida_em)m.lida_em=agora});Mock.salvar();
+  },
+  /* avisos push: na demonstração o aviso de teste aparece só neste celular */
+  async vapidPublica(){return''},
+  async registrarPush(){},
+  async removerPush(){},
+  async testarPush(){return null},
   /* GIF/vídeo enviado do celular. Demonstração: vira data: URL (até 1,5 MB). Banco: Storage, bucket "midias". */
   async enviarMidia(file){
     exigePersonal();
@@ -1039,15 +1207,24 @@ const DBSupa={
   /* quem está logado: Personal, aluno ou conta ainda sem aluno */
   async sessao(){
     if(!sb)throw new Error('Não foi possível carregar o app. Confira a internet e abra de novo.');
-    const {data}=await sb.auth.getSession();const se=data.session;
-    if(!se){SUPA_SES=null;return null}
+    const r=await sb.auth.getSession(),se=r.data&&r.data.session;
+    if(!se){
+      /* sem internet e com o login vencido: usa o que ficou guardado neste celular */
+      if(r.error&&ehRede(r.error)){const c=lerOffline();if(c){SUPA_SES=c.ses;return SUPA_SES}}
+      SUPA_SES=null;return null;
+    }
     const u=se.user,email=u.email||'';
-    const [p,v]=await Promise.all([sb.from('personal').select('user_id').eq('user_id',u.id).maybeSingle(),sb.from('vinculos').select('aluno_id').eq('user_id',u.id).maybeSingle()]);
-    if(p.error||v.error)throw erroBanco(p.error||v.error);
+    /* sem internet: nem tenta o banco, abre com o que ficou guardado */
+    if(!navigator.onLine){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}}
+    let p,v;
+    try{[p,v]=await comPrazo(Promise.all([sb.from('personal').select('user_id').eq('user_id',u.id).maybeSingle(),sb.from('vinculos').select('aluno_id').eq('user_id',u.id).maybeSingle()]),lerOffline(u.id)?8000:0)}
+    catch(e){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}throw e}
+    if(p.error||v.error){const er=p.error||v.error;if(ehRede(er)){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}}throw erroBanco(er)}
     if(p.data)SUPA_SES={papel:'personal',aluno_id:null,conta_id:u.id,email};
     else if(v.data){
       const a=await sb.from('alunos').select('id').eq('id',v.data.aluno_id).maybeSingle();
-      if(!a.data){await sb.auth.signOut();SUPA_SES=null;throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
+      if(a.error&&ehRede(a.error)){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}}
+      if(!a.data){await sb.auth.signOut();SUPA_SES=null;limparOffline();throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
       SUPA_SES={papel:'aluno',aluno_id:v.data.aluno_id,conta_id:u.id,email};
     }else SUPA_SES={papel:'semAluno',aluno_id:null,conta_id:u.id,email};
     return SUPA_SES;
@@ -1134,25 +1311,43 @@ const DBSupa={
   async sair(){
     try{if(pushSuportado()){const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){await sb.rpc('remover_push',{p_endpoint:sub.endpoint});await sub.unsubscribe()}}}catch(e){}
     try{localStorage.removeItem(LS.push)}catch(e){}
+    limparOffline();Fila.limpar();
     await sb.auth.signOut();SUPA_SES=null;
   },
   async carregar(){
     const s=SUPA_SES||await this.sessao();
     if(!s||s.papel==='semAluno')throw new Error('Sua sessão terminou. Entre de novo com e-mail e senha.');
+    if(s.papel==='aluno'&&!navigator.onLine){const c=lerOffline(s.conta_id);if(c){c.d._offline=true;return c.d}}
     try{
-      const comuns=[todas(()=>sb.from('exercicios').select('id,nome,grupo,midia_url,dica').order('nome')),
-        todas(()=>sb.from('treinos').select('id,aluno_id,nome,foco,obs,ordem').order('ordem')),
-        todas(()=>sb.from('treino_itens').select('id,treino_id,exercicio_id,ordem,series,reps,carga,descanso,metodo,obs').order('ordem')),
-        todas(()=>sb.from('sessoes').select('id,aluno_id,treino_id,treino_nome,inicio,fim,status,esforco,comentario').order('inicio',{ascending:false})),
-        todas(()=>sb.from('series_feitas').select('id,sessao_id,item_id,exercicio_id,exercicio_nome,serie,carga,reps,feito_em').order('id'))];
+      const q={
+        ex:todas(()=>sb.from('exercicios').select('id,nome,grupo,midia_url,dica').order('nome')),
+        tr:todas(()=>sb.from('treinos').select('id,aluno_id,modelo_id,nome,foco,obs,ordem,dias').order('ordem')),
+        it:todas(()=>sb.from('treino_itens').select('id,treino_id,exercicio_id,ordem,series,reps,carga,descanso,metodo,obs').order('ordem')),
+        se:todas(()=>sb.from('sessoes').select('id,aluno_id,treino_id,treino_nome,inicio,fim,status,esforco,comentario').order('inicio',{ascending:false})),
+        sr:todas(()=>sb.from('series_feitas').select('id,sessao_id,item_id,exercicio_id,exercicio_nome,serie,carga,reps,feito_em').order('id')),
+        av:todas(()=>sb.from('avaliacoes').select(AV_COLS).order('data',{ascending:false})),
+        ms:todas(()=>sb.from('mensagens').select('id,aluno_id,de,texto,criado_em,lida_em').order('criado_em',{ascending:false}))
+      };
       if(s.papel==='personal'){
-        const [ex,tr,it,se,sr,al,pe]=await Promise.all(comuns.concat([sb.rpc('alunos_do_personal').then(ok),sb.from('personal').select('nome').eq('user_id',s.conta_id).maybeSingle().then(ok)]));
-        return{personal:{nome:(pe&&pe.nome)||''},alunos:al,exercicios:ex,treinos:tr,itens:it,sessoes:se,series:sr.map(numSerie)};
+        q.al=sb.rpc('alunos_do_personal').then(ok);
+        q.pe=sb.from('personal').select('nome').eq('user_id',s.conta_id).maybeSingle().then(ok);
+        q.mo=todas(()=>sb.from('modelos').select('id,nome,obs,criado_em').order('nome'));
+      }else{
+        q.al=sb.from('alunos').select('id,nome,objetivo,treino_ate,ativo,criado_em').then(ok);
+        q.nome=sb.rpc('meu_personal_nome').then(ok);
       }
-      const [ex,tr,it,se,sr,al,nome]=await Promise.all(comuns.concat([sb.from('alunos').select('id,nome,objetivo,treino_ate,ativo,criado_em').then(ok),sb.rpc('meu_personal_nome').then(ok)]));
-      if(!al.length){await sb.auth.signOut();SUPA_SES=null;throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
-      return{personal:{nome:nome||''},alunos:al,exercicios:ex,treinos:tr,itens:it,sessoes:se,series:sr.map(numSerie)};
-    }catch(e){throw e instanceof Error&&!e.code?e:erroBanco(e)}
+      const k=Object.keys(q),v=await comPrazo(Promise.all(k.map(x=>q[x])),s.papel==='aluno'&&lerOffline(s.conta_id)?12000:0),r={};k.forEach((x,i)=>r[x]=v[i]);
+      if(s.papel==='aluno'&&!r.al.length){await sb.auth.signOut();SUPA_SES=null;limparOffline();throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
+      const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||'')},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
+        sessoes:r.se,series:r.sr.map(numSerie),avaliacoes:r.av.map(numAvaliacao),mensagens:r.ms};
+      if(s.papel==='aluno')guardarOffline(s,dados);
+      return dados;
+    }catch(e){
+      const er=e instanceof Error&&!e.code?e:erroBanco(e);
+      /* aluno sem internet: abre com o que ficou guardado neste celular */
+      if(er.rede&&s.papel==='aluno'){const c=lerOffline(s.conta_id);if(c){c.d._offline=true;return c.d}}
+      throw er;
+    }
   },
   async salvarPerfil(nome){ok(await sb.from('personal').update({nome:txt(nome,60,'o nome')}).eq('user_id',SUPA_SES.conta_id))},
   async salvarAluno(a){
@@ -1185,29 +1380,40 @@ const DBSupa={
   },
   async salvarTreino(t){
     const dados={nome:txt(t.nome,40,'o nome do treino',true),foco:txt(t.foco,80,'o foco'),obs:txt(t.obs,300,'a orientação')};
+    if(t.dias!==undefined)dados.dias=diasOk(t.dias);
     if(t.id){ok(await sb.from('treinos').update(Object.assign({atualizado_em:new Date().toISOString()},dados)).eq('id',t.id));return Object.assign({id:t.id},dados)}
-    const doAluno=D?D.treinos.filter(x=>x.aluno_id===t.aluno_id):[];
-    if(doAluno.length>=12)throw new Error('Cada aluno pode ter até 12 treinos.');
-    return await inserirUmaVez('treinos',Object.assign({id:t.novo_id||novoId(),aluno_id:t.aluno_id,ordem:doAluno.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados),'id,aluno_id,nome,foco,obs,ordem');
+    const dono=t.modelo_id?{aluno_id:null,modelo_id:t.modelo_id}:{aluno_id:t.aluno_id,modelo_id:null};
+    const irmaos=D?D.treinos.filter(x=>mesmoDono(x,dono)):[];
+    if(irmaos.length>=12)throw new Error(limiteTreinos(dono));
+    if(dono.modelo_id)dados.dias=[];
+    return await inserirUmaVez('treinos',Object.assign({id:t.novo_id||novoId(),ordem:irmaos.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dono,dados),'id,aluno_id,modelo_id,nome,foco,obs,ordem,dias');
   },
   async apagarTreino(id){ok(await sb.from('treinos').delete().eq('id',id))},
   async moverTreino(id,dir){
     const t=D.treinos.find(x=>x.id===id);if(!t)return;
-    const lst=D.treinos.filter(x=>x.aluno_id===t.aluno_id).sort((a,b)=>a.ordem-b.ordem),i=lst.indexOf(t),j=i+dir;
+    const lst=D.treinos.filter(x=>mesmoDono(x,donoDe(t))).sort((a,b)=>a.ordem-b.ordem),i=lst.indexOf(t),j=i+dir;
     if(j<0||j>=lst.length)return;lst.splice(i,1);lst.splice(j,0,t);
     await Promise.all(lst.map((x,k)=>sb.from('treinos').update({ordem:k+1}).eq('id',x.id).then(ok)));
   },
-  async copiarTreinos(origem,destinoAluno,soUmTreino){
-    const trs=soUmTreino?D.treinos.filter(t=>t.id===origem):D.treinos.filter(t=>t.aluno_id===origem).sort((a,b)=>a.ordem-b.ordem);
-    let ordem=D.treinos.filter(x=>x.aluno_id===destinoAluno).reduce((m,x)=>Math.max(m,x.ordem),0);
-    if(ordem+trs.length>12)throw new Error('Cada aluno pode ter até 12 treinos.');
+  /* cada treino e item copiado leva um id criado aqui: se a internet repetir o pedido, o banco recusa a cópia */
+  async copiarTreinos(origem,destino){
+    const trs=escolherTreinos(D.treinos,origem),dono=donoDestino(destino);
+    let ordem=D.treinos.filter(x=>mesmoDono(x,dono)).reduce((m,x)=>Math.max(m,x.ordem),0);
+    if(ordem+trs.length>12)throw new Error(limiteTreinos(dono));
     for(const t of trs){
-      const nt=ok(await sb.from('treinos').insert({aluno_id:destinoAluno,nome:(soUmTreino&&t.aluno_id===destinoAluno)?(t.nome+' (cópia)').slice(0,40):t.nome,foco:t.foco,obs:t.obs,ordem:++ordem}).select('id').single());
-      const its=D.itens.filter(i=>i.treino_id===t.id).map(i=>({treino_id:nt.id,exercicio_id:i.exercicio_id,ordem:i.ordem,series:i.series,reps:i.reps,carga:i.carga,descanso:i.descanso,metodo:i.metodo,obs:i.obs}));
-      if(its.length)ok(await sb.from('treino_itens').insert(its));
+      const nid=novoId();
+      await inserirUmaVez('treinos',Object.assign({id:nid,nome:nomeCopia(t,origem,dono),foco:t.foco,obs:t.obs,dias:[],ordem:++ordem},dono),'id');
+      const its=D.itens.filter(i=>i.treino_id===t.id).map(i=>({id:novoId(),treino_id:nid,exercicio_id:i.exercicio_id,ordem:i.ordem,series:i.series,reps:i.reps,carga:i.carga,descanso:i.descanso,metodo:i.metodo,obs:i.obs}));
+      if(its.length){const r=await sb.from('treino_itens').insert(its);if(r.error&&r.error.code!=='23505')throw erroBanco(r.error)}
     }
     return trs.length;
   },
+  async salvarModelo(m){
+    const dados={nome:txt(m.nome,60,'o nome do modelo',true),obs:txt(m.obs,300,'a descrição')};
+    if(m.id){ok(await sb.from('modelos').update(dados).eq('id',m.id));return Object.assign({id:m.id},dados)}
+    return await inserirUmaVez('modelos',Object.assign({id:m.novo_id||novoId()},dados),'id,nome,obs,criado_em');
+  },
+  async apagarModelo(id){ok(await sb.from('modelos').delete().eq('id',id))},
   async salvarItem(i){
     const series=parseInt(i.series,10);if(!(series>=1&&series<=20))throw new Error('Séries: de 1 a 20.');
     const reps=txt(i.reps,20,'as repetições',true);
@@ -1228,11 +1434,11 @@ const DBSupa={
     if(j<0||j>=lst.length)return;lst.splice(i,1);lst.splice(j,0,it);
     await Promise.all(lst.map((x,k)=>sb.from('treino_itens').update({ordem:k+1}).eq('id',x.id).then(ok)));
   },
-  async iniciarSessao(treinoId){return ok(await sb.rpc('iniciar_sessao',{p_treino:treinoId}))},
+  async iniciarSessao(treinoId,id,inicio){return ok(await sb.rpc('iniciar_sessao',{p_treino:treinoId,p_id:id||null,p_inicio:inicio||null}))},
   async marcarSerie(sessaoId,itemId,n,carga,reps,feito){
     ok(await sb.rpc('marcar_serie',{p_sessao:sessaoId,p_item:itemId,p_serie:n,p_carga:carga==null||Number.isNaN(carga)?null:carga,p_reps:reps==null||Number.isNaN(reps)?null:reps,p_feito:!!feito}));
   },
-  async finalizarSessao(sessaoId,esforco,comentario){ok(await sb.rpc('finalizar_sessao',{p_sessao:sessaoId,p_esforco:esforco==null?null:esforco,p_comentario:txt(comentario,300,'o comentário')}))},
+  async finalizarSessao(sessaoId,esforco,comentario,fim){ok(await sb.rpc('finalizar_sessao',{p_sessao:sessaoId,p_esforco:esforco==null?null:esforco,p_comentario:txt(comentario,300,'o comentário'),p_fim:fim||null}))},
   async descartarSessao(sessaoId){ok(await sb.rpc('descartar_sessao',{p_sessao:sessaoId}))},
   /* GIF/vídeo enviado do celular → Storage (bucket público "midias", até 15 MB) */
   async enviarMidia(file){
@@ -1243,8 +1449,63 @@ const DBSupa={
     ok(await sb.storage.from('midias').upload(caminho,file,{contentType:file.type,upsert:false,cacheControl:'31536000'}));
     return sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
   },
+  /* ---- avaliação física: tabela "avaliacoes" + fotos no bucket PRIVADO "avaliacoes" (<aluno_id>/<arquivo>) ---- */
+  async salvarAvaliacao(a){
+    const dados=validarAvaliacao(a);
+    if(dados.fotos.some(f=>f.indexOf(a.aluno_id+'/')!==0))throw new Error('Foto inválida.');
+    if(a.id){
+      const antes=(D.avaliacoes||[]).find(x=>x.id===a.id);
+      ok(await sb.from('avaliacoes').update(dados).eq('id',a.id));
+      const sairam=antes?(antes.fotos||[]).filter(f=>dados.fotos.indexOf(f)<0):[];
+      if(sairam.length)await sb.storage.from('avaliacoes').remove(sairam);
+      return Object.assign({},antes,dados);
+    }
+    return numAvaliacao(await inserirUmaVez('avaliacoes',Object.assign({id:a.novo_id||novoId(),aluno_id:a.aluno_id},dados),AV_COLS));
+  },
+  async apagarAvaliacao(id){
+    const x=(D.avaliacoes||[]).find(y=>y.id===id);
+    ok(await sb.from('avaliacoes').delete().eq('id',id));
+    if(x&&x.fotos&&x.fotos.length)await sb.storage.from('avaliacoes').remove(x.fotos);
+  },
+  async enviarFotoAvaliacao(file,alunoId){
+    const b=await reduzirFoto(file,1600,.82),tipo=b.type||file.type;
+    const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif'}[tipo];
+    if(!ext)throw new Error('Use uma foto JPG ou PNG.');
+    if(b.size>10*1024*1024)throw new Error('Foto grande demais (máximo 10 MB).');
+    const caminho=alunoId+'/'+novoId()+'.'+ext;
+    ok(await sb.storage.from('avaliacoes').upload(caminho,b,{contentType:tipo,upsert:false}));
+    return caminho;
+  },
+  /* links que valem 1 hora (o bucket é privado) */
+  async urlsFotos(paths){
+    const d=ok(await sb.storage.from('avaliacoes').createSignedUrls(paths,3600)),m={};
+    (d||[]).forEach(x=>{if(x&&x.signedUrl&&x.path)m[x.path]=x.signedUrl});return m;
+  },
+  /* ---- recados ---- */
+  async enviarMensagem(alunoId,texto,id){return ok(await sb.rpc('enviar_mensagem',{p_aluno:alunoId||null,p_texto:textoRecado(texto),p_id:id||null}))},
+  async marcarLidas(alunoId){ok(await sb.rpc('marcar_lidas',{p_aluno:alunoId||null}))},
+  /* ---- avisos push ---- */
+  async vapidPublica(){return ok(await sb.rpc('vapid_publica'))||''},
+  async registrarPush(sub){const j=sub.toJSON();ok(await sb.rpc('registrar_push',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth}))},
+  async removerPush(endpoint){ok(await sb.rpc('remover_push',{p_endpoint:endpoint}))},
+  async testarPush(){return ok(await sb.rpc('testar_push'))},
   async restaurarDemo(){}
 };
+const AV_COLS='id,aluno_id,data,peso,altura,gordura,peito,cintura,quadril,braco,coxa,panturrilha,obs,fotos,criado_em';
+function numAvaliacao(a){const o=Object.assign({},a,{fotos:a.fotos||[]});MEDIDAS.forEach(m=>{if(o[m[0]]!=null)o[m[0]]=Number(o[m[0]])});return o}
+/* ---------- guardado no celular para abrir sem internet (só o aluno) ---------- */
+/* internet lenta demais: desiste depois de ms (0 = espera o quanto for) e trata como "sem internet" */
+function comPrazo(pr,ms){
+  if(!ms)return pr;
+  return Promise.race([pr,new Promise((_,falha)=>setTimeout(()=>{const e=new Error('A internet está muito lenta.');e.rede=true;falha(e)},ms))]);
+}
+function ehRede(e){return!!e&&(e.rede===true||e.name==='AuthRetryableFetchError'||/Failed to fetch|NetworkError|Load failed|network/i.test(String(e.message||e)))}
+function guardarOffline(ses,dados){
+  try{const d=Object.assign({},dados);delete d._offline;localStorage.setItem(LS.off,JSON.stringify({ses,d,em:Date.now()}))}
+  catch(e){try{localStorage.removeItem(LS.off)}catch(_){}}
+}
+function lerOffline(contaId){try{const j=JSON.parse(localStorage.getItem(LS.off)||'null');return j&&j.ses&&j.d&&(!contaId||j.ses.conta_id===contaId)?j:null}catch(e){return null}}
+function limparOffline(){try{localStorage.removeItem(LS.off)}catch(e){}}
 function numSerie(x){return Object.assign({},x,{carga:x.carga==null?null:Number(x.carga),reps:x.reps==null?null:Number(x.reps)})}
 const DB=CFG.MODO==='demo'?DBDemo:DBSupa;
 function gerarCodigo(B){let c;do{c=String(Math.floor(100000+Math.random()*900000))}while(B.alunos.some(a=>a.codigo===c));return c}
@@ -1254,20 +1515,50 @@ function gerarCodigo(B){let c;do{c=String(Math.floor(100000+Math.random()*900000
    ===================================================================== */
 let SES=null;   /* {papel, aluno_id} */
 let D=null;     /* dados carregados */
-const U={tab:null,aluno:null,sub:'treinos',treino:null,busca:'',grupo:'',arquivados:false,evoEx:null,hist:{},escolha:null,rasc:{},concluido:null,tela:'entrar',loginErr:'',authEmail:'',authCodigo:'',authNome:'',authToken:'',naoConfirmado:false,esforco:null,pickBusca:'',pickGrupo:'',pickTreino:null,bancoBusca:'',bancoGrupo:'',exRasc:null,exRascUsado:false};
+const U={lista:'alunos',modelo:null,evoSub:'cargas',msgRasc:{},avFotos:[],diasEdit:[],tab:null,aluno:null,sub:'treinos',treino:null,busca:'',grupo:'',arquivados:false,evoEx:null,hist:{},escolha:null,rasc:{},concluido:null,tela:'entrar',loginErr:'',authEmail:'',authCodigo:'',authNome:'',authToken:'',naoConfirmado:false,esforco:null,pickBusca:'',pickGrupo:'',pickTreino:null,bancoBusca:'',bancoGrupo:'',exRasc:null,exRascUsado:false};
 
 /* ---------- consultas aos dados carregados ---------- */
 const alunoDe=id=>D.alunos.find(a=>a.id===id);
 const exDe=id=>D.exercicios.find(e=>e.id===id);
-const treinosDe=aid=>D.treinos.filter(t=>t.aluno_id===aid).sort((a,b)=>a.ordem-b.ordem);
+const modeloDe=id=>(D.modelos||[]).find(m=>m.id===id);
+const treinosDe=aid=>D.treinos.filter(t=>!t.modelo_id&&t.aluno_id===aid).sort((a,b)=>a.ordem-b.ordem);
+const treinosDoModelo=mid=>D.treinos.filter(t=>t.modelo_id===mid).sort((a,b)=>a.ordem-b.ordem);
 const itensDe=tid=>D.itens.filter(i=>i.treino_id===tid).sort((a,b)=>a.ordem-b.ordem);
 const sessoesDe=aid=>D.sessoes.filter(s=>s.aluno_id===aid).sort((a,b)=>b.inicio.localeCompare(a.inicio));
 const feitasDe=aid=>sessoesDe(aid).filter(s=>s.status==='feito');
-const seriesDe=sid=>D.series.filter(s=>s.sessao_id===sid);
+/* séries de cada treino feito (índice refeito sempre que os dados mudam) */
+let IDX=null;
+function seriesDe(sid){
+  if(!IDX||IDX.d!==D){IDX={d:D,m:{}};D.series.forEach(x=>{(IDX.m[x.sessao_id]=IDX.m[x.sessao_id]||[]).push(x)})}
+  return(IDX.m[sid]||[]).slice();
+}
 const abertaDe=aid=>D.sessoes.find(s=>s.aluno_id===aid&&s.status==='andamento');
+function ehCardio(exId){const e=exDe(exId);return!!e&&e.grupo==='Cardio'}
 function letraDe(t){const m=/treino\s+([a-z0-9]{1,2})\b/i.exec(t.nome);return m?m[1].toUpperCase():(t.nome.trim()[0]||'?').toUpperCase()}
+function diasTreinoTxt(t){return ORDEM_DIAS.filter(d=>(t.dias||[]).indexOf(d)>=0).map(d=>DOW[d]).join(' · ')}
+function descansoTxt(s){return s>=60&&s%60===0?(s/60)+' min':s+'s'}
 function prescricao(it){
-  return it.series+' × '+it.reps+(it.carga!=null?' · '+kg(it.carga):'')+(it.descanso?' · '+(it.descanso>=60&&it.descanso%60===0?(it.descanso/60)+' min':it.descanso+'s')+' descanso':'');
+  if(ehCardio(it.exercicio_id))return(it.series>1?it.series+' × ':'')+it.reps+(it.carga!=null?' · '+numBR(it.carga)+' km':'')+(it.descanso&&it.series>1?' · '+descansoTxt(it.descanso)+' descanso':'');
+  return it.series+' × '+it.reps+(it.carga!=null?' · '+kg(it.carga):'')+(it.descanso?' · '+descansoTxt(it.descanso)+' descanso':'');
+}
+/* bi-set e tri-set: exercícios seguidos com o mesmo método formam um grupo (2 ou 3), feitos sem descanso entre eles */
+function gruposDe(its){
+  const G={};let i=0;
+  while(i<its.length){
+    const m=its[i].metodo,tam=m==='Bi-set'?2:m==='Tri-set'?3:0;
+    if(tam){
+      let j=i;while(j<its.length&&j-i<tam&&its[j].metodo===m)j++;
+      if(j-i>=2){for(let k=i;k<j;k++)G[its[k].id]={pos:k-i,tam:j-i,metodo:m,ultimo:k===j-1};i=j;continue}
+    }
+    i++;
+  }
+  return G;
+}
+function grpLbl(g){return'<div class="grp-lbl">🔗 '+esc(g.metodo)+': faça os '+g.tam+' seguidos, sem descanso entre eles</div>'}
+/* série feita em texto: "22,5kg×10" ou, no cardio, "20 min 2,5 km" */
+function fmtSerie(x){
+  if(ehCardio(x.exercicio_id))return(x.reps!=null?x.reps+' min':'—')+(x.carga!=null?' '+numBR(x.carga)+' km':'');
+  return(x.carga!=null?numBR(x.carga)+'kg':'—')+'×'+(x.reps!=null?x.reps:'—');
 }
 function ultimoTreinoTxt(aid){
   const f=feitasDe(aid)[0];if(!f)return'Ainda não treinou';
@@ -1285,9 +1576,13 @@ function validadeTag(a){
   if(n<=7)return'<span class="tag warn">Treino vence '+(n===0?'hoje':'em '+diasTxt(n))+'</span>';
   return'<span class="tag">Treino até '+dm(a.treino_ate)+'</span>';
 }
-/* próximo treino da sequência (A → B → C → A) depois do último feito */
+/* treino do dia: o marcado para hoje (agenda) que ainda não foi feito; senão o próximo da sequência (A → B → C → A) */
 function proximoTreino(aid){
   const trs=treinosDe(aid);if(!trs.length)return null;
+  const dow=new Date().getDay(),hj=hoje();
+  const feitosHoje=new Set(D.sessoes.filter(s=>s.aluno_id===aid&&diaLocal(s.inicio)===hj).map(s=>s.treino_id));
+  const marcado=trs.find(t=>(t.dias||[]).indexOf(dow)>=0&&!feitosHoje.has(t.id));
+  if(marcado)return marcado;
   const f=feitasDe(aid).find(s=>trs.some(t=>t.id===s.treino_id));
   if(!f)return trs[0];
   const i=trs.findIndex(t=>t.id===f.treino_id);
@@ -1303,12 +1598,31 @@ function ultimaVez(aid,exId,excetoSessao){
   }
   return null;
 }
+/* volume = carga × repetições (o cardio fica de fora e soma em km) */
 function resumoSessao(s){
-  const ss=seriesDe(s.id);
-  const vol=ss.reduce((t,x)=>t+(Number(x.carga)||0)*(Number(x.reps)||0),0);
+  const ss=seriesDe(s.id);let vol=0,km=0;
+  ss.forEach(x=>{if(ehCardio(x.exercicio_id))km+=Number(x.carga)||0;else vol+=(Number(x.carga)||0)*(Number(x.reps)||0)});
   const fim=s.fim?new Date(s.fim):new Date();
-  return{series:ss.length,volume:vol,dur:fim-new Date(s.inicio)};
+  return{series:ss.length,volume:vol,km,dur:fim-new Date(s.inicio)};
 }
+/* maior carga que o aluno já fez no exercício (treinos feitos antes deste) */
+function maxAntes(aid,exId,excetoSessao,antesDe){
+  let m=null;
+  feitasDe(aid).forEach(s=>{
+    if(s.id===excetoSessao||(antesDe&&s.inicio>=antesDe))return;
+    seriesDe(s.id).forEach(x=>{if(x.exercicio_id===exId&&x.carga!=null&&(m==null||Number(x.carga)>m))m=Number(x.carga)});
+  });
+  return m;
+}
+function recordesDaSessao(s){
+  const porEx={};
+  seriesDe(s.id).forEach(x=>{if(x.carga==null||!x.exercicio_id||ehCardio(x.exercicio_id))return;const o=porEx[x.exercicio_id];if(!o||Number(x.carga)>o.carga)porEx[x.exercicio_id]={carga:Number(x.carga),nome:x.exercicio_nome}});
+  return Object.keys(porEx).map(id=>{const antes=maxAntes(s.aluno_id,id,s.id,s.inicio);return antes!=null&&porEx[id].carga>antes?Object.assign({antes},porEx[id]):null}).filter(Boolean);
+}
+const avaliacoesDe=aid=>(D.avaliacoes||[]).filter(a=>a.aluno_id===aid).sort((a,b)=>b.data.localeCompare(a.data)||String(b.criado_em).localeCompare(String(a.criado_em)));
+function imc(a){return a&&a.peso&&a.altura?Number(a.peso)/Math.pow(Number(a.altura)/100,2):null}
+const mensagensDe=aid=>(D.mensagens||[]).filter(m=>m.aluno_id===aid).sort((a,b)=>a.criado_em.localeCompare(b.criado_em));
+const naoLidas=(aid,de)=>(D.mensagens||[]).filter(m=>m.aluno_id===aid&&m.de===de&&!m.lida_em).length;
 
 /* =====================================================================
    TEMA, CABEÇALHO E MENU DE BAIXO
@@ -1331,26 +1645,36 @@ function renderHeader(){
 function renderNav(){
   const nav=$('#nav');
   if(!SES||!D){nav.innerHTML='';return}
-  nav.innerHTML=TABS[SES.papel].map(t=>'<button class="tab-btn'+(U.tab===t[0]?' on':'')+'" data-act="aba" data-tab="'+t[0]+'"'+(U.tab===t[0]?' aria-current="page"':'')+'><span class="i" aria-hidden="true">'+t[1]+'</span><span class="t">'+t[2]+'</span></button>').join('');
+  nav.innerHTML=TABS[SES.papel].map(t=>{
+    const n=t[0]==='mensagens'?naoLidas(SES.aluno_id,'personal'):(t[0]==='alunos'&&SES.papel==='personal')?(D.mensagens||[]).filter(m=>m.de==='aluno'&&!m.lida_em).length:0;
+    return'<button class="tab-btn'+(U.tab===t[0]?' on':'')+'" data-act="aba" data-tab="'+t[0]+'"'+(U.tab===t[0]?' aria-current="page"':'')+'><span class="i" aria-hidden="true">'+t[1]+'</span><span class="t">'+t[2]+'</span>'+
+      (n?'<span class="badge" aria-label="'+plural(n,'recado novo','recados novos')+'">'+(n>9?'9+':n)+'</span>':'')+'</button>';
+  }).join('');
 }
 function irAba(tab){
-  U.tab=tab;U.aluno=null;U.treino=null;U.sub='treinos';U.evoEx=null;U.escolha=null;
-  render();window.scrollTo(0,0);
+  U.tab=tab;U.aluno=null;U.modelo=null;U.treino=null;U.sub='treinos';U.evoEx=null;U.escolha=null;
+  render();window.scrollTo(0,tab==='mensagens'?document.body.scrollHeight:0);
 }
 
 /* =====================================================================
    RENDER PRINCIPAL
    ===================================================================== */
 function render(){
-  renderHeader();renderNav();
+  renderHeader();renderNav();mostrarRede();
   const m=$('#app');
   if(!SES||!D){m.innerHTML=telaLogin();return}
   if(SES.papel==='semAluno'){m.innerHTML=telaLogin();return}
   m.innerHTML=SES.papel==='personal'?vPersonal():vAluno();
   if(SES.papel==='aluno')manterTelaAcesa();
+  hidratarFotos();marcarLidasSeVisivel();
 }
 function vPersonal(){
-  if(U.tab==='alunos')return U.aluno?(U.treino?vPTreino():vPAluno()):vPAlunos();
+  if(U.tab==='alunos'){
+    if(U.treino)return vPTreino();
+    if(U.aluno)return vPAluno();
+    if(U.modelo)return vPModelo();
+    return U.lista==='modelos'?vPModelos():vPAlunos();
+  }
   if(U.tab==='exercicios')return vPExercicios();
   if(U.tab==='ajustes')return vAjustes();
   return vPInicio();
@@ -1358,8 +1682,20 @@ function vPersonal(){
 function vAluno(){
   if(U.tab==='historico')return'<h2 class="h">Histórico</h2>'+vHistorico(SES.aluno_id);
   if(U.tab==='evolucao')return'<h2 class="h">Evolução</h2>'+vEvolucao(SES.aluno_id);
+  if(U.tab==='mensagens')return'<h2 class="h">Recados</h2><p class="mut sm-t" style="margin:-4px 2px 10px">Conversa com '+esc(D.personal.nome?primeiroNome(D.personal.nome):'o seu Personal')+'. Dúvidas, dores, horários: chega como aviso no celular.</p>'+vMensagens(SES.aluno_id);
   if(U.tab==='ajustes')return vAjustes();
   return vATreino();
+}
+/* abriu a conversa: marca os recados recebidos como lidos */
+function marcarLidasSeVisivel(){
+  if(!SES||!D)return;
+  let aid=null,de=null;
+  if(SES.papel==='personal'&&U.tab==='alunos'&&U.aluno&&!U.treino&&U.sub==='recados'){aid=U.aluno;de='aluno'}
+  else if(SES.papel==='aluno'&&U.tab==='mensagens'){aid=SES.aluno_id;de='personal'}
+  if(!aid)return;
+  const ms=(D.mensagens||[]).filter(m=>m.aluno_id===aid&&m.de===de&&!m.lida_em);if(!ms.length)return;
+  const agora=new Date().toISOString();ms.forEach(m=>m.lida_em=agora);renderNav();salvarCacheLocal();
+  DB.marcarLidas(aid).catch(()=>{});
 }
 
 /* ---------- login, primeiro acesso, confirmação de e-mail e senha nova ---------- */
@@ -1424,14 +1760,123 @@ async function fazerEntrar(email,senha){
   U.loginErr='';U.naoConfirmado=false;U.tela='entrar';await abrirApp();
 }
 async function abrirApp(){
+  REDE.off=false;
   try{SES=await DB.sessao()}catch(e){SES=null;D=null;render();esconderSplash();showMsg(e.message);return}
   if(!SES){D=null;render();esconderSplash();return}
   if(SES.papel==='semAluno'){D=null;U.tela='vincular';render();esconderSplash();return}
-  try{D=await DB.carregar()}catch(e){SES=null;D=null;render();esconderSplash();showMsg(e.message);return}
+  try{D=await carregarDados()}catch(e){SES=null;D=null;render();esconderSplash();showMsg(e.message);return}
+  if(ABA_INICIAL&&TABS[SES.papel].some(t=>t[0]===ABA_INICIAL))U.tab=ABA_INICIAL;
+  ABA_INICIAL=null;
   if(!U.tab||TABS[SES.papel].every(t=>t[0]!==U.tab))U.tab=SES.papel==='personal'?'inicio':'treino';
   render();esconderSplash();
+  if(U.tab==='mensagens')window.scrollTo(0,document.body.scrollHeight);
+  if(SES.papel==='aluno')Fila.enviar();
+  if(pushLigado())ressincronizarPush();
 }
-async function recarregar(){try{D=await DB.carregar();render()}catch(e){erro(e)}}
+/* carrega do banco e repõe por cima o que ainda está na fila deste celular */
+async function carregarDados(){
+  const d=await DB.carregar();
+  if(SES&&SES.papel==='aluno')Fila.minhas().forEach(op=>aplicarOp(d,op));
+  return d;
+}
+async function recarregar(silencioso){try{D=await carregarDados();render()}catch(e){if(!silencioso)erro(e)}}
+
+/* =====================================================================
+   TREINO SEM INTERNET (aluno)
+   Cada ação do treino (começar, marcar série, finalizar, cancelar, recado)
+   entra numa fila guardada no celular, aparece na hora na tela e vai para
+   o banco assim que a internet deixa. Os ids são criados aqui: se o mesmo
+   pedido chegar duas vezes, o banco não duplica nada.
+   ===================================================================== */
+const REDE={off:false};
+const Fila={
+  todas(){try{const x=JSON.parse(localStorage.getItem(LS.fila)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}},
+  gravar(l){try{localStorage.setItem(LS.fila,JSON.stringify(l))}catch(e){}},
+  minhas(){const c=SES&&SES.conta_id;return c?this.todas().filter(o=>o.conta===c):[]},
+  tirar(id){this.gravar(this.todas().filter(o=>o.id!==id))},
+  limpar(){const c=SES&&SES.conta_id;this.gravar(this.todas().filter(o=>o.conta!==c))},
+  add(op){
+    op.id=novoId();op.conta=SES.conta_id;op.em=new Date().toISOString();
+    const l=this.todas();
+    if(op.tipo==='descartar'&&l.some(o=>o.tipo==='iniciar'&&o.sessao===op.sessao))this.gravar(l.filter(o=>o.sessao!==op.sessao));   /* nem chegou ao banco */
+    else{l.push(op);this.gravar(l)}
+    aplicarOp(D,op);salvarCacheLocal();mostrarRede();
+    setTimeout(()=>this.enviar(),0);
+  },
+  enviando:false,
+  async enviar(){
+    if(this.enviando||!SES||SES.papel!=='aluno')return;
+    this.enviando=true;let enviou=false,recarregarDepois=false,mudouTela=false;
+    try{
+      for(;;){
+        const op=this.minhas()[0];if(!op)break;
+        try{
+          const r=await executarOp(op);
+          if(op.tipo==='iniciar'&&r&&r.id&&r.id!==op.sessao){trocarSessao(op.sessao,r.id);recarregarDepois=true}
+          if(op.tipo==='finalizar')recarregarDepois=true;
+          if(op.tipo==='msg'&&D){const m=(D.mensagens||[]).find(x=>x.id===op.msg);if(m){delete m.pendente;mudouTela=true}}
+          this.tirar(op.id);enviou=true;REDE.off=false;
+        }catch(e){
+          if(ehRede(e)){REDE.off=true;break}
+          this.tirar(op.id);recarregarDepois=true;   /* o banco recusou: não adianta mandar de novo */
+          if(op.tipo!=='descartar')toast('Não deu para salvar: '+((e&&e.message)||'erro'));
+        }
+      }
+    }finally{this.enviando=false;mostrarRede()}
+    if(recarregarDepois||(enviou&&D&&D._offline))recarregar(true);
+    else if(mudouTela){salvarCacheLocal();if(!(document.activeElement&&document.activeElement.matches('input,textarea,select'))){const y=window.scrollY;render();window.scrollTo(0,y)}}
+  }
+};
+function executarOp(op){
+  if(op.tipo==='iniciar')return DB.iniciarSessao(op.treino,op.sessao,op.inicio);
+  if(op.tipo==='serie')return DB.marcarSerie(op.sessao,op.item,op.n,op.carga,op.reps,op.feito);
+  if(op.tipo==='finalizar')return DB.finalizarSessao(op.sessao,op.esforco,op.comentario,op.fim);
+  if(op.tipo==='descartar')return DB.descartarSessao(op.sessao);
+  if(op.tipo==='msg')return DB.enviarMensagem(null,op.texto,op.msg);
+  return Promise.resolve();
+}
+/* o banco já tinha um treino aberto (começado em outro aparelho): as ações seguem para ele */
+function trocarSessao(velho,novo){
+  const l=Fila.todas();l.forEach(o=>{if(o.sessao===velho)o.sessao=novo});Fila.gravar(l);
+  if(U.concluido===velho)U.concluido=novo;
+  if(D){D.sessoes.forEach(s=>{if(s.id===velho)s.id=novo});D.series.forEach(x=>{if(x.sessao_id===velho)x.sessao_id=novo});IDX=null}
+}
+/* mostra na tela o efeito da ação (pode ser aplicada de novo sem repetir nada) */
+function aplicarOp(d,op){
+  if(!d)return;
+  if(d===D)IDX=null;
+  const aid=(SES&&SES.aluno_id)||null;
+  if(op.tipo==='iniciar'){
+    if(d.sessoes.some(s=>s.id===op.sessao)||d.sessoes.some(s=>s.aluno_id===aid&&s.status==='andamento'))return;
+    const t=d.treinos.find(x=>x.id===op.treino);
+    d.sessoes.unshift({id:op.sessao,aluno_id:aid,treino_id:op.treino,treino_nome:t?(t.nome+(t.foco?' · '+t.foco:'')).slice(0,130):'Treino',inicio:op.inicio,fim:null,status:'andamento',esforco:null,comentario:''});
+  }else if(op.tipo==='serie'){
+    d.series=d.series.filter(x=>!(x.sessao_id===op.sessao&&x.item_id===op.item&&x.serie===op.n));
+    if(op.feito){
+      const it=d.itens.find(i=>i.id===op.item),e=it&&d.exercicios.find(x=>x.id===it.exercicio_id);
+      d.series.push({id:'local-'+op.id,sessao_id:op.sessao,item_id:op.item,exercicio_id:it?it.exercicio_id:null,exercicio_nome:e?e.nome:'',serie:op.n,carga:op.carga,reps:op.reps,feito_em:op.em});
+    }
+  }else if(op.tipo==='finalizar'){
+    const s=d.sessoes.find(x=>x.id===op.sessao);
+    if(s&&s.status==='andamento'){s.status='feito';s.fim=op.fim;s.esforco=op.esforco;s.comentario=op.comentario||''}
+  }else if(op.tipo==='descartar'){
+    d.sessoes=d.sessoes.filter(x=>x.id!==op.sessao);d.series=d.series.filter(x=>x.sessao_id!==op.sessao);
+  }else if(op.tipo==='msg'){
+    d.mensagens=d.mensagens||[];
+    if(!d.mensagens.some(m=>m.id===op.msg))d.mensagens.push({id:op.msg,aluno_id:aid,de:'aluno',texto:op.texto,criado_em:op.em,lida_em:null,pendente:true});
+  }
+}
+function salvarCacheLocal(){if(DB.modo==='supabase'&&SES&&SES.papel==='aluno'&&D)guardarOffline(SES,D)}
+function mostrarRede(){
+  const el=$('#rede');if(!el)return;
+  const n=SES&&SES.papel==='aluno'?Fila.minhas().length:0;
+  const off=!navigator.onLine||REDE.off||!!(D&&D._offline);
+  if(!SES||!D||(!off&&!n)){el.hidden=true;return}
+  el.hidden=false;
+  el.textContent=off?(n?'Sem internet · '+n:'Sem internet'):'Enviando…';
+  el.title=off?'Pode continuar o treino: tudo fica guardado e é enviado quando a internet voltar.':'';
+}
+
 
 /* =====================================================================
    PERSONAL — INÍCIO
@@ -1461,6 +1906,9 @@ function vPInicio(){
   let h='<div class="greet"><h2>'+saudacao()+(D.personal.nome?', '+esc(primeiroNome(D.personal.nome)):'')+'!</h2></div>';
   h+='<div class="card hl"><div class="lbl">Hoje</div><div class="big" style="margin-top:4px">'+alunosHoje+' de '+ativos.length+' alunos treinaram</div>'+
      '<div class="mut" style="margin-top:4px">Nos últimos 7 dias: '+plural(alunosSemana,'aluno','alunos')+' · '+plural(semana.length,'treino','treinos')+'</div></div>';
+  const comRecado=D.alunos.filter(a=>naoLidas(a.id,'aluno'));
+  if(comRecado.length)h+='<h3 class="h">Recados novos</h3><div class="lst">'+comRecado.map(a=>{const ms=mensagensDe(a.id).filter(m=>m.de==='aluno'),ult=ms[ms.length-1];
+    return'<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'" data-sub="recados"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>💬 '+esc(ult?ult.texto:'')+'</span></span><span class="tag ac">'+naoLidas(a.id,'aluno')+'</span></button>'}).join('')+'</div>';
   if(agora.length)h+='<h3 class="h">Treinando agora</h3><div class="lst">'+agora.map(s=>linhaSessao(s,true)).join('')+'</div>';
   const alertas=[];
   sumidos.forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="em" aria-hidden="true">😴</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Sem treinar há '+diasTxt(diasSemTreinar(a))+'</span></span><span class="go">›</span></button>'));
@@ -1476,24 +1924,35 @@ function vPInicio(){
 /* =====================================================================
    PERSONAL — ALUNOS
    ===================================================================== */
+function segLista(){return'<div class="seg2" role="tablist">'+[['alunos','👥 Alunos'],['modelos','📋 Modelos']].map(s=>'<button class="'+(U.lista===s[0]?'on':'')+'" data-act="lista" data-v="'+s[0]+'" role="tab" aria-selected="'+(U.lista===s[0])+'">'+s[1]+'</button>').join('')+'</div>'}
 function vPAlunos(){
   const q=U.busca.trim().toLowerCase();
   const lst=D.alunos.filter(a=>(U.arquivados?!a.ativo:a.ativo)&&(!q||a.nome.toLowerCase().indexOf(q)>=0)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
   const nArq=D.alunos.filter(a=>!a.ativo).length;
-  let h='<div class="row" style="margin:4px 2px 12px"><h2 style="font-size:22px">'+(U.arquivados?'Alunos arquivados':'Alunos')+'</h2>'+(U.arquivados?'':'<button class="b sm p" data-act="novoAluno">+ Novo aluno</button>')+'</div>';
+  let h=segLista()+'<div class="row" style="margin:4px 2px 12px"><h2 style="font-size:22px">'+(U.arquivados?'Alunos arquivados':'Alunos')+'</h2>'+(U.arquivados?'':'<button class="b sm p" data-act="novoAluno">+ Novo aluno</button>')+'</div>';
   h+='<input class="busca" type="search" placeholder="Buscar aluno" aria-label="Buscar aluno" data-inp="busca" value="'+esc(U.busca)+'">';
   h+='<div class="lst" id="lst-alunos">'+(lst.length?lst.map(a=>{
-    const n=treinosDe(a.id).length,ab=abertaDe(a.id);
+    const n=treinosDe(a.id).length,ab=abertaDe(a.id),nm=naoLidas(a.id,'aluno');
     return '<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+
-      (ab?'Treinando agora':esc(ultimoTreinoTxt(a.id)))+' · '+plural(n,'treino','treinos')+(a.conta_email?'':' · sem conta')+'</span></span>'+(ab?'<span class="tag ac">agora</span>':'')+'<span class="go">›</span></button>';
+      (ab?'Treinando agora':esc(ultimoTreinoTxt(a.id)))+' · '+plural(n,'treino','treinos')+(a.conta_email?'':' · sem conta')+'</span></span>'+(nm?'<span class="tag ac" aria-label="'+plural(nm,'recado novo','recados novos')+'">💬 '+nm+'</span>':'')+(ab?'<span class="tag ac">agora</span>':'')+'<span class="go">›</span></button>';
   }).join(''):'<div class="card empty"><span class="ic">👥</span>'+(q?'Nenhum aluno com esse nome.':U.arquivados?'Nenhum aluno arquivado.':'Cadastre seu primeiro aluno no botão “+ Novo aluno”.')+'</div>')+'</div>';
   if(nArq||U.arquivados)h+='<div style="text-align:center;margin-top:10px"><button class="link-b" data-act="verArquivados">'+(U.arquivados?'‹ Voltar para os alunos ativos':'Ver arquivados ('+nArq+')')+'</button></div>';
   return h;
 }
 function linkApp(){return location.origin+location.pathname.replace(/index\.html$/,'')}
 function textoConvite(a){return 'Oi, '+primeiroNome(a.nome)+'! Seu treino está no app Treino do Dia 💪\n\n1) Abra: '+linkApp()+'\n2) Toque em "Criar minha conta com o código" e digite: '+a.codigo+'\n3) Crie seu e-mail e senha e confirme pelo e-mail que vai chegar.\n\nDica: adicione o app à Tela de Início do celular para abrir mais rápido.'}
+/* cartões dos treinos (do aluno ou do modelo) */
+function cardsTreinos(trs){
+  return trs.map((t,i)=>{
+    const its=itensDe(t.id),G=gruposDe(its);
+    return'<div class="card"><div class="tr-hd"><span class="tr-letra" aria-hidden="true">'+esc(letraDe(t))+'</span><div class="tx"><b>'+esc(t.nome)+'</b><div class="mut">'+esc(t.foco||'')+(t.foco?' · ':'')+plural(its.length,'exercício','exercícios')+'</div>'+
+      ((t.dias||[]).length?'<div class="sm-t" style="color:var(--ac-ink);font-weight:600;margin-top:3px">📅 '+esc(diasTreinoTxt(t))+'</div>':'')+'</div></div>'+
+      (its.length?'<div style="margin-top:8px">'+its.map(it=>{const e=exDe(it.exercicio_id);return'<div class="mut sm-t" style="padding:3px 0;border-top:1px dashed var(--ln)">'+(G[it.id]?'🔗 ':'')+'<b style="color:var(--ink);font-weight:600">'+esc(e?e.nome:'Exercício')+'</b> — '+esc(prescricao(it))+(it.metodo!=='Normal'?' · '+esc(it.metodo):'')+'</div>'}).join('')+'</div>':'<div class="mut" style="margin-top:8px">Sem exercícios ainda.</div>')+
+      '<div class="btns"><button class="b sm p" data-act="editarTreino" data-id="'+esc(t.id)+'">Editar treino</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="-1" aria-label="Subir treino"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="1" aria-label="Descer treino"'+(i===trs.length-1?' disabled':'')+'>↓</button><button class="b sm" data-act="duplicarTreino" data-id="'+esc(t.id)+'">Duplicar</button><button class="b ic bad" data-act="apagarTreino" data-id="'+esc(t.id)+'" aria-label="Apagar treino">🗑</button></div></div>';
+  }).join('');
+}
 function vPAluno(){
-  const a=alunoDe(U.aluno);if(!a){U.aluno=null;return vPAlunos()}
+  const a=alunoDe(U.aluno);if(!a){U.aluno=null;return vPersonal()}
   let h='<button class="back" data-act="voltarAlunos">‹ Alunos</button>';
   h+='<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><h2 style="font-size:22px;word-break:break-word">'+esc(a.nome)+'</h2>'+
      '<div class="mut">'+esc(a.objetivo||'Sem objetivo anotado')+'</div></div><button class="b sm" data-act="editarAluno" data-id="'+esc(a.id)+'">Editar</button></div>'+
@@ -1505,38 +1964,59 @@ function vPAluno(){
      :
        '<div class="lbl" style="color:var(--mut)">Código para o primeiro acesso</div><div class="codigo">'+esc(a.codigo)+'</div><div class="mut sm-t" style="margin-top:4px">'+esc(primeiroNome(a.nome))+' ainda não criou a conta. Envie o convite:</div>'+
        '<div class="btns"><a class="b sm wa" href="https://wa.me/?text='+encodeURIComponent(textoConvite(a))+'" target="_blank" rel="noopener">Enviar no WhatsApp</a><button class="b sm" data-act="copiarConvite" data-id="'+esc(a.id)+'">Copiar convite</button></div>')+'</div></div>';
-  h+='<div class="seg2" role="tablist">'+[['treinos','Treinos'],['historico','Histórico'],['evolucao','Evolução']].map(s=>'<button class="'+(U.sub===s[0]?'on':'')+'" data-act="subAba" data-v="'+s[0]+'" role="tab" aria-selected="'+(U.sub===s[0])+'">'+s[1]+'</button>').join('')+'</div>';
+  const SUBS=[['treinos','Treinos'],['historico','Histórico'],['evolucao','Evolução'],['avaliacao','Avaliação'],['recados','Recados']];
+  h+='<div class="chips" role="tablist" style="flex-wrap:wrap">'+SUBS.map(s=>{const n=s[0]==='recados'?naoLidas(a.id,'aluno'):0;return'<button class="'+(U.sub===s[0]?'on':'')+'" data-act="subAba" data-v="'+s[0]+'" role="tab" aria-selected="'+(U.sub===s[0])+'">'+s[1]+(n?' ('+n+')':'')+'</button>'}).join('')+'</div>';
   if(U.sub==='historico')return h+vHistorico(a.id);
   if(U.sub==='evolucao')return h+vEvolucao(a.id);
+  if(U.sub==='avaliacao')return h+vAvaliacoes(a.id,true);
+  if(U.sub==='recados')return h+vMensagens(a.id);
   const trs=treinosDe(a.id);
-  if(!trs.length)h+='<div class="card empty"><span class="ic">📝</span>'+esc(primeiroNome(a.nome))+' ainda não tem treino. Monte o primeiro ou copie de outro aluno.</div>';
-  trs.forEach((t,i)=>{
-    const its=itensDe(t.id);
-    h+='<div class="card"><div class="tr-hd"><span class="tr-letra" aria-hidden="true">'+esc(letraDe(t))+'</span><div class="tx"><b>'+esc(t.nome)+'</b><div class="mut">'+esc(t.foco||'')+(t.foco?' · ':'')+plural(its.length,'exercício','exercícios')+'</div></div></div>'+
-      (its.length?'<div style="margin-top:8px">'+its.map(it=>{const e=exDe(it.exercicio_id);return'<div class="mut sm-t" style="padding:3px 0;border-top:1px dashed var(--ln)"><b style="color:var(--ink);font-weight:600">'+esc(e?e.nome:'Exercício')+'</b> — '+esc(prescricao(it))+(it.metodo!=='Normal'?' · '+esc(it.metodo):'')+'</div>'}).join('')+'</div>':'<div class="mut" style="margin-top:8px">Sem exercícios ainda.</div>')+
-      '<div class="btns"><button class="b sm p" data-act="editarTreino" data-id="'+esc(t.id)+'">Editar treino</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="-1" aria-label="Subir treino"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="1" aria-label="Descer treino"'+(i===trs.length-1?' disabled':'')+'>↓</button><button class="b sm" data-act="duplicarTreino" data-id="'+esc(t.id)+'">Duplicar</button><button class="b ic bad" data-act="apagarTreino" data-id="'+esc(t.id)+'" aria-label="Apagar treino">🗑</button></div></div>';
-  });
-  h+='<div class="btns" style="margin-top:4px"><button class="b p" data-act="novoTreino" data-id="'+esc(a.id)+'">+ Novo treino</button><button class="b" data-act="copiarDe" data-id="'+esc(a.id)+'">Copiar de outro aluno</button></div>';
+  if(!trs.length)h+='<div class="card empty"><span class="ic">📝</span>'+esc(primeiroNome(a.nome))+' ainda não tem treino. Monte o primeiro, use um modelo ou copie de outro aluno.</div>';
+  h+=cardsTreinos(trs);
+  h+='<div class="btns" style="margin-top:4px"><button class="b p" data-act="novoTreino" data-id="'+esc(a.id)+'">+ Novo treino</button><button class="b" data-act="aplicarModelo" data-id="'+esc(a.id)+'">Usar um modelo</button><button class="b" data-act="copiarDe" data-id="'+esc(a.id)+'">Copiar de outro aluno</button>'+
+     (trs.length?'<button class="b" data-act="salvarComoModelo" data-id="'+esc(a.id)+'">Salvar como modelo</button>':'')+'</div>';
   h+='<div style="margin-top:18px;text-align:center"><button class="link-b" data-act="arquivarAluno" data-id="'+esc(a.id)+'">'+(a.ativo?'Arquivar aluno (pausa o acesso)':'Reativar aluno')+'</button>'+(a.ativo?'':' <button class="link-b" style="color:var(--bad-ink)" data-act="apagarAluno" data-id="'+esc(a.id)+'">Apagar de vez</button>')+'</div>';
   return h;
 }
+function vPModelos(){
+  const ms=(D.modelos||[]).slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  let h=segLista()+'<div class="row" style="margin:4px 2px 8px"><h2 style="font-size:22px">Modelos de treino</h2><button class="b sm p" data-act="novoModelo">+ Novo modelo</button></div>';
+  h+='<p class="mut sm-t" style="margin:0 2px 12px">Monte uma vez e aplique em vários alunos. Depois de aplicar, ajuste as cargas de cada um.</p>';
+  h+=ms.length?'<div class="lst">'+ms.map(m=>{const trs=treinosDoModelo(m.id);return'<button class="it" data-act="abrirModelo" data-id="'+esc(m.id)+'"><span class="em" aria-hidden="true">📋</span><span class="tx"><b>'+esc(m.nome)+'</b><span>'+(trs.length?esc(trs.map(t=>t.nome).join(', ')):'sem treinos ainda')+'</span></span><span class="go">›</span></button>'}).join('')+'</div>'
+    :'<div class="card empty"><span class="ic">📋</span>Nenhum modelo ainda. Crie um aqui ou, na ficha de um aluno, toque em “Salvar como modelo”.</div>';
+  return h;
+}
+function vPModelo(){
+  const m=modeloDe(U.modelo);if(!m){U.modelo=null;return vPersonal()}
+  const trs=treinosDoModelo(m.id);
+  let h='<button class="back" data-act="voltarModelos">‹ Modelos</button>';
+  h+='<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><div class="lbl" style="color:var(--mut)">Modelo</div><h2 style="font-size:22px;word-break:break-word">'+esc(m.nome)+'</h2>'+(m.obs?'<div class="mut">'+esc(m.obs)+'</div>':'')+'</div><button class="b sm" data-act="editarModelo" data-id="'+esc(m.id)+'">Editar</button></div>'+
+     '<div class="btns"><button class="b sm p" data-act="aplicarEmAluno" data-id="'+esc(m.id)+'"'+(trs.length?'':' disabled')+'>Aplicar a um aluno</button></div></div>';
+  if(!trs.length)h+='<div class="card empty"><span class="ic">📝</span>Este modelo ainda não tem treino. Toque em “+ Novo treino”.</div>';
+  h+=cardsTreinos(trs);
+  h+='<div class="btns" style="margin-top:4px"><button class="b p" data-act="novoTreinoModelo" data-id="'+esc(m.id)+'">+ Novo treino</button></div>';
+  h+='<div style="margin-top:18px;text-align:center"><button class="link-b" style="color:var(--bad-ink)" data-act="apagarModelo" data-id="'+esc(m.id)+'">Apagar modelo</button></div>';
+  return h;
+}
 function vPTreino(){
-  const t=D.treinos.find(x=>x.id===U.treino),a=t&&alunoDe(t.aluno_id);
-  if(!t||!a){U.treino=null;return vPAluno()}
-  const its=itensDe(t.id);
-  let h='<button class="back" data-act="voltarAluno">‹ '+esc(a.nome)+'</button>';
-  h+='<div class="card"><div class="tr-hd"><span class="tr-letra" aria-hidden="true">'+esc(letraDe(t))+'</span><div class="tx"><b>'+esc(t.nome)+'</b><div class="mut">'+esc(t.foco||'Sem foco definido')+'</div></div><button class="b sm" data-act="editarTreinoInfo" data-id="'+esc(t.id)+'">Editar</button></div>'+
+  const t=D.treinos.find(x=>x.id===U.treino),dono=t&&(t.modelo_id?modeloDe(t.modelo_id):alunoDe(t.aluno_id));
+  if(!t||!dono){U.treino=null;return vPersonal()}
+  const its=itensDe(t.id),G=gruposDe(its);
+  let h='<button class="back" data-act="voltarAluno">‹ '+esc(t.modelo_id?'Modelo: '+dono.nome:dono.nome)+'</button>';
+  h+='<div class="card"><div class="tr-hd"><span class="tr-letra" aria-hidden="true">'+esc(letraDe(t))+'</span><div class="tx"><b>'+esc(t.nome)+'</b><div class="mut">'+esc(t.foco||'Sem foco definido')+'</div>'+
+     ((t.dias||[]).length?'<div class="sm-t" style="color:var(--ac-ink);font-weight:600;margin-top:3px">📅 '+esc(diasTreinoTxt(t))+'</div>':'')+'</div><button class="b sm" data-act="editarTreinoInfo" data-id="'+esc(t.id)+'">Editar</button></div>'+
      (t.obs?'<div class="cmt">📋 '+esc(t.obs)+'</div>':'')+'</div>';
   h+='<div class="card"><div class="row"><b style="font-size:16px">Exercícios</b><span class="mut">'+its.length+'</span></div>';
   h+=its.length?its.map((it,i)=>{
-    const e=exDe(it.exercicio_id);
-    return '<div class="ex">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
+    const e=exDe(it.exercicio_id),g=G[it.id];
+    return (g&&g.pos===0?grpLbl(g):'')+'<div class="ex'+(g?' grp':'')+'">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
       '<div style="min-width:0"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+
-      (it.metodo!=='Normal'?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+'</div>'+
+      (it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+'</div>'+
       '<div class="ac-col"><button class="b ic" data-act="editarItem" data-id="'+esc(it.id)+'" aria-label="Editar séries e carga">✎</button><button class="b ic bad" data-act="apagarItem" data-id="'+esc(it.id)+'" aria-label="Tirar do treino">×</button>'+
       '<button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="-1" aria-label="Subir"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="1" aria-label="Descer"'+(i===its.length-1?' disabled':'')+'>↓</button></div></div>';
   }).join(''):'<div class="empty" style="padding:16px 4px">Nenhum exercício ainda. Toque em “+ Adicionar exercício”.</div>';
-  h+='<button class="b p w" style="margin-top:12px" data-act="pickExercicio" data-id="'+esc(t.id)+'">+ Adicionar exercício</button></div>';
+  h+='<button class="b p w" style="margin-top:12px" data-act="pickExercicio" data-id="'+esc(t.id)+'">+ Adicionar exercício</button>';
+  h+='<p class="mut sm-t" style="margin:10px 2px 0">Bi-set e tri-set: coloque os exercícios um embaixo do outro com o mesmo método. O aluno faz em sequência e só descansa no último.</p></div>';
   return h;
 }
 
@@ -1570,6 +2050,18 @@ function vPExercicios(){
 /* =====================================================================
    ALUNO — TREINO DO DIA E EXECUÇÃO
    ===================================================================== */
+/* semana do aluno (segunda a domingo): letra do treino marcado e ✓ nos dias que treinou */
+function semanaHtml(aid,trs){
+  const seg=new Date();seg.setHours(0,0,0,0);seg.setDate(seg.getDate()-((seg.getDay()+6)%7));
+  const hj=hoje(),feitos=new Set(feitasDe(aid).map(s=>diaLocal(s.inicio)));
+  let h='<div class="semana" role="img" aria-label="Sua semana de treinos">';
+  for(let i=0;i<7;i++){
+    const d=new Date(seg);d.setDate(seg.getDate()+i);const ds=iso(d),dw=d.getDay();
+    const ls=trs.filter(t=>(t.dias||[]).indexOf(dw)>=0).map(letraDe).join('');
+    h+='<div class="'+(ds===hj?'hj ':'')+(feitos.has(ds)?'ok ':'')+(ls||feitos.has(ds)?'':'vz')+'"><span>'+DOW[dw]+'</span><b>'+(feitos.has(ds)?'✓':(esc(ls)||'·'))+'</b></div>';
+  }
+  return h+'</div>';
+}
 function vATreino(){
   const a=D.alunos[0];if(!a)return'';
   const aberta=abertaDe(a.id);
@@ -1577,53 +2069,59 @@ function vATreino(){
   let h='';
   if(U.concluido){
     const s=D.sessoes.find(x=>x.id===U.concluido);
-    if(s){const r=resumoSessao(s);
+    if(s){const r=resumoSessao(s),recs=recordesDaSessao(s);
       h+='<div class="card hl" style="text-align:center"><div style="font-size:40px">🎉</div><div class="big">Treino concluído!</div><div class="mut" style="margin-top:4px">'+esc(s.treino_nome)+'</div>'+
-        '<div class="stat3"><div><b>'+durTxt(r.dur)+'</b><span>duração</span></div><div><b>'+r.series+'</b><span>séries</span></div><div><b>'+numBR(Math.round(r.volume))+'</b><span>kg levantados</span></div></div>'+
+        '<div class="stat3"><div><b>'+durTxt(r.dur)+'</b><span>duração</span></div><div><b>'+r.series+'</b><span>séries</span></div>'+
+        (r.volume||!r.km?'<div><b>'+numBR(Math.round(r.volume))+'</b><span>kg levantados</span></div>':'<div><b>'+numBR(Math.round(r.km*10)/10)+'</b><span>km</span></div>')+'</div>'+
+        (recs.length?'<div style="margin-top:12px;text-align:left"><div class="lbl">🏆 '+plural(recs.length,'recorde novo','recordes novos')+'</div>'+recs.map(x=>'<div class="mut sm-t" style="margin-top:4px">'+esc(x.nome)+': <b style="color:#fff">'+kg(x.carga)+'</b> (antes '+kg(x.antes)+')</div>').join('')+'</div>':'')+
         '<div class="btns" style="justify-content:center"><button class="b sm" data-act="fecharConcluido">Fechar</button><button class="b sm" data-act="aba" data-tab="evolucao">Ver minha evolução</button></div></div>';
     }
   }
   const trs=treinosDe(a.id);
   h+='<div class="greet"><h2>'+saudacao()+', '+esc(primeiroNome(a.nome))+'!</h2></div>';
   if(!trs.length)return h+'<div class="card empty"><span class="ic">📝</span>Seu Personal ainda está montando o seu treino. Assim que ficar pronto, ele aparece aqui.</div>';
-  const prox=proximoTreino(a.id);
+  const prox=proximoTreino(a.id),dow=new Date().getDay();
+  const temAgenda=trs.some(t=>(t.dias||[]).length),marcadoHoje=trs.some(t=>(t.dias||[]).indexOf(dow)>=0);
   const t=(U.escolha&&trs.find(x=>x.id===U.escolha))||prox;
-  const its=itensDe(t.id);
+  const its=itensDe(t.id),G=gruposDe(its);
   const jaHoje=feitasDe(a.id).some(s=>diaLocal(s.inicio)===hoje());
-  const estMin=Math.round(its.reduce((m,it)=>m+it.series*(40+(it.descanso||0)),0)/60);
-  h+='<div class="card hl"><div class="lbl">'+(t.id===prox.id?'Treino de hoje':'Treino escolhido')+'</div>'+
+  const estMin=Math.round(its.reduce((m,it)=>m+(ehCardio(it.exercicio_id)?it.series*(parseInt(it.reps,10)||10)*60:it.series*(40+(G[it.id]&&!G[it.id].ultimo?0:(it.descanso||0)))),0)/60);
+  const lbl=t.id!==prox.id?'Treino escolhido':(temAgenda&&(t.dias||[]).indexOf(dow)<0)?'Próximo treino':'Treino de hoje';
+  h+='<div class="card hl"><div class="lbl">'+lbl+'</div>'+
     '<div class="big" style="margin-top:4px">'+esc(t.nome)+'</div><div class="mut" style="margin-top:2px">'+esc(t.foco||'')+(t.foco?' · ':'')+plural(its.length,'exercício','exercícios')+(estMin?' · ~'+estMin+' min':'')+'</div>'+
-    (jaHoje?'<div class="tags"><span class="tag ok">Você já treinou hoje ✓</span></div>':'')+
+    (jaHoje?'<div class="tags"><span class="tag ok">Você já treinou hoje ✓</span></div>':(temAgenda&&!marcadoHoje?'<div class="mut sm-t" style="margin-top:6px">Hoje não tem treino marcado. Se quiser, pode treinar assim mesmo.</div>':''))+
+    (temAgenda?semanaHtml(a.id,trs):'')+
     '<button class="b p w" style="margin-top:14px;min-height:50px;font-size:16px" data-act="iniciar" data-id="'+esc(t.id)+'"'+(its.length?'':' disabled')+'>▶ Começar treino</button></div>';
-  if(trs.length>1)h+='<div class="lbl" style="color:var(--mut);margin:4px 4px 6px">Trocar de treino</div><div class="chips">'+trs.map(x=>'<button class="'+(x.id===t.id?'on':'')+'" data-act="escolherTreino" data-id="'+esc(x.id)+'">'+esc(x.nome)+(x.id===prox.id?' • hoje':'')+'</button>').join('')+'</div>';
+  if(trs.length>1)h+='<div class="lbl" style="color:var(--mut);margin:4px 4px 6px">Trocar de treino</div><div class="chips">'+trs.map(x=>'<button class="'+(x.id===t.id?'on':'')+'" data-act="escolherTreino" data-id="'+esc(x.id)+'">'+esc(x.nome)+(x.id===prox.id?(temAgenda&&!marcadoHoje?' • próximo':' • hoje'):'')+'</button>').join('')+'</div>';
   if(a.treino_ate){const n=diasEntre(hoje(),a.treino_ate);if(n<0)h+='<div class="card warn"><b>Seu treino venceu em '+dm(a.treino_ate)+'.</b><div class="mut">Continue treinando e avise o seu Personal para montar o próximo.</div></div>'}
   if(t.obs)h+='<div class="card"><div class="lbl" style="color:var(--mut)">Orientação do Personal</div><div style="margin-top:4px;white-space:pre-wrap">'+esc(t.obs)+'</div></div>';
-  h+='<div class="card">'+its.map((it,i)=>{const e=exDe(it.exercicio_id);return'<div class="ex">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+'<div style="min-width:0;grid-column:span 2"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+(it.metodo!=='Normal'?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+'</div></div>'}).join('')+'</div>';
+  h+='<div class="card">'+its.map((it,i)=>{const e=exDe(it.exercicio_id),g=G[it.id];return(g&&g.pos===0?grpLbl(g):'')+'<div class="ex'+(g?' grp':'')+'">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+'<div style="min-width:0;grid-column:span 2"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+(it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+'</div></div>'}).join('')+'</div>';
   if(a.treino_ate&&diasEntre(hoje(),a.treino_ate)>=0)h+='<p class="mut sm-t" style="text-align:center">Treino válido até '+dmy(a.treino_ate)+'</p>';
   return h;
 }
 function vExecucao(s){
-  const its=itensDe(s.treino_id),ss=seriesDe(s.id);
+  const its=itensDe(s.treino_id),ss=seriesDe(s.id),G=gruposDe(its);
   const total=its.reduce((m,it)=>m+it.series,0),feitas=ss.length;
   const pct=total?Math.min(100,Math.round(feitas/total*100)):0;
   let h='<div class="card hl"><div class="row"><div style="min-width:0"><div class="lbl">Treinando agora</div><div style="font:700 18px var(--font-disp);margin-top:2px;word-break:break-word">'+esc(s.treino_nome)+'</div></div><div class="cron" id="cron" data-ini="'+esc(s.inicio)+'">'+cronTxt(s.inicio)+'</div></div>'+
     '<div class="prog-track"><div class="prog-fill" style="width:'+pct+'%"></div></div><div class="mut sm-t">'+feitas+' de '+plural(total,'série feita','séries feitas')+'</div></div>';
   its.forEach((it,i)=>{
-    const e=exDe(it.exercicio_id),ult=ultimaVez(s.aluno_id,it.exercicio_id,s.id);
+    const e=exDe(it.exercicio_id),ult=ultimaVez(s.aluno_id,it.exercicio_id,s.id),g=G[it.id],cardio=ehCardio(it.exercicio_id);
     const nFeitas=ss.filter(x=>x.item_id===it.id).length;
-    h+='<div class="card exe'+(nFeitas>=it.series?' feito':'')+'"><div class="exe-hd">'+midiaHtml(e&&e.midia_url,'m','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
-      '<div style="min-width:0"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+(it.metodo!=='Normal'?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+'</div></div>'+
+    if(g&&g.pos===0)h+=grpLbl(g);
+    h+='<div class="card exe'+(nFeitas>=it.series?' feito':'')+(g?' grp'+(g.ultimo?' fim':''):'')+'"><div class="exe-hd">'+midiaHtml(e&&e.midia_url,'m','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
+      '<div style="min-width:0"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+(it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+'</div></div>'+
       (it.obs?'<div class="cmt" style="color:var(--ac-ink)">'+esc(it.obs)+'</div>':'')+
-      (ult?'<div class="ult">Última vez ('+esc(fdia(ult.sessao.inicio).toLowerCase())+'): '+esc(ult.lista.map(x=>(x.carga!=null?numBR(x.carga):'—')+'×'+(x.reps!=null?x.reps:'—')).join(' · '))+'</div>':'')+
-      '<div class="ser-hd"><span style="text-align:center">Série</span><span style="text-align:center">Carga (kg)</span><span style="text-align:center">Reps</span><span></span></div>';
+      (ult?'<div class="ult">Última vez ('+esc(fdia(ult.sessao.inicio).toLowerCase())+'): '+esc(ult.lista.map(fmtSerie).join(' · '))+'</div>':'')+
+      '<div class="ser-hd"><span style="text-align:center">'+(cardio?'Vez':'Série')+'</span><span style="text-align:center">'+(cardio?'Km':'Carga (kg)')+'</span><span style="text-align:center">'+(cardio?'Min':'Reps')+'</span><span></span></div>';
     for(let n=1;n<=it.series;n++){
       const f=ss.find(x=>x.item_id===it.id&&x.serie===n),k=it.id+'_'+n,r=U.rasc[k]||{};
       const anterior=ult&&(ult.series[n]||ult.lista[ult.lista.length-1]);
       const cg=f?f.carga:(r.c!=null?r.c:(anterior&&anterior.carga!=null?anterior.carga:it.carga));
-      const rp=f?f.reps:(r.r!=null?r.r:(parseInt(String(it.reps).split('-').pop(),10)||''));
+      const rp=f?f.reps:(r.r!=null?r.r:(cardio?(parseInt(it.reps,10)||''):(parseInt(String(it.reps).split('-').pop(),10)||'')));
       h+='<div class="serie'+(f?' on':'')+'"><span class="n">'+n+'</span>'+
-        '<input inputmode="decimal" aria-label="Carga da série '+n+' em kg" data-inp="rasc" data-k="'+esc(k)+'" data-campo="c" value="'+esc(cg==null?'':numBR(cg))+'">'+
-        '<input inputmode="numeric" aria-label="Repetições da série '+n+'" data-inp="rasc" data-k="'+esc(k)+'" data-campo="r" value="'+esc(rp==null?'':rp)+'">'+
+        '<input inputmode="decimal" aria-label="'+(cardio?'Distância em km, vez ':'Carga da série ')+n+(cardio?'':' em kg')+'" data-inp="rasc" data-k="'+esc(k)+'" data-campo="c" value="'+esc(cg==null?'':numBR(cg))+'">'+
+        '<input inputmode="numeric" aria-label="'+(cardio?'Minutos, vez ':'Repetições da série ')+n+'" data-inp="rasc" data-k="'+esc(k)+'" data-campo="r" value="'+esc(rp==null?'':rp)+'">'+
         '<button class="ck" data-act="serie" data-item="'+esc(it.id)+'" data-n="'+n+'" aria-pressed="'+!!f+'" aria-label="'+(f?'Desmarcar':'Marcar')+' série '+n+' como feita">✓</button></div>';
     }
     h+='</div>';
@@ -1689,22 +2187,28 @@ function vHistorico(aid){
   h+='<div class="card">';
   ses.slice(0,40).forEach(s=>{
     const r=resumoSessao(s),e=ESFORCO.find(x=>x[0]===s.esforco),aberto=!!U.hist[s.id];
-    h+='<div class="ses"><button class="ses-hd" data-act="hist" data-id="'+esc(s.id)+'" aria-expanded="'+aberto+'"><span class="tx"><b>'+esc(fdia(s.inicio))+' · '+esc(s.treino_nome)+'</b><span>'+hm(s.inicio)+' · '+durTxt(r.dur)+' · '+plural(r.series,'série','séries')+' · '+numBR(Math.round(r.volume))+' kg</span></span>'+(e?'<span class="em" style="font-size:20px" aria-label="Esforço: '+esc(e[2])+'">'+e[1]+'</span>':'')+'<span class="go" style="color:var(--mut)">'+(aberto?'▴':'▾')+'</span></button>';
+    h+='<div class="ses"><button class="ses-hd" data-act="hist" data-id="'+esc(s.id)+'" aria-expanded="'+aberto+'"><span class="tx"><b>'+esc(fdia(s.inicio))+' · '+esc(s.treino_nome)+'</b><span>'+hm(s.inicio)+' · '+durTxt(r.dur)+' · '+plural(r.series,'série','séries')+(r.volume?' · '+numBR(Math.round(r.volume))+' kg':'')+(r.km?' · '+numBR(Math.round(r.km*10)/10)+' km':'')+'</span></span>'+(e?'<span class="em" style="font-size:20px" aria-label="Esforço: '+esc(e[2])+'">'+e[1]+'</span>':'')+'<span class="go" style="color:var(--mut)">'+(aberto?'▴':'▾')+'</span></button>';
     if(s.comentario)h+='<div class="cmt">💬 '+esc(s.comentario)+'</div>';
     if(aberto){
       const porEx={};seriesDe(s.id).sort((a,b)=>a.feito_em.localeCompare(b.feito_em)).forEach(x=>{(porEx[x.exercicio_nome]=porEx[x.exercicio_nome]||[]).push(x)});
-      h+='<div class="ses-det">'+Object.keys(porEx).map(n=>'<div class="l"><b>'+esc(n)+'</b><span>'+porEx[n].sort((a,b)=>a.serie-b.serie).map(x=>(x.carga!=null?numBR(x.carga)+'kg':'—')+'×'+(x.reps!=null?x.reps:'—')).join(' · ')+'</span></div>').join('')+'</div>';
+      h+='<div class="ses-det">'+Object.keys(porEx).map(n=>'<div class="l"><b>'+esc(n)+'</b><span>'+esc(porEx[n].sort((a,b)=>a.serie-b.serie).map(fmtSerie).join(' · '))+'</span></div>').join('')+'</div>';
     }
     h+='</div>';
   });
   return h+'</div>';
 }
+/* aluno: Cargas | Medidas. Personal: as medidas ficam na aba "Avaliação" do aluno */
 function vEvolucao(aid){
+  if(SES.papel!=='aluno')return vCargas(aid);
+  const h='<div class="seg2" role="tablist">'+[['cargas','Cargas'],['medidas','Medidas']].map(s=>'<button class="'+(U.evoSub===s[0]?'on':'')+'" data-act="evoSub" data-v="'+s[0]+'" role="tab" aria-selected="'+(U.evoSub===s[0])+'">'+s[1]+'</button>').join('')+'</div>';
+  return h+(U.evoSub==='medidas'?vAvaliacoes(aid,false):vCargas(aid));
+}
+function vCargas(aid){
   const ses=feitasDe(aid).slice().reverse();
   const porEx={};
   ses.forEach(s=>seriesDe(s.id).forEach(x=>{
-    if(x.carga==null)return;
-    const o=porEx[x.exercicio_id]=porEx[x.exercicio_id]||{nome:x.exercicio_nome,pts:{}};
+    if(x.carga==null||!x.exercicio_id)return;
+    const o=porEx[x.exercicio_id]=porEx[x.exercicio_id]||{nome:x.exercicio_nome,cardio:ehCardio(x.exercicio_id),pts:{}};
     const k=s.id;o.pts[k]=o.pts[k]||{d:s.inicio,max:0,vol:0};
     o.pts[k].max=Math.max(o.pts[k].max,Number(x.carga)||0);o.pts[k].vol+=(Number(x.carga)||0)*(Number(x.reps)||0);
   }));
@@ -1714,17 +2218,22 @@ function vEvolucao(aid){
     /* começa pelo exercício com mais registros */
     U.evoEx=ids.slice().sort((a,b)=>Object.keys(porEx[b].pts).length-Object.keys(porEx[a].pts).length)[0];
   }
-  const o=porEx[U.evoEx],pts=Object.values(o.pts).sort((a,b)=>a.d.localeCompare(b.d));
+  const o=porEx[U.evoEx],pts=Object.values(o.pts).sort((a,b)=>a.d.localeCompare(b.d)),un=o.cardio?'km':'kg';
+  const val=v=>numBR(v)+' '+un;
   const ini=pts[0].max,fim=pts[pts.length-1].max,dif=ini?Math.round((fim-ini)/ini*100):0;
   let h='<div class="card"><label class="mut" for="evo-sel" style="display:block;margin-bottom:6px;font-weight:600;font-size:13px">Exercício</label><select id="evo-sel" style="width:100%" data-chg="evoEx">'+
     ids.map(id=>'<option value="'+esc(id)+'"'+(id===U.evoEx?' selected':'')+'>'+esc(porEx[id].nome)+'</option>').join('')+'</select>'+
-    '<div class="stat3"><div><b>'+kg(ini)+'</b><span>no começo</span></div><div><b>'+kg(fim)+'</b><span>agora</span></div><div><b style="color:'+(dif>0?'var(--ok-ink)':dif<0?'var(--bad-ink)':'inherit')+'">'+(dif>0?'+':'')+dif+'%</b><span>evolução</span></div></div>'+
-    '<div class="mut sm-t" style="margin-top:12px">Maior carga em cada treino</div>'+grafico(pts.map(p=>({d:p.d,v:p.max})))+'</div>';
-  h+='<div class="card"><b>Registros</b><div class="ses-det">'+pts.slice().reverse().slice(0,15).map(p=>'<div class="l"><b style="font-weight:500">'+esc(fdia(p.d))+'</b><span>'+kg(p.max)+' · volume '+numBR(Math.round(p.vol))+' kg</span></div>').join('')+'</div></div>';
+    '<div class="stat3"><div><b>'+val(ini)+'</b><span>no começo</span></div><div><b>'+val(fim)+'</b><span>agora</span></div><div><b style="color:'+(dif>0?'var(--ok-ink)':dif<0?'var(--bad-ink)':'inherit')+'">'+(dif>0?'+':'')+dif+'%</b><span>evolução</span></div></div>'+
+    '<div class="mut sm-t" style="margin-top:12px">'+(o.cardio?'Distância em cada treino':'Maior carga em cada treino')+'</div>'+grafico(pts.map(p=>({d:p.d,v:p.max})),un)+'</div>';
+  h+='<div class="card"><b>Registros</b><div class="ses-det">'+pts.slice().reverse().slice(0,15).map(p=>'<div class="l"><b style="font-weight:500">'+esc(fdia(p.d))+'</b><span>'+val(p.max)+(o.cardio?'':' · volume '+numBR(Math.round(p.vol))+' kg')+'</span></div>').join('')+'</div></div>';
+  /* recordes: maior carga de cada exercício e o dia em que fez */
+  const recs=ids.filter(id=>!porEx[id].cardio).map(id=>{let b=null;Object.values(porEx[id].pts).sort((x,y)=>x.d.localeCompare(y.d)).forEach(p=>{if(!b||p.max>b.max)b=p});return{nome:porEx[id].nome,v:b.max,d:b.d}}).filter(r=>r.v>0).sort((a,b)=>b.d.localeCompare(a.d));
+  if(recs.length)h+='<div class="card"><b>🏆 Recordes</b><div class="mut sm-t">Maior carga em cada exercício</div><div class="ses-det">'+recs.slice(0,40).map(r=>'<div class="l"><b>'+esc(r.nome)+'</b><span>'+kg(r.v)+' · '+esc(fdia(r.d).toLowerCase())+'</span></div>').join('')+'</div></div>';
   return h;
 }
-function grafico(pts){
-  if(pts.length<2)return'<div class="mut" style="margin-top:8px">Faça mais um treino com este exercício para ver o gráfico.</div>';
+function grafico(pts,un){
+  un=un||'kg';
+  if(pts.length<2)return'<div class="mut" style="margin-top:8px">Mais um registro e o gráfico aparece aqui.</div>';
   const W=320,H=150,L=36,R=12,T=16,Bm=24;
   let mn=Math.min(...pts.map(p=>p.v)),mx=Math.max(...pts.map(p=>p.v));
   if(mx===mn){mx+=5;mn=Math.max(0,mn-5)}
@@ -1732,14 +2241,72 @@ function grafico(pts){
   const x=i=>L+(W-L-R)*(pts.length===1?0:i/(pts.length-1)),y=v=>T+(H-T-Bm)*(1-(v-mn)/(mx-mn));
   const linha=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.v).toFixed(1)).join(' ');
   const area=linha+' L'+x(pts.length-1).toFixed(1)+' '+(H-Bm)+' L'+L+' '+(H-Bm)+' Z';
-  let s='<svg class="graf" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Gráfico da carga de '+numBR(pts[0].v)+' até '+numBR(pts[pts.length-1].v)+' quilos">';
+  let s='<svg class="graf" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Gráfico de '+numBR(pts[0].v)+' até '+numBR(pts[pts.length-1].v)+' '+esc(un)+'">';
   [mn,(mn+mx)/2,mx].forEach(v=>{s+='<line class="gr" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'"/><text x="'+(L-6)+'" y="'+(y(v)+3.5).toFixed(1)+'" text-anchor="end">'+numBR(mx-mn<6?Math.round(v*10)/10:Math.round(v))+'</text>'});
   s+='<path class="ar" d="'+area+'"/><path class="ln" d="'+linha+'"/>';
   pts.forEach((p,i)=>{s+='<circle class="pt" cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="'+(pts.length>20?2.5:3.5)+'"/>'});
   const last=pts.length-1;
-  s+='<text class="v" x="'+Math.min(W-R,x(last)).toFixed(1)+'" y="'+(y(pts[last].v)-8).toFixed(1)+'" text-anchor="end">'+numBR(pts[last].v)+' kg</text>';
+  s+='<text class="v" x="'+Math.min(W-R,x(last)).toFixed(1)+'" y="'+(y(pts[last].v)-8).toFixed(1)+'" text-anchor="end">'+numBR(pts[last].v)+(un==='%'?'%':' '+esc(un))+'</text>';
   s+='<text x="'+L+'" y="'+(H-6)+'">'+dm(diaLocal(pts[0].d))+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end">'+dm(diaLocal(pts[last].d))+'</text>';
   return s+'</svg>';
+}
+
+/* ---------- avaliação física ---------- */
+function numMed(v){return numBR(Math.round(Number(v)*10)/10)}
+function statAv(rot,v,v0,un,comDif){
+  const d=comDif&&v!=null&&v0!=null?Math.round((v-v0)*10)/10:0;
+  return'<div><b>'+(v==null?'—':numMed(v)+(un?(un==='%'?'%':' '+un):''))+'</b><span>'+rot+(d?' ('+(d>0?'+':'')+numBR(d)+')':'')+'</span></div>';
+}
+/* fotos da avaliação: bucket privado, o link é pedido na hora (vale 1 hora) */
+const FOTO_URL={};
+function urlFoto(p){const x=FOTO_URL[p];return x&&Date.now()-x.em<50*6e4?x.u:''}
+function imgFoto(p){const u=urlFoto(p);return'<img data-foto="'+esc(p)+'" alt=""'+(u?' src="'+esc(u)+'"':'')+'>'}
+async function hidratarFotos(){
+  const els=[...document.querySelectorAll('img[data-foto]')].filter(i=>!i.getAttribute('src'));if(!els.length)return;
+  const faltam=[...new Set(els.map(i=>i.dataset.foto).filter(p=>!urlFoto(p)))];
+  if(faltam.length){try{const m=await DB.urlsFotos(faltam);Object.keys(m).forEach(p=>FOTO_URL[p]={u:m[p],em:Date.now()})}catch(e){}}
+  els.forEach(i=>{const u=urlFoto(i.dataset.foto);if(u&&/^(https:\/\/|data:image\/)/.test(u))i.src=u});
+}
+function vAvaliacoes(aid,editavel){
+  const avs=avaliacoesDe(aid);
+  let h='';
+  if(editavel)h+='<div class="btns" style="margin:0 0 10px"><button class="b p" data-act="novaAvaliacao" data-id="'+esc(aid)+'">+ Nova avaliação</button></div>';
+  if(!avs.length)return h+'<div class="card empty"><span class="ic">📏</span>'+(editavel?'Nenhuma avaliação ainda. Registre peso, % de gordura, medidas e fotos.':'Seu Personal ainda não registrou nenhuma avaliação.')+'</div>';
+  const ult=avs[0],prim=avs[avs.length-1],varias=avs.length>1;
+  h+='<div class="card hl"><div class="lbl">Última avaliação · '+dmy(ult.data)+'</div>'+
+    '<div class="stat3">'+statAv('peso',ult.peso,prim.peso,'kg',varias)+statAv('gordura',ult.gordura,prim.gordura,'%',varias)+statAv('IMC',imc(ult),imc(prim),'',varias)+'</div>'+
+    (varias?'<div class="mut sm-t" style="margin-top:8px">Entre parênteses: diferença desde a primeira avaliação ('+dmy(prim.data)+').</div>':'')+'</div>';
+  const serie=k=>avs.slice().reverse().filter(a=>a[k]!=null).map(a=>({d:a.data+'T12:00:00',v:Number(a[k])}));
+  const gp=serie('peso'),gg=serie('gordura');
+  if(gp.length>=2)h+='<div class="card"><b>Peso</b>'+grafico(gp,'kg')+'</div>';
+  if(gg.length>=2)h+='<div class="card"><b>% de gordura</b>'+grafico(gg,'%')+'</div>';
+  avs.forEach((a,i)=>{
+    const ant=avs[i+1],meds=MEDIDAS.filter(m=>a[m[0]]!=null);
+    h+='<div class="card"><div class="row"><b>'+esc(dmy(a.data))+'</b>'+(editavel?'<div class="btns" style="margin:0"><button class="b sm" data-act="editarAvaliacao" data-id="'+esc(a.id)+'">Editar</button><button class="b ic bad" data-act="apagarAvaliacao" data-id="'+esc(a.id)+'" aria-label="Apagar avaliação">🗑</button></div>':'')+'</div>'+
+      (meds.length?'<div class="med">'+meds.map(m=>{const v=Number(a[m[0]]),pv=ant&&ant[m[0]]!=null?Number(ant[m[0]]):null,d=pv==null?0:Math.round((v-pv)*10)/10;
+        return'<div><b>'+numMed(v)+'</b><span>'+m[1]+' ('+m[2]+')</span>'+(d?'<i>'+(d>0?'+':'')+numBR(d)+'</i>':'')+'</div>'}).join('')+'</div>':'')+
+      (a.obs?'<div class="cmt">📝 '+esc(a.obs)+'</div>':'')+
+      (a.fotos&&a.fotos.length?'<div class="fotos-av">'+a.fotos.map(f=>'<button class="ft" data-act="verFoto" data-v="'+esc(f)+'" aria-label="Ver foto">'+imgFoto(f)+'</button>').join('')+'</div>':'')+'</div>';
+  });
+  if(varias)h+='<p class="mut sm-t" style="text-align:center">Os números pequenos mostram a diferença para a avaliação anterior.</p>';
+  return h;
+}
+
+/* ---------- recados ---------- */
+function vMensagens(aid){
+  const P=SES.papel==='personal',ms=mensagensDe(aid),eu=P?'personal':'aluno';
+  let h='<div class="card">';
+  if(!ms.length)h+='<div class="empty" style="padding:14px 4px"><span class="ic">💬</span>'+(P?'Mande um recado para '+esc(primeiroNome((alunoDe(aid)||{}).nome))+'. Chega como aviso no celular.':'Nenhum recado ainda. Escreva para o seu Personal aqui embaixo.')+'</div>';
+  else{
+    h+='<div class="chat">';let dia='';
+    ms.slice(-100).forEach(m=>{
+      const d=diaLocal(m.criado_em);if(d!==dia){dia=d;h+='<div class="chat-dia">'+esc(fdia(m.criado_em))+'</div>'}
+      h+='<div class="bolha'+(m.de===eu?' eu':'')+'">'+esc(m.texto)+'<small>'+hm(m.criado_em)+(m.pendente?' · ⏳ a enviar':(m.de===eu&&m.lida_em?' · lido':''))+'</small></div>';
+    });
+    h+='</div>';
+  }
+  h+='<form data-sub="enviarMsg" data-aluno="'+esc(aid)+'" data-novo="'+novoId()+'" class="chat-env"><textarea id="msg-txt" maxlength="500" rows="1" placeholder="Escreva um recado…" aria-label="Recado" data-inp="msgRasc" data-id="'+esc(aid)+'">'+esc(U.msgRasc[aid]||'')+'</textarea><button class="b p" type="submit">Enviar</button></form></div>';
+  return h;
 }
 
 /* =====================================================================
@@ -1756,46 +2323,64 @@ function vAjustes(){
   h+='<div class="card"><b>👤 Minha conta</b><div class="mut" style="margin-top:4px;word-break:break-all">'+esc(SES.email||'')+'</div><div class="btns"><button class="b sm" data-act="trocarSenha">Trocar senha</button></div></div>';
   const on=pushLigado();
   h+='<div class="card"><div class="row"><b>🔔 Avisos no celular</b>'+(on?'<span class="tag ok">Ligados</span>':'')+'</div>'+
-    '<div class="mut" style="margin-top:4px">'+(P?'Receba um aviso quando um aluno terminar o treino (com o comentário dele).':'Receba um aviso quando o Personal mudar o seu treino e um lembrete nos dias de treino.')+'</div>';
+    '<div class="mut" style="margin-top:4px">'+(P?'Receba um aviso quando um aluno terminar o treino (com o comentário dele) ou mandar um recado.':'Receba um lembrete às 7h nos dias de treino, um aviso quando o Personal mudar o seu treino e os recados dele.')+'</div>';
   if(!pushSuportado())h+='<div class="cmt" style="margin-top:8px">'+(ehIOS()&&!instalado()?'No iPhone, primeiro adicione o app à Tela de Início: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”. Abra o app pelo ícone e volte aqui.':'Este navegador não aceita avisos. Use o Chrome (Android) ou o Safari com o app na Tela de Início (iPhone).')+'</div>';
   else h+='<div class="btns">'+(on?'<button class="b sm" data-act="testarPush">Enviar teste</button><button class="b sm" data-act="desligarPush">Desligar</button>':'<button class="b sm p" data-act="ativarPush">Ativar avisos</button>')+'</div>';
-  if(DB.modo==='demo')h+='<div class="mut sm-t" style="margin-top:8px">Na demonstração dá para ativar e testar. O envio automático começa quando o banco de dados for ligado.</div>';
+  if(DB.modo==='demo')h+='<div class="mut sm-t" style="margin-top:8px">Na demonstração o aviso de teste aparece só neste celular.</div>';
   h+='</div>';
+  if(!P)h+='<div class="card"><b>📶 Sem internet na academia?</b><div class="mut" style="margin-top:4px">Pode treinar assim mesmo: as séries ficam guardadas no celular e são enviadas sozinhas quando a internet voltar. Abra o app pelo menos uma vez com internet antes.</div></div>';
   h+='<div class="card"><div class="row"><b>Tema</b><button class="b sm" data-act="tema">'+(temaAtual()==='dark'?'☀️ Usar claro':'🌙 Usar escuro')+'</button></div></div>';
   if(!instalado())h+='<div class="card"><b>📲 Instalar no celular</b><div class="mut" style="margin-top:4px">'+(ehIOS()?'No Safari: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”.':'No Chrome: toque nos três pontinhos (⋮) e depois em “Instalar app” ou “Adicionar à tela inicial”.')+'</div></div>';
-  if(DB.modo==='demo')h+='<div class="card"><b>🧪 Modo demonstração</b><div class="mut" style="margin-top:4px">Todos os alunos e treinos são fictícios e ficam só neste aparelho. Quando o banco for ligado, entram os dados reais.</div>'+(P?'<div class="btns"><button class="b sm" data-act="restaurarDemo">Restaurar dados de exemplo</button></div>':'')+'</div>';
+  if(DB.modo==='demo')h+='<div class="card"><b>🧪 Modo demonstração</b><div class="mut" style="margin-top:4px">Todos os alunos e treinos são fictícios e ficam só neste aparelho.</div>'+(P?'<div class="btns"><button class="b sm" data-act="restaurarDemo">Restaurar dados de exemplo</button></div>':'')+'</div>';
   h+='<button class="b w" style="margin-top:6px" data-act="sair">Sair da conta</button>';
   h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Dia · uso interno<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
   return h;
 }
+function pushSuportado(){return'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window}
+function ehIOS(){return/iphone|ipad|ipod/i.test(navigator.userAgent)}
+function instalado(){return(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function pushLigado(){try{return localStorage.getItem(LS.push)==='1'&&'Notification'in window&&Notification.permission==='granted'}catch(e){return false}}
 async function registroSW(){
   if(!('serviceWorker'in navigator))return null;
   try{return await navigator.serviceWorker.register('sw.js')}catch(e){return null}
 }
 function chaveVapid(b64){const p='='.repeat((4-b64.length%4)%4),raw=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+/* inscreve este celular no serviço de avisos do navegador e guarda no banco (a chave pública vem do banco) */
+async function inscreverPush(){
+  const reg=await registroSW();if(!reg)throw new Error('Não foi possível ativar os avisos agora. Feche e abra o app e tente de novo.');
+  const chave=CFG.VAPID_PUBLIC_KEY||await DB.vapidPublica();
+  if(!chave)return;   /* demonstração: sem servidor de avisos */
+  await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub){
+    try{sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chaveVapid(chave)})}
+    catch(e){const v=await reg.pushManager.getSubscription();if(v)await v.unsubscribe();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chaveVapid(chave)})}
+  }
+  await DB.registrarPush(sub);
+}
 async function ativarPush(){
   if(!pushSuportado())return showMsg('Este celular ainda não aceita avisos por aqui. Veja a orientação no cartão.');
   const perm=await Notification.requestPermission();
   if(perm!=='granted')return showMsg('Os avisos foram bloqueados. Para liberar: Ajustes do celular → Notificações → Treino do Dia.');
-  const reg=await registroSW();
-  if(reg&&CFG.VAPID_PUBLIC_KEY){
-    try{
-      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chaveVapid(CFG.VAPID_PUBLIC_KEY)});
-      /* com o banco ligado: sb.rpc('registrar_push', {...sub.toJSON()}) */
-      void sub;
-    }catch(e){return showMsg('Não foi possível ativar os avisos agora. Tente de novo.')}
-  }
+  try{await inscreverPush()}catch(e){if(e&&e.rede)throw e;return showMsg((e&&e.message&&!/subscribe|push service|AbortError|NotAllowed/i.test(e.message)?e.message:'Não foi possível ativar os avisos agora. Tente de novo em alguns minutos.'))}
   try{localStorage.setItem(LS.push,'1')}catch(e){}
   toast('Avisos ativados neste celular ✓');render();
 }
+/* ao abrir o app: confirma que o banco ainda tem este celular (sem mostrar nada) */
+function ressincronizarPush(){if(DB.modo==='supabase'&&pushSuportado()&&navigator.onLine)inscreverPush().catch(()=>{})}
 async function testarPush(){
+  if(DB.modo==='supabase'){
+    const r=await DB.testarPush();
+    if(r==='sem_aparelho'){try{localStorage.removeItem(LS.push)}catch(e){}render();return showMsg('Este celular não está mais inscrito. Toque em “Ativar avisos” de novo.')}
+    return toast('Aviso de teste enviado. Chega em alguns segundos.');
+  }
   const reg=await registroSW();
   if(!reg||Notification.permission!=='granted')return showMsg('Ative os avisos primeiro.');
   try{await reg.showNotification('Treino do Dia',{body:SES.papel==='personal'?'Teste: é assim que chega o aviso de treino concluído ✓':'Teste: é assim que chega o lembrete do seu treino 💪',icon:'icon-192.png',badge:'icon-192.png',tag:'teste'});toast('Aviso de teste enviado')}
   catch(e){showMsg('Não foi possível mostrar o aviso de teste.')}
 }
 async function desligarPush(){
-  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){try{await DB.removerPush(sub.endpoint)}catch(e){}await sub.unsubscribe()}}catch(e){}
   try{localStorage.removeItem(LS.push)}catch(e){}
   toast('Avisos desligados neste celular');render();
 }
@@ -1891,27 +2476,33 @@ function sheetMidia(exId){
     '<div class="tags" style="margin-top:10px"><span class="tag">'+esc(e.grupo)+'</span></div>'+
     (e.dica?'<div class="card" style="margin-top:10px"><div class="lbl" style="color:var(--mut)">Como fazer</div><div style="margin-top:4px;white-space:pre-wrap">'+esc(e.dica)+'</div></div>':''));
 }
-function sheetTreinoInfo(id,alunoId){
-  const t=id?D.treinos.find(x=>x.id===id):{nome:'Treino '+String.fromCharCode(65+Math.min(25,treinosDe(alunoId).length)),foco:'',obs:''};
+function diasBotoes(){return ORDEM_DIAS.map(d=>'<button type="button" class="'+(U.diasEdit.indexOf(d)>=0?'on':'')+'" data-act="diaTog" data-v="'+d+'" aria-pressed="'+(U.diasEdit.indexOf(d)>=0)+'">'+DOW[d]+'</button>').join('')}
+function sheetTreinoInfo(id,dono){
+  const t=id?D.treinos.find(x=>x.id===id):null;
+  dono=t?donoDe(t):dono;
+  const irmaos=D.treinos.filter(x=>mesmoDono(x,dono));
+  const v=t||{nome:'Treino '+String.fromCharCode(65+Math.min(25,irmaos.length)),foco:'',obs:'',dias:[]};
+  U.diasEdit=(v.dias||[]).slice();
   abrirSheet(id?'Editar treino':'Novo treino',
-    '<form data-sub="salvarTreino" data-id="'+esc(id||'')+'" data-novo="'+novoId()+'" data-aluno="'+esc(alunoId||'')+'"><div class="f">'+
-    '<label class="w">Nome<input id="ft-nome" maxlength="40" value="'+esc(t.nome)+'" placeholder="Ex.: Treino A"></label>'+
-    '<label class="w">Foco<input id="ft-foco" maxlength="80" value="'+esc(t.foco)+'" placeholder="Ex.: Peito e tríceps"></label>'+
-    '<label class="w">Orientação para o aluno<textarea id="ft-obs" maxlength="300" placeholder="Ex.: aqueça 5 minutos antes">'+esc(t.obs||'')+'</textarea></label>'+
+    '<form data-sub="salvarTreino" data-id="'+esc(id||'')+'" data-novo="'+novoId()+'" data-aluno="'+esc(dono.aluno_id||'')+'" data-modelo="'+esc(dono.modelo_id||'')+'"><div class="f">'+
+    '<label class="w">Nome<input id="ft-nome" maxlength="40" value="'+esc(v.nome)+'" placeholder="Ex.: Treino A"></label>'+
+    '<label class="w">Foco<input id="ft-foco" maxlength="80" value="'+esc(v.foco)+'" placeholder="Ex.: Peito e tríceps"></label>'+
+    (dono.aluno_id?'<div class="w"><div class="mut" style="font-weight:600;font-size:13px;margin-bottom:6px">Dias da semana (opcional)</div><div class="dias" id="ft-dias">'+diasBotoes()+'</div><div class="mut sm-t" style="margin-top:6px">Nesses dias este treino aparece como “treino de hoje” e o aluno recebe um lembrete às 7h.</div></div>':'')+
+    '<label class="w">Orientação para o aluno<textarea id="ft-obs" maxlength="300" placeholder="Ex.: aqueça 5 minutos antes">'+esc(v.obs||'')+'</textarea></label>'+
     '</div><button class="b p w" type="submit" style="margin-top:12px">'+(id?'Salvar':'Criar e adicionar exercícios')+'</button></form>');
 }
 function sheetItem(it,novoEx,treinoId){
-  const e=exDe(novoEx||it.exercicio_id);
-  it=it||{series:3,reps:'10-12',carga:'',descanso:60,metodo:'Normal',obs:''};
+  const e=exDe(novoEx||it.exercicio_id),cardio=!!e&&e.grupo==='Cardio';
+  it=it||(cardio?{series:1,reps:'20 min',carga:'',descanso:0,metodo:'Normal',obs:''}:{series:3,reps:'10-12',carga:'',descanso:60,metodo:'Normal',obs:''});
   abrirSheet(e?e.nome:'Exercício',
     '<form data-sub="salvarItem" data-id="'+esc(it.id||'')+'" data-novo="'+novoId()+'" data-ex="'+esc(novoEx||'')+'" data-treino="'+esc(treinoId||'')+'"><div class="f f3">'+
-    '<label>Séries<input id="fi-series" inputmode="numeric" maxlength="2" value="'+esc(it.series)+'"></label>'+
-    '<label>Repetições<input id="fi-reps" maxlength="20" value="'+esc(it.reps)+'" placeholder="10-12"></label>'+
-    '<label>Carga (kg)<input id="fi-carga" inputmode="decimal" maxlength="6" value="'+esc(it.carga==null?'':numBR(it.carga))+'" placeholder="—"></label>'+
+    '<label>'+(cardio?'Vezes':'Séries')+'<input id="fi-series" inputmode="numeric" maxlength="2" value="'+esc(it.series)+'"></label>'+
+    '<label>'+(cardio?'Tempo':'Repetições')+'<input id="fi-reps" maxlength="20" value="'+esc(it.reps)+'" placeholder="'+(cardio?'20 min':'10-12')+'"></label>'+
+    '<label>'+(cardio?'Distância (km)':'Carga (kg)')+'<input id="fi-carga" inputmode="decimal" maxlength="6" value="'+esc(it.carga==null?'':numBR(it.carga))+'" placeholder="—"></label>'+
     '<label>Descanso (s)<input id="fi-desc" inputmode="numeric" maxlength="3" value="'+esc(it.descanso)+'"></label>'+
     '<label style="grid-column:span 2">Método<select id="fi-metodo">'+METODOS.map(m=>'<option'+(m===it.metodo?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select></label>'+
-    '<label class="w">Observação para o aluno<textarea id="fi-obs" maxlength="300" placeholder="Ex.: segure 2 segundos lá embaixo">'+esc(it.obs||'')+'</textarea></label>'+
-    '</div><p class="mut sm-t">Repetições aceita faixa (10-12) ou tempo (30s). Carga em branco = peso do corpo ou à escolha do aluno.</p>'+
+    '<label class="w">Observação para o aluno<textarea id="fi-obs" maxlength="300" placeholder="'+(cardio?'Ex.: ritmo de caminhada rápida':'Ex.: segure 2 segundos lá embaixo')+'">'+esc(it.obs||'')+'</textarea></label>'+
+    '</div><p class="mut sm-t">'+(cardio?'Cardio: o aluno anota os minutos e os km que fez. Distância em branco = livre.':'Repetições aceita faixa (10-12) ou tempo (30s). Carga em branco = peso do corpo ou à escolha do aluno. Bi-set/Tri-set: use o mesmo método nos exercícios seguidos.')+'</p>'+
     '<button class="b p w" type="submit" style="margin-top:6px">'+(it.id?'Salvar':'Adicionar ao treino')+'</button></form>');
 }
 function sheetPick(treinoId){
@@ -1927,6 +2518,52 @@ function sheetCopiar(destId){
   abrirSheet('Copiar treinos de…',
     outros.length?'<p class="mut" style="margin-top:0">Os treinos escolhidos são copiados para '+esc(primeiroNome(alunoDe(destId).nome))+'. Depois é só ajustar as cargas.</p><div class="lst">'+outros.map(a=>'<button class="it" data-act="copiarTreinos" data-de="'+esc(a.id)+'" data-para="'+esc(destId)+'"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+esc(treinosDe(a.id).map(t=>t.nome).join(', '))+'</span></span><span class="go">›</span></button>').join('')+'</div>'
     :'<div class="empty">Nenhum outro aluno tem treino montado ainda.</div>');
+}
+function sheetModelo(id){
+  const m=id?modeloDe(id):{nome:'',obs:''};
+  abrirSheet(id?'Editar modelo':'Novo modelo',
+    '<form data-sub="salvarModelo" data-id="'+esc(id||'')+'" data-novo="'+novoId()+'"><div class="f">'+
+    '<label class="w">Nome do modelo<input id="fm-nome" maxlength="60" autocomplete="off" value="'+esc(m.nome)+'" placeholder="Ex.: Hipertrofia ABC"></label>'+
+    '<label class="w">Descrição (opcional)<textarea id="fm-obs" maxlength="300" placeholder="Ex.: para quem treina 3 vezes por semana">'+esc(m.obs||'')+'</textarea></label>'+
+    '</div><button class="b p w" type="submit" style="margin-top:12px">'+(id?'Salvar':'Criar modelo')+'</button></form>');
+}
+function sheetAplicarModelo(alunoId){
+  const ms=(D.modelos||[]).filter(m=>treinosDoModelo(m.id).length).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  abrirSheet('Usar um modelo',
+    ms.length?'<p class="mut" style="margin-top:0">Os treinos do modelo são copiados para '+esc(primeiroNome(alunoDe(alunoId).nome))+'. Os treinos atuais continuam. Depois é só ajustar as cargas.</p><div class="lst">'+ms.map(m=>'<button class="it" data-act="escolherModelo" data-de="'+esc(m.id)+'" data-para="'+esc(alunoId)+'"><span class="em" aria-hidden="true">📋</span><span class="tx"><b>'+esc(m.nome)+'</b><span>'+esc(treinosDoModelo(m.id).map(t=>t.nome).join(', '))+'</span></span><span class="go">›</span></button>').join('')+'</div>'
+    :'<div class="empty">Nenhum modelo com treino ainda. Crie em Alunos → Modelos, ou salve os treinos de um aluno como modelo.</div>');
+}
+function sheetAplicarEmAluno(modeloId){
+  const als=D.alunos.filter(a=>a.ativo).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  abrirSheet('Aplicar a qual aluno?',
+    als.length?'<div class="lst">'+als.map(a=>'<button class="it" data-act="escolherModelo" data-de="'+esc(modeloId)+'" data-para="'+esc(a.id)+'"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+plural(treinosDe(a.id).length,'treino','treinos')+' agora</span></span><span class="go">›</span></button>').join('')+'</div>'
+    :'<div class="empty">Nenhum aluno ativo.</div>');
+}
+function sheetSalvarComoModelo(alunoId){
+  const a=alunoDe(alunoId);
+  abrirSheet('Salvar como modelo',
+    '<form data-sub="salvarComoModelo" data-aluno="'+esc(alunoId)+'" data-novo="'+novoId()+'"><p class="mut" style="margin-top:0">Os '+plural(treinosDe(alunoId).length,'treino','treinos')+' de '+esc(primeiroNome(a.nome))+' viram um modelo para usar com outros alunos.</p><div class="f">'+
+    '<label class="w">Nome do modelo<input id="fm-nome" maxlength="60" autocomplete="off" value="'+esc(('Treinos de '+primeiroNome(a.nome)).slice(0,60))+'"></label></div>'+
+    '<button class="b p w" type="submit" style="margin-top:12px">Criar modelo</button></form>');
+}
+function fotosForm(){
+  return'<div class="fotos-av">'+U.avFotos.map((f,i)=>'<div class="ft">'+imgFoto(f)+'<button type="button" class="x" data-act="tirarFotoAv" data-n="'+i+'" aria-label="Tirar foto">✕</button></div>').join('')+'</div>'+
+    (U.avFotos.length<4?'<div class="up" style="margin-top:8px"><label class="b sm" style="cursor:pointer">📷 Adicionar foto<input type="file" accept="image/*" data-chg="fotoAv"></label></div>':'');
+}
+function sheetAvaliacao(id,aid){
+  const a=id?(D.avaliacoes||[]).find(x=>x.id===id):null;
+  const ult=avaliacoesDe(aid)[0];
+  const base=a||{data:hoje(),altura:ult?ult.altura:null,fotos:[]};
+  U.avFotos=(base.fotos||[]).slice();
+  abrirSheet(id?'Editar avaliação':'Nova avaliação',
+    '<form data-sub="salvarAvaliacao" data-id="'+esc(id||'')+'" data-novo="'+novoId()+'" data-aluno="'+esc(aid)+'"><div class="f f3">'+
+    '<label style="grid-column:1/-1">Data<input id="av-data" type="date" max="'+hoje()+'" value="'+esc(base.data)+'"></label>'+
+    MEDIDAS.map(m=>'<label>'+m[1]+' ('+m[2]+')<input id="av-'+m[0]+'" inputmode="decimal" maxlength="6" value="'+esc(base[m[0]]==null?'':numBR(base[m[0]]))+'"></label>').join('')+
+    '<label class="w">Observações<textarea id="av-obs" maxlength="500" placeholder="Ex.: protocolo de 7 dobras">'+esc(base.obs||'')+'</textarea></label></div>'+
+    '<div class="mut" style="font-weight:600;font-size:13px;margin-top:12px">Fotos (até 4) — só você e o aluno veem</div><div id="av-fotos">'+fotosForm()+'</div>'+
+    '<p class="mut sm-t">Preencha só o que mediu. As diferenças aparecem sozinhas.</p>'+
+    '<button class="b p w" type="submit" style="margin-top:6px">Salvar avaliação</button></form>');
+  hidratarFotos();
 }
 function sheetFinalizar(sid){
   const s=D.sessoes.find(x=>x.id===sid);if(!s)return;
@@ -1961,12 +2598,31 @@ const ACT={
   }),
   trocarSenha:()=>abrirSheet('Trocar senha','<form data-sub="trocarSenha" class="f">'+campoSenha('t-atual','current-password','Senha atual')+campoSenha('t-nova','new-password','Senha nova')+campoSenha('t-nova2','new-password','Repita a senha nova')+'<div class="w dica-senha" style="margin-top:0">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button><button class="b p w" type="submit">Salvar senha nova</button></div></form>'),
   desvincular:el=>{const a=alunoDe(el.dataset.id);showMsg('Desvincular a conta de '+a.nome+'? '+primeiroNome(a.nome)+' sai do app e vai precisar criar a conta de novo com o código. Os treinos e o histórico continuam guardados.',()=>rodar(async()=>{await DB.desvincularConta(a.id);await recarregar();toast('Conta desvinculada')}),'Desvincular')},
-  sair:()=>showMsg('Sair da conta neste celular?',async()=>{try{await DB.sair()}catch(e){}clearInterval(descT);desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.concluido=null;U.rasc={};U.tela='entrar';U.loginErr='';render();window.scrollTo(0,0)},'Sair'),
+  sair:()=>showMsg(SES&&SES.papel==='aluno'&&Fila.minhas().length?'Ainda tem coisa do treino esperando a internet para ser enviada. Se sair agora, ela se perde. Sair mesmo assim?':'Sair da conta neste celular?',async()=>{try{await DB.sair()}catch(e){}clearInterval(descT);desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.concluido=null;U.rasc={};U.tela='entrar';U.loginErr='';render();window.scrollTo(0,0)},'Sair'),
   /* personal */
-  abrirAluno:el=>{U.tab='alunos';U.aluno=el.dataset.id;U.treino=null;U.sub=el.dataset.sub||'treinos';U.evoEx=null;render();window.scrollTo(0,0)},
+  abrirAluno:el=>{U.tab='alunos';U.lista='alunos';U.modelo=null;U.aluno=el.dataset.id;U.treino=null;U.sub=el.dataset.sub||'treinos';U.evoEx=null;render();window.scrollTo(0,U.sub==='recados'?document.body.scrollHeight:0)},
+  lista:el=>{U.lista=el.dataset.v;U.aluno=null;U.modelo=null;U.treino=null;render()},
+  abrirModelo:el=>{U.modelo=el.dataset.id;U.aluno=null;U.treino=null;render();window.scrollTo(0,0)},
+  voltarModelos:()=>{U.modelo=null;U.lista='modelos';render();window.scrollTo(0,0)},
+  novoModelo:()=>sheetModelo(null),
+  editarModelo:el=>sheetModelo(el.dataset.id),
+  apagarModelo:el=>{const m=modeloDe(el.dataset.id);showMsg('Apagar o modelo '+m.nome+'? Os treinos que já foram aplicados aos alunos continuam com eles.',()=>rodar(async()=>{await DB.apagarModelo(m.id);U.modelo=null;U.lista='modelos';await recarregar();toast('Modelo apagado')}),'Apagar')},
+  novoTreinoModelo:el=>sheetTreinoInfo(null,{aluno_id:null,modelo_id:el.dataset.id}),
+  aplicarModelo:el=>sheetAplicarModelo(el.dataset.id),
+  aplicarEmAluno:el=>sheetAplicarEmAluno(el.dataset.id),
+  escolherModelo:el=>{const m=modeloDe(el.dataset.de),a=alunoDe(el.dataset.para),n=treinosDoModelo(m.id).length;
+    showMsg('Aplicar o modelo '+m.nome+' ('+plural(n,'treino','treinos')+') para '+a.nome+'? Os treinos atuais de '+primeiroNome(a.nome)+' continuam.',()=>rodar(async()=>{await DB.copiarTreinos({modelo:m.id},{aluno:a.id});fecharSheet();U.tab='alunos';U.lista='alunos';U.modelo=null;U.treino=null;U.aluno=a.id;U.sub='treinos';await recarregar();window.scrollTo(0,0);toast('Modelo aplicado. Confira as cargas de '+primeiroNome(a.nome)+'.')}),'Aplicar')},
+  salvarComoModelo:el=>sheetSalvarComoModelo(el.dataset.id),
+  diaTog:el=>{const d=+el.dataset.v,i=U.diasEdit.indexOf(d);if(i>=0)U.diasEdit.splice(i,1);else U.diasEdit.push(d);const c=$('#ft-dias');if(c)c.innerHTML=diasBotoes()},
+  evoSub:el=>{U.evoSub=el.dataset.v;render()},
+  novaAvaliacao:el=>sheetAvaliacao(null,el.dataset.id),
+  editarAvaliacao:el=>{const a=(D.avaliacoes||[]).find(x=>x.id===el.dataset.id);if(a)sheetAvaliacao(a.id,a.aluno_id)},
+  apagarAvaliacao:el=>{const a=(D.avaliacoes||[]).find(x=>x.id===el.dataset.id);if(!a)return;showMsg('Apagar a avaliação de '+dmy(a.data)+'? As fotos dela também serão apagadas.',()=>rodar(async()=>{await DB.apagarAvaliacao(a.id);await recarregar();toast('Avaliação apagada')}),'Apagar')},
+  tirarFotoAv:el=>{U.avFotos.splice(+el.dataset.n,1);$('#av-fotos').innerHTML=fotosForm();hidratarFotos()},
+  verFoto:el=>{const u=urlFoto(el.dataset.v);if(!u)return;abrirSheet('Foto da avaliação','<img class="foto-g" src="'+esc(u)+'" alt="Foto da avaliação">')},
   voltarAlunos:()=>{U.aluno=null;render();window.scrollTo(0,0)},
   voltarAluno:()=>{U.treino=null;render();window.scrollTo(0,0)},
-  subAba:el=>{U.sub=el.dataset.v;U.evoEx=null;render()},
+  subAba:el=>{U.sub=el.dataset.v;U.evoEx=null;render();if(U.sub==='recados')window.scrollTo(0,document.body.scrollHeight)},
   verArquivados:()=>{U.arquivados=!U.arquivados;render()},
   novoAluno:()=>sheetAluno(null),
   editarAluno:el=>sheetAluno(el.dataset.id),
@@ -1976,15 +2632,15 @@ const ACT={
     if(a.ativo)showMsg('Arquivar '+a.nome+'? O acesso do aluno fica pausado e ele some da lista. O histórico continua guardado e dá para reativar depois.',()=>rodar(async()=>{await DB.ativarAluno(a.id,false);U.aluno=null;await recarregar();toast('Aluno arquivado')}),'Arquivar');
     else rodar(async()=>{await DB.ativarAluno(a.id,true);await recarregar();toast('Aluno reativado')})},
   apagarAluno:el=>{const a=alunoDe(el.dataset.id);showMsg('Apagar '+a.nome+' de vez? Os treinos e todo o histórico dele serão apagados. Não dá para desfazer.',()=>rodar(async()=>{await DB.apagarAluno(a.id);U.aluno=null;await recarregar();toast('Aluno apagado')}),'Apagar de vez')},
-  novoTreino:el=>sheetTreinoInfo(null,el.dataset.id),
+  novoTreino:el=>sheetTreinoInfo(null,{aluno_id:el.dataset.id,modelo_id:null}),
   editarTreinoInfo:el=>sheetTreinoInfo(el.dataset.id),
   editarTreino:el=>{U.treino=el.dataset.id;render();window.scrollTo(0,0)},
   moverTreino:el=>rodar(async()=>{await DB.moverTreino(el.dataset.id,+el.dataset.dir);await recarregar()}),
-  duplicarTreino:el=>rodar(async()=>{const t=D.treinos.find(x=>x.id===el.dataset.id);await DB.copiarTreinos(t.id,t.aluno_id,true);await recarregar();toast('Treino duplicado')}),
-  apagarTreino:el=>{const t=D.treinos.find(x=>x.id===el.dataset.id);showMsg('Apagar o '+t.nome+'? O histórico do aluno continua guardado.',()=>rodar(async()=>{await DB.apagarTreino(t.id);await recarregar();toast('Treino apagado')}),'Apagar')},
+  duplicarTreino:el=>rodar(async()=>{const t=D.treinos.find(x=>x.id===el.dataset.id);await DB.copiarTreinos({treino:t.id},t.modelo_id?{modelo:t.modelo_id}:{aluno:t.aluno_id});await recarregar();toast('Treino duplicado')}),
+  apagarTreino:el=>{const t=D.treinos.find(x=>x.id===el.dataset.id);showMsg('Apagar o '+t.nome+'?'+(t.modelo_id?'':' O histórico do aluno continua guardado.'),()=>rodar(async()=>{await DB.apagarTreino(t.id);await recarregar();toast('Treino apagado')}),'Apagar')},
   copiarDe:el=>sheetCopiar(el.dataset.id),
   copiarTreinos:el=>{const de=alunoDe(el.dataset.de),para=alunoDe(el.dataset.para),n=treinosDe(de.id).length;
-    showMsg('Copiar '+plural(n,'treino','treinos')+' de '+de.nome+' para '+para.nome+'? Os treinos atuais de '+primeiroNome(para.nome)+' continuam.',()=>rodar(async()=>{await DB.copiarTreinos(de.id,para.id,false);fecharSheet();await recarregar();toast(plural(n,'treino copiado','treinos copiados'))}),'Copiar')},
+    showMsg('Copiar '+plural(n,'treino','treinos')+' de '+de.nome+' para '+para.nome+'? Os treinos atuais de '+primeiroNome(para.nome)+' continuam.',()=>rodar(async()=>{await DB.copiarTreinos({aluno:de.id},{aluno:para.id});fecharSheet();await recarregar();toast(plural(n,'treino copiado','treinos copiados'))}),'Copiar')},
   pickExercicio:el=>{U.pickBusca='';U.pickGrupo='';sheetPick(el.dataset.id)},
   pickGrupo:el=>{U.pickGrupo=el.dataset.v;$('#pick-chips').innerHTML=chipsGrupo(U.pickGrupo,'pickGrupo');$('#pick-lst').innerHTML=listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')},
   addItem:el=>{const tid=U.pickTreino;fecharSheet();sheetItem(null,el.dataset.id,tid)},
@@ -2017,29 +2673,62 @@ const ACT={
   /* aluno */
   escolherTreino:el=>{U.escolha=el.dataset.id;render()},
   fecharConcluido:()=>{U.concluido=null;render()},
-  iniciar:el=>rodar(async()=>{await DB.iniciarSessao(el.dataset.id);U.rasc={};U.concluido=null;U.escolha=null;await recarregar();window.scrollTo(0,0);toast('Bom treino! 💪')}),
-  serie:el=>rodar(async()=>{
+  /* treino do aluno: tudo passa pela fila (funciona sem internet) */
+  iniciar:el=>{
+    const t=D.treinos.find(x=>x.id===el.dataset.id);if(!t||abertaDe(SES.aluno_id))return;
+    Fila.add({tipo:'iniciar',treino:t.id,sessao:novoId(),inicio:new Date().toISOString()});
+    U.rasc={};U.concluido=null;U.escolha=null;render();window.scrollTo(0,0);toast('Bom treino! 💪');
+  },
+  serie:el=>{
     const s=abertaDe(SES.aluno_id);if(!s)return;
     const itemId=el.dataset.item,n=+el.dataset.n,k=itemId+'_'+n,feito=el.getAttribute('aria-pressed')!=='true';
-    const linha=el.closest('.serie'),ins=linha.querySelectorAll('input');
+    const it=D.itens.find(i=>i.id===itemId);if(!it)return;
+    const cardio=ehCardio(it.exercicio_id),ins=el.closest('.serie').querySelectorAll('input');
     const c=num(ins[0].value),r=ins[1].value.trim()===''?null:parseInt(ins[1].value,10);
-    if(feito&&(Number.isNaN(c)||(c!==null&&(c<0||c>999))))return showMsg('Confira a carga: use só números, por exemplo 22,5.');
-    U.rasc[k]={c:Number.isNaN(c)?null:c,r};
-    await DB.marcarSerie(s.id,itemId,n,c,r,feito);
-    const y=window.scrollY;await recarregar();window.scrollTo(0,y);
-    if(feito){
-      const it=D.itens.find(i=>i.id===itemId),e=exDe(it.exercicio_id);
-      const ultimaDoEx=n>=it.series,its=itensDe(it.treino_id),prox=ultimaDoEx?its[its.indexOf(its.find(i=>i.id===itemId))+1]:it;
-      try{navigator.vibrate&&navigator.vibrate(30)}catch(er){}
-      if(prox)iniciarDescanso(it.descanso,'Próximo: '+(ultimaDoEx?(exDe(prox.exercicio_id)||{}).nome:(e?e.nome:'')+' · série '+(n+1)));
+    if(feito&&(Number.isNaN(c)||(c!==null&&(c<0||c>999))))return showMsg(cardio?'Confira a distância: use só números, por exemplo 2,5.':'Confira a carga: use só números, por exemplo 22,5.');
+    if(feito&&(Number.isNaN(r)||(r!==null&&(r<0||r>999))))return showMsg(cardio?'Confira os minutos: use só números.':'Confira as repetições: use só números.');
+    U.rasc[k]={c,r};
+    /* recorde: mais do que já fez neste exercício (e mais do que as séries de hoje) */
+    let rec=null;
+    if(feito&&!cardio&&c!=null&&c>0){
+      const antes=maxAntes(SES.aluno_id,it.exercicio_id,s.id);
+      const hojeMax=seriesDe(s.id).filter(x=>x.exercicio_id===it.exercicio_id&&!(x.item_id===itemId&&x.serie===n)&&x.carga!=null).reduce((m,x)=>Math.max(m,Number(x.carga)),-1);
+      if(antes!=null&&c>antes&&c>hojeMax)rec=antes;
     }
-  }),
+    Fila.add({tipo:'serie',sessao:s.id,item:itemId,n,carga:c,reps:r,feito});
+    const y=window.scrollY;render();window.scrollTo(0,y);
+    if(!feito)return;
+    try{navigator.vibrate&&navigator.vibrate(rec!=null?[40,60,40]:30)}catch(er){}
+    const e=exDe(it.exercicio_id),its=itensDe(it.treino_id),pos=its.findIndex(i=>i.id===itemId),g=gruposDe(its)[itemId];
+    const nome=x=>(exDe(x.exercicio_id)||{}).nome||'';
+    const recTxt=rec!=null?'🏆 Novo recorde no '+(e?e.nome:'exercício')+': '+kg(c)+' (antes '+kg(rec)+')':'';
+    if(g&&!g.ultimo){   /* bi-set/tri-set: vai direto para o próximo do grupo, sem descanso */
+      desc=null;tickDescanso();
+      const nx=its[pos+1];
+      toast(recTxt||('Agora, sem descanso: '+nome(nx)+(n<=nx.series?' · série '+n:'')));
+      return;
+    }
+    let prox='';
+    if(g){
+      const grupo=its.slice(pos-g.pos,pos+1),maxS=Math.max(...grupo.map(x=>x.series));
+      if(n<maxS)prox='Próximo: '+nome(grupo.find(x=>x.series>n)||grupo[0])+' · série '+(n+1);
+      else if(its[pos+1])prox='Próximo: '+nome(its[pos+1]);
+    }else if(n<it.series)prox='Próximo: '+(e?e.nome:'')+' · série '+(n+1);
+    else if(its[pos+1])prox='Próximo: '+nome(its[pos+1]);
+    if(prox)iniciarDescanso(it.descanso,prox);
+    if(recTxt)toast(recTxt);
+  },
   descMais:()=>{if(desc){desc.fim+=15000;tickDescanso()}},
   descPular:()=>{desc=null;tickDescanso()},
   finalizar:el=>sheetFinalizar(el.dataset.id),
   esforco:el=>{U.esforco=+el.dataset.v;document.querySelectorAll('.esf button').forEach(b=>{const on=+b.dataset.v===U.esforco;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})},
-  confirmarFim:el=>rodar(async()=>{await DB.finalizarSessao(el.dataset.id,U.esforco,val('ff-com'));U.concluido=el.dataset.id;U.rasc={};desc=null;tickDescanso();fecharSheet();await recarregar();window.scrollTo(0,0)}),
-  descartar:el=>showMsg('Cancelar este treino? As séries marcadas hoje serão apagadas.',()=>rodar(async()=>{await DB.descartarSessao(el.dataset.id);U.rasc={};desc=null;tickDescanso();await recarregar();window.scrollTo(0,0)}),'Cancelar treino')
+  confirmarFim:el=>{
+    const sid=el.dataset.id,com=val('ff-com').trim();
+    if(com.length>300)return showMsg('O recado pode ter no máximo 300 caracteres.');
+    Fila.add({tipo:'finalizar',sessao:sid,esforco:U.esforco,comentario:com,fim:new Date().toISOString()});
+    U.concluido=sid;U.rasc={};desc=null;tickDescanso();fecharSheet();render();window.scrollTo(0,0);
+  },
+  descartar:el=>showMsg('Cancelar este treino? As séries marcadas hoje serão apagadas.',()=>{Fila.add({tipo:'descartar',sessao:el.dataset.id});U.rasc={};desc=null;tickDescanso();render();window.scrollTo(0,0)},'Cancelar treino')
 };
 const SUB={
   entrar:()=>rodar(()=>fazerEntrar(val('l-email'),val('l-senha'))),
@@ -2056,7 +2745,22 @@ const SUB={
     const depois=f.dataset.depois;fecharSheet();await recarregar();
     if(depois&&depois.indexOf('pick:')===0)sheetItem(null,e.id,depois.slice(5));else toast('Exercício salvo');
   }),
-  salvarTreino:f=>rodar(async()=>{const id=f.dataset.id||null;const t=await DB.salvarTreino({id,novo_id:f.dataset.novo,aluno_id:f.dataset.aluno,nome:val('ft-nome'),foco:val('ft-foco'),obs:val('ft-obs')});fecharSheet();if(!id){U.treino=t.id}await recarregar();window.scrollTo(0,0);if(!id){U.pickBusca='';U.pickGrupo='';sheetPick(t.id)}else toast('Treino salvo')}),
+  salvarTreino:f=>rodar(async()=>{const id=f.dataset.id||null;const dados={id,novo_id:f.dataset.novo,aluno_id:f.dataset.aluno||null,modelo_id:f.dataset.modelo||null,nome:val('ft-nome'),foco:val('ft-foco'),obs:val('ft-obs')};if($('#ft-dias'))dados.dias=U.diasEdit.slice();const t=await DB.salvarTreino(dados);fecharSheet();if(!id){U.treino=t.id}await recarregar();window.scrollTo(0,0);if(!id){U.pickBusca='';U.pickGrupo='';sheetPick(t.id)}else toast('Treino salvo')}),
+  salvarModelo:f=>rodar(async()=>{const id=f.dataset.id||null;const m=await DB.salvarModelo({id,novo_id:f.dataset.novo,nome:val('fm-nome'),obs:val('fm-obs')});fecharSheet();if(!id){U.tab='alunos';U.lista='modelos';U.aluno=null;U.treino=null;U.modelo=m.id}await recarregar();window.scrollTo(0,0);toast(id?'Modelo salvo':'Modelo criado. Agora monte os treinos dele.')}),
+  salvarComoModelo:f=>rodar(async()=>{const aid=f.dataset.aluno;const m=await DB.salvarModelo({novo_id:f.dataset.novo,nome:val('fm-nome'),obs:''});
+    if(!treinosDoModelo(m.id).length&&!(D.treinos.some(t=>t.modelo_id===m.id)))await DB.copiarTreinos({aluno:aid},{modelo:m.id});
+    fecharSheet();await recarregar();toast('Modelo “'+m.nome+'” criado. Veja em Alunos → Modelos.')}),
+  salvarAvaliacao:f=>rodar(async()=>{
+    const dados={id:f.dataset.id||null,novo_id:f.dataset.novo,aluno_id:f.dataset.aluno,data:val('av-data'),obs:val('av-obs'),fotos:U.avFotos.slice()};
+    MEDIDAS.forEach(m=>dados[m[0]]=val('av-'+m[0]));
+    await DB.salvarAvaliacao(dados);fecharSheet();await recarregar();toast(dados.id?'Avaliação salva':'Avaliação registrada ✓');
+  }),
+  enviarMsg:f=>rodar(async()=>{
+    const aid=f.dataset.aluno,t=textoRecado(val('msg-txt'));
+    if(SES.papel==='aluno')Fila.add({tipo:'msg',msg:f.dataset.novo,texto:t});
+    else{const m=await DB.enviarMensagem(aid,t,f.dataset.novo);D.mensagens=D.mensagens||[];if(m&&!D.mensagens.some(x=>x.id===m.id))D.mensagens.push(m)}
+    U.msgRasc[aid]='';render();window.scrollTo(0,document.body.scrollHeight);
+  }),
   salvarItem:f=>rodar(async()=>{
     const id=f.dataset.id||null,base=id?D.itens.find(i=>i.id===id):{};
     await DB.salvarItem(Object.assign({},base,{id,novo_id:f.dataset.novo,treino_id:f.dataset.treino||base.treino_id,exercicio_id:f.dataset.ex||base.exercicio_id,series:val('fi-series'),reps:val('fi-reps'),carga:val('fi-carga'),descanso:val('fi-desc'),metodo:val('fi-metodo'),obs:val('fi-obs')}));
@@ -2069,10 +2773,14 @@ const INP={
   bancoBusca:el=>{U.bancoBusca=el.value;const l=$('#banco-lst');if(l&&FEDB)l.innerHTML=listaFedb()},
   pickBusca:el=>{U.pickBusca=el.value;$('#pick-lst').innerHTML=listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')},
   midiaUrl:el=>{const v=el.value.trim();U.midiaEdit=v;$('#fe-prev').innerHTML=v&&!midiaOk(v)?'<div class="err" style="text-align:left">O link precisa começar com https://</div>':previaMidia()},
+  msgRasc:el=>{U.msgRasc[el.dataset.id]=el.value},
   rasc:el=>{const k=el.dataset.k,o=U.rasc[k]=U.rasc[k]||{};if(el.dataset.campo==='c'){const n=num(el.value);o.c=Number.isNaN(n)?null:n}else o.r=el.value.trim()===''?null:parseInt(el.value,10)}
 };
 const CHG={
   evoEx:el=>{U.evoEx=el.value;render()},
+  fotoAv:el=>{const f=el.files&&el.files[0],form=el.closest('form');el.value='';if(!f||!form)return;
+    if(U.avFotos.length>=4)return showMsg('Até 4 fotos por avaliação.');
+    rodar(async()=>{toast('Enviando a foto…');const caminho=await DB.enviarFotoAvaliacao(f,form.dataset.aluno);U.avFotos.push(caminho);const c=$('#av-fotos');if(c){c.innerHTML=fotosForm();hidratarFotos()}toast('Foto pronta. Toque em Salvar.')})},
   arquivoMidia:el=>{const f=el.files&&el.files[0];if(!f)return;rodar(async()=>{U.midiaEdit=await DB.enviarMidia(f);const u=$('#fe-url');if(u)u.value='';$('#fe-prev').innerHTML=previaMidia();toast('Arquivo pronto. Toque em Salvar.')});el.value=''}
 };
 function copiar(t,ok){
@@ -2103,7 +2811,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#msgbox').hi
 /* código do aluno: entra sozinho ao completar os 6 números */
 document.addEventListener('input',e=>{if(e.target.id==='l-code'){e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);if(e.target.value.length===6)SUB.codigo()}});
 /* volta ao app: recarrega (pega mudanças feitas em outro aparelho) */
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SES&&D&&$('#sheet').hidden&&!document.activeElement.matches('input,textarea,select'))recarregar()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SES&&D&&$('#sheet').hidden&&!document.activeElement.matches('input,textarea,select')){recarregar(true);if(SES.papel==='aluno')Fila.enviar()}});
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener&&matchMedia('(prefers-color-scheme: dark)').addEventListener('change',aplicarCorBarra);
 
 /* ---------- abertura ---------- */
@@ -2111,6 +2819,8 @@ $('#hdr-logo').innerHTML=logoSvg('hd');
 $('#splash-logo').innerHTML=logoSvg('sp');
 aplicarCorBarra();
 registroSW();
+/* aba pedida pelo aviso (./?aba=mensagens): lida uma vez e tirada do endereço */
+let ABA_INICIAL=(function(){const m=/[?&]aba=([a-z]{2,12})/.exec(location.search);if(!m)return null;try{history.replaceState(null,'',location.pathname+(location.search.indexOf('demo=1')>=0?'?demo=1':'')+location.hash)}catch(e){}return m[1]})();
 (async function iniciar(){
   if(DB.modo==='supabase'&&AUTH_RETORNO){
     try{history.replaceState(null,'',location.pathname+(location.search.indexOf('demo=1')>=0?'?demo=1':''))}catch(e){}
@@ -2120,8 +2830,24 @@ registroSW();
   }
   abrirApp();
 })();
-/* Personal: atualiza sozinho a cada 60 s na tela Início (para ver quem está treinando) */
-setInterval(()=>{if(document.visibilityState==='visible'&&SES&&D&&SES.papel==='personal'&&U.tab==='inicio'&&$('#sheet').hidden&&$('#msgbox').hidden)recarregar()},60000);
+/* atualiza sozinho a cada 30 s: Início do Personal (quem está treinando) e as conversas de recados */
+setInterval(()=>{
+  if(document.visibilityState!=='visible'||!SES||!D||!$('#sheet').hidden||!$('#msgbox').hidden)return;
+  if(document.activeElement&&document.activeElement.matches('input,textarea,select'))return;
+  const P=SES.papel==='personal';
+  if((P&&(U.tab==='inicio'||(U.tab==='alunos'&&U.aluno&&!U.treino&&U.sub==='recados')))||(!P&&U.tab==='mensagens'))recarregar(true);
+},30000);
+/* fila do treino: tenta enviar de novo a cada 30 s e quando a internet volta */
+setInterval(()=>{if(SES&&SES.papel==='aluno'&&Fila.minhas().length)Fila.enviar()},30000);
+window.addEventListener('online',()=>{REDE.off=false;mostrarRede();if(SES&&SES.papel==='aluno'){Fila.enviar();if(D&&D._offline)recarregar(true)}});
+window.addEventListener('offline',mostrarRede);
+/* toque no aviso com o app já aberto: o service worker avisa qual aba abrir */
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+  const d=e.data||{};if(d.tipo!=='abrir'||!SES||!D)return;
+  const aba=/[?&]aba=([a-z]{2,12})/.exec(String(d.url||''));
+  if(aba&&TABS[SES.papel].some(t=>t[0]===aba[1])){fecharSheet();irAba(aba[1])}
+  recarregar(true);
+});
 </script>
 </body>
 </html>

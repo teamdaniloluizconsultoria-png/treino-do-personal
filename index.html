@@ -2024,8 +2024,10 @@ function vPTreino(){
    PERSONAL — BIBLIOTECA DE EXERCÍCIOS
    ===================================================================== */
 function filtroExercicios(busca,grupo){
-  const q=busca.trim().toLowerCase();
-  return D.exercicios.filter(e=>(!grupo||e.grupo===grupo)&&(!q||e.nome.toLowerCase().indexOf(q)>=0)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  /* busca sem acento, por palavras, no nome e na dica (ex.: "elastico", "casa", "rosca halter") */
+  const ts=semAcento(busca).trim().split(/\s+/).filter(Boolean);
+  return D.exercicios.filter(e=>{if(grupo&&e.grupo!==grupo)return false;if(!ts.length)return true;const n=semAcento(e.nome),t=n+' '+semAcento(e.dica);return ts.every(x=>t.indexOf(x)>=0)})
+    .sort((a,b)=>{if(ts.length){const pa=semAcento(a.nome).indexOf(ts[0])>=0?0:1,pb=semAcento(b.nome).indexOf(ts[0])>=0?0:1;if(pa!==pb)return pa-pb}return a.nome.localeCompare(b.nome,'pt')});
 }
 function chipsGrupo(sel,act){
   return '<div class="chips"><button class="'+(!sel?'on':'')+'" data-act="'+act+'" data-v="">Todos</button>'+GRUPOS.filter(g=>D.exercicios.some(e=>e.grupo===g)).map(g=>'<button class="'+(sel===g?'on':'')+'" data-act="'+act+'" data-v="'+esc(g)+'">'+esc(g)+'</button>').join('')+'</div>';
@@ -2040,10 +2042,10 @@ function listaExercicios(lst,act,extra){
 function vPExercicios(){
   const lst=filtroExercicios(U.busca,U.grupo);
   let h='<div class="row" style="margin:4px 2px 12px"><h2 style="font-size:22px">Exercícios</h2><button class="b sm p" data-act="novoExercicio">+ Novo</button></div>';
-  h+='<input class="busca" type="search" placeholder="Buscar exercício" aria-label="Buscar exercício" data-inp="buscaEx" value="'+esc(U.busca)+'">';
+  h+='<input class="busca" type="search" placeholder="Buscar (ex.: elástico, casa, rosca)" aria-label="Buscar exercício" data-inp="buscaEx" value="'+esc(U.busca)+'">';
   h+=chipsGrupo(U.grupo,'grupo');
   h+='<div id="lst-ex">'+listaExercicios(lst,'editarExercicio')+'</div>';
-  h+='<p class="mut sm-t" style="text-align:center;margin:14px 6px">Toque num exercício para pôr o GIF ou vídeo (do celular ou por link), mudar o nome ou a dica de execução.</p>';
+  h+='<p class="mut sm-t" style="text-align:center;margin:14px 6px">Dica: busque “elástico” ou “casa” para ver os exercícios com elástico ou sem aparelho. Toque num exercício para pôr o GIF ou vídeo (do celular ou por link), mudar o nome ou a dica de execução.</p>';
   return h;
 }
 
@@ -2508,7 +2510,7 @@ function sheetItem(it,novoEx,treinoId){
 function sheetPick(treinoId){
   U.pickTreino=treinoId;
   abrirSheet('Adicionar exercício',
-    '<input class="busca" type="search" placeholder="Buscar exercício" aria-label="Buscar exercício" data-inp="pickBusca" value="'+esc(U.pickBusca)+'">'+
+    '<input class="busca" type="search" placeholder="Buscar (ex.: elástico, casa, rosca)" aria-label="Buscar exercício" data-inp="pickBusca" value="'+esc(U.pickBusca)+'">'+
     '<div id="pick-chips">'+chipsGrupo(U.pickGrupo,'pickGrupo')+'</div>'+
     '<div id="pick-lst">'+listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')+'</div>'+
     '<button class="b w" style="margin-top:12px" data-act="novoExercicioPick">+ Criar exercício novo</button>');
@@ -2805,6 +2807,8 @@ document.addEventListener('submit',e=>{
   f.dataset.ocupado='1';bts.forEach(b=>{b.disabled=true;b.textContent='Aguarde…'});
   Promise.resolve(fn(f)).finally(()=>{delete f.dataset.ocupado;bts.forEach((b,i)=>{b.disabled=false;b.textContent=txts[i]})});
 });
+/* exercício com uma foto só: a segunda (que não existe) some em vez de aparecer quebrada */
+document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;if(t.classList.contains('f2'))t.remove();else if(t.parentNode&&t.parentNode.classList.contains('fotos')){const m=t.parentNode;m.classList.remove('fotos');m.textContent='🏋️'}},true);
 document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if(el&&INP[el.dataset.inp])INP[el.dataset.inp](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#msgbox').hidden)fecharMsg();else if(!$('#sheet').hidden)fecharSheet()}});

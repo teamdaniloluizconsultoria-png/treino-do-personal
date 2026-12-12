@@ -1,8 +1,9 @@
 -- =====================================================================
--- Treino do Dia — schema PLANEJADO do Supabase
--- ATENÇÃO: ainda NÃO aplicado em nenhum projeto. O projeto Supabase deste
--- app será criado quando o Danilo liberar a vaga do plano grátis (~18/12).
--- Não aplicar nos projetos do Diário do Personal (rncrapyjszmyokpiuaks,
+-- Treino do Dia — schema do Supabase
+-- APLICADO em 2026-12-12 no projeto `treino-do-dia` (yzhuxcjvjoofonzehgog,
+-- São Paulo / sa-east-1) pelas migrations tabelas_e_rls, rpcs_e_contas e
+-- storage_midias. Mudança nova: migration nova + atualizar este arquivo.
+-- Nunca aplicar nos projetos do Diário do Personal (rncrapyjszmyokpiuaks,
 -- jiudjwiicarrzrcpdknt).
 --
 -- Modelo: UM Personal (administrador) e os alunos dele.
@@ -112,6 +113,7 @@ CREATE TABLE public.sessoes (
   comentario  text NOT NULL DEFAULT '' CHECK (char_length(comentario) <= 300)
 );
 CREATE INDEX sessoes_aluno ON public.sessoes(aluno_id, inicio DESC);
+CREATE INDEX sessoes_treino ON public.sessoes(treino_id);
 CREATE UNIQUE INDEX sessoes_uma_aberta ON public.sessoes(aluno_id) WHERE status = 'andamento';
 
 CREATE TABLE public.series_feitas (
@@ -127,6 +129,7 @@ CREATE TABLE public.series_feitas (
 );
 CREATE UNIQUE INDEX series_unica ON public.series_feitas(sessao_id, item_id, serie);
 CREATE INDEX series_exercicio ON public.series_feitas(exercicio_id);
+CREATE INDEX series_item ON public.series_feitas(item_id);
 
 -- Avisos push (aparelhos inscritos)
 CREATE TABLE public.push_inscricoes (
@@ -391,7 +394,7 @@ CREATE OR REPLACE FUNCTION public.iniciar_sessao(p_treino uuid) RETURNS public.s
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_aluno uuid := public.meu_aluno_id(); v_t public.treinos; v_s public.sessoes;
 BEGIN
-  IF v_aluno IS NULL THEN RAISE EXCEPTION 'Entre com o seu código.'; END IF;
+  IF v_aluno IS NULL THEN RAISE EXCEPTION 'Entre com a sua conta.'; END IF;
   SELECT * INTO v_t FROM public.treinos WHERE id = p_treino AND aluno_id = v_aluno;
   IF NOT FOUND THEN RAISE EXCEPTION 'Treino não encontrado.'; END IF;
   UPDATE public.sessoes s SET status = 'feito', fim = (SELECT max(feito_em) FROM public.series_feitas f WHERE f.sessao_id = s.id)
@@ -519,5 +522,5 @@ INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 VALUES ('midias', 'midias', true, 15728640, ARRAY['image/gif','image/png','image/jpeg','image/webp','video/mp4','video/webm','video/quicktime'])
 ON CONFLICT (id) DO NOTHING;
 CREATE POLICY midias_ins ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'midias' AND (SELECT public.eh_personal()));
-CREATE POLICY midias_upd ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'midias' AND (SELECT public.eh_personal()));
+CREATE POLICY midias_upd ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'midias' AND (SELECT public.eh_personal())) WITH CHECK (bucket_id = 'midias' AND (SELECT public.eh_personal()));
 CREATE POLICY midias_del ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'midias' AND (SELECT public.eh_personal()));

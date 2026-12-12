@@ -11,7 +11,7 @@
 - `/index.html` — o app inteiro (login, visão do Personal, visão do aluno). **Arquivo único**, HTML5 + CSS3 + JS Vanilla, **zero build** (sem React/npm/bundler).
 - `/sw.js` — Service Worker: só avisos push (não guarda páginas em cache).
 - `/manifest.webmanifest`, `/favicon.svg`, `/icon-192.png`, `/icon-512.png`, `/icon-maskable-512.png`, `/apple-touch-icon.png` — PWA. Ícones gerados por `node ferramentas/icones.js` (Playwright) a partir do `favicon.svg`.
-- `/supabase-schema.sql` — schema **planejado** do banco (ainda não aplicado).
+- `/supabase-schema.sql` — schema do banco (aplicado no projeto `treino-do-dia` em 2026-12-12).
 - `/midias/exercicios/<id>/0.jpg` e `1.jpg` — fotos (início e fim do movimento) dos 24 exercícios de exemplo, copiadas do Free Exercise DB e reduzidas para 480 px (ver seção 5.1).
 - **Caminhos sempre relativos** (`sw.js`, `icon-192.png`, `./`): o GitHub Pages serve o app em `/treino-do-personal/`.
 
@@ -73,12 +73,18 @@
 
 **Animações de demonstração** (`ANIM` no `index.html`): desenhos simples em SVG feitos para este app (agachamento, supino, remada, rosca, elevação lateral, abdominal, tríceps na polia, extensora, puxada, elevação pélvica). Referência no banco: `midia_url = 'anim:<nome>'`.
 
-## 6. Camada de dados (modo demonstração) — PENDENTE ligar o Supabase
-- Ainda **não existe projeto Supabase** para este app (plano grátis no limite de 2 projetos; o Danilo libera a vaga por volta de **18/12** e **não quer nada apagado antes**). **Não criar nem apagar projeto Supabase** sem ele pedir.
+## 6. Banco de dados (Supabase) — CRIADO; falta ligar o app
+- **Projeto `treino-do-dia`** criado em 2026-12-12 com autorização do Danilo, depois que o projeto antigo do Diário foi pausado: id `yzhuxcjvjoofonzehgog`, região **São Paulo (sa-east-1)**, plano grátis, organização do Danilo.
+  - `SUPABASE_URL`: `https://yzhuxcjvjoofonzehgog.supabase.co`
+  - Chave publishable (pública por natureza, pode ficar no front): `sb_publishable_JjWMkth-TBenAyQTntMLkA_SzYcWis_`
+  - Schema aplicado (migrations `tabelas_e_rls`, `rpcs_e_contas`, `storage_midias`), igual ao `supabase-schema.sql`.
+  - Advisor de segurança: só os avisos esperados (`rls_enabled_no_policy` em `tentativas`, `anon_security_definer_function_executable` em `codigo_disponivel`, `authenticated_security_definer_function_executable` nas RPCs do app). Performance: só "índice não usado" (banco novo).
+  - **Testado no banco real** (transação desfeita, nada gravado): conta nova com o código liga ao aluno; intruso com o mesmo código não liga nem consegue `claim_code`; anon só confere código (não lê tabela nem RPC); aluno vê só a própria linha, sem código e sem `obs`, não cria treino nem grava sessão direto, não desvincula, não mexe em treino finalizado; conta sem aluno não vê nada nem envia arquivo ao bucket; Personal vê a conta do aluno, não apaga exercício em uso e desvincula sem afetar a própria conta.
+- **Nunca** mexer nos projetos do Diário (`rncrapyjszmyokpiuaks` no ar; `jiudjwiicarrzrcpdknt` pausado: não religar nem apagar).
 - Hoje `CFG.MODO = 'demo'`: as telas só falam com o objeto **`DB`**, que usa o **`Mock`** (dados fictícios no `localStorage` `treino_personal_demo_v1`; sessão em `treino_personal_sessao_v1`). O Mock aplica as **mesmas regras** do banco (limites, dono, status da sessão, código, tentativas). Ajustes → "Restaurar dados de exemplo" volta ao começo.
 - Demonstração: contas de teste com senha `treino123` (ver 5.0); botões "Ver como aluno" e "Ver como Personal" na tela de entrar.
 - **Para ligar o Supabase (próximo passo):**
-  1. Criar o projeto (região São Paulo) quando o Danilo liberar a vaga; aplicar `supabase-schema.sql` como migration; rodar o advisor de segurança.
+  1. ~~Criar o projeto e aplicar o schema~~ (feito em 2026-12-12).
   2. Auth: e-mail/senha com confirmação de e-mail (anônimo desligado), SMTP próprio e modelos de `/supabase/templates/`; criar o usuário do Danilo e `INSERT INTO personal(user_id) ...` (ver 5.0 e o fim do `supabase-schema.sql`).
   3. No `index.html`: carregar `@supabase/supabase-js` com versão fixa + SRI (como no Diário), preencher `CFG.SUPABASE_URL`/`SUPABASE_KEY` (publishable), `CFG.MODO='supabase'`, e trocar o corpo de cada função do `DB` pela consulta/RPC equivalente:
      contas e login: ver 5.0; `carregar` → selects em paralelo (`Promise.all`) + `rpc('alunos_do_personal')` (Personal) / `rpc('meu_personal_nome')`; `salvar*`/`apagar*`/`mover*`/`copiarTreinos` → insert/update/delete nas tabelas (o RLS libera só o Personal); `iniciarSessao`/`marcarSerie`/`finalizarSessao`/`descartarSessao` → RPCs de mesmo nome; `novoCodigo` → `rpc('novo_codigo')`; `enviarMidia` → Storage bucket `midias` (até 15 MB); `restaurarDemo` some.

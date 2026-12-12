@@ -506,7 +506,7 @@ GRANT EXECUTE ON FUNCTION public.codigo_disponivel(text) TO anon;
 -- CONFIGURAÇÃO DO AUTH (no painel do Supabase, não é SQL)
 --   * Email: ligado, "Confirm email" ligado; Anonymous sign-ins DESLIGADO.
 --   * Senha: mínimo 8, "letters and digits" (igual ao app).
---   * Site URL e Redirect URLs: https://treino-do-dia-app.netlify.app/ (e /**).
+--   * Site URL e Redirect URLs: https://teamdaniloluizconsultoria-png.github.io/treino-do-personal/ (e /**).
 --   * SMTP próprio (o SMTP padrão do Supabase só manda para a equipe do projeto e
 --     poucos por hora): ex. Resend, como no Diário. Modelos em português em
 --     supabase/templates/ (confirmar-email.html e recuperar-senha.html).

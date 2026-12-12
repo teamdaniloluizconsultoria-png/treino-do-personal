@@ -2,8 +2,9 @@
 -- Treino do Dia — schema do Supabase
 -- APLICADO em 2026-12-12 no projeto `treino-do-dia` (yzhuxcjvjoofonzehgog,
 -- São Paulo / sa-east-1) pelas migrations tabelas_e_rls, rpcs_e_contas,
--- storage_midias e melhorias_v2 (no fim deste arquivo: agenda, modelos,
--- avaliação física, recados, treino sem internet e avisos push).
+-- storage_midias, melhorias_v2 (agenda, modelos, avaliação física, recados,
+-- treino sem internet e avisos push) e melhorias_v3 (anamnese, dobras,
+-- dor, foto/vídeo nos recados e financeiro), no fim deste arquivo.
 -- Mudança nova: migration nova + atualizar este arquivo.
 -- Nunca aplicar nos projetos do Diário do Personal (rncrapyjszmyokpiuaks,
 -- jiudjwiicarrzrcpdknt).
@@ -838,3 +839,186 @@ SELECT cron.schedule('lembretes-do-dia', '0 10 * * *', 'SELECT public._lembretes
 -- Depois desta migration: a Edge Function "push" (supabase/functions/push/index.ts,
 -- verify_jwt = false) foi publicada e chamada uma vez com {"acao":"iniciar"} para gerar o
 -- par VAPID (guardado no Vault como vapid_publica / vapid_privada).
+
+-- =====================================================================
+-- MELHORIAS v3 (2026-12-12): anamnese, dobras cutâneas, relato de dor,
+-- foto/vídeo nos recados e financeiro (mensalidades).
+-- =====================================================================
+
+-- ---------- anamnese (uma por aluno). Escrita só pela RPC salvar_anamnese
+CREATE TABLE public.anamneses (
+  aluno_id       uuid PRIMARY KEY REFERENCES public.alunos(id) ON DELETE CASCADE,
+  nascimento     date,
+  sexo           text CHECK (sexo IN ('F','M')),
+  parq           boolean[] NOT NULL DEFAULT '{}' CHECK (cardinality(parq) <= 7),
+  respostas      jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(respostas) = 'object' AND pg_column_size(respostas) <= 8000),
+  atualizado_em  timestamptz NOT NULL DEFAULT now(),
+  atualizado_por text NOT NULL DEFAULT 'aluno' CHECK (atualizado_por IN ('aluno','personal'))
+);
+ALTER TABLE public.anamneses ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.anamneses FROM anon;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, TRIGGER, REFERENCES ON public.anamneses FROM authenticated;
+GRANT SELECT ON public.anamneses TO authenticated;
+CREATE POLICY ana_sel ON public.anamneses FOR SELECT TO authenticated USING ((SELECT public.eh_personal()) OR aluno_id = (SELECT public.meu_aluno_id()));
+
+CREATE OR REPLACE FUNCTION public.salvar_anamnese(p_aluno uuid, p_dados jsonb) RETURNS public.anamneses
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_aluno uuid; v_por text; v_nasc date; v_sexo text; v_parq boolean[]; v_resp jsonb := '{}'; k text; v text; r public.anamneses;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sessão expirada.'; END IF;
+  IF public.eh_personal() THEN v_aluno := p_aluno; v_por := 'personal';
+    IF NOT EXISTS (SELECT 1 FROM public.alunos WHERE id = v_aluno) THEN RAISE EXCEPTION 'Aluno não encontrado.'; END IF;
+  ELSE v_aluno := public.meu_aluno_id(); v_por := 'aluno';
+    IF v_aluno IS NULL OR (p_aluno IS NOT NULL AND p_aluno <> v_aluno) THEN RAISE EXCEPTION 'Você não tem permissão para fazer isso.'; END IF;
+  END IF;
+  IF jsonb_typeof(p_dados) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'Respostas inválidas.'; END IF;
+  BEGIN v_nasc := nullif(p_dados->>'nascimento','')::date; EXCEPTION WHEN OTHERS THEN RAISE EXCEPTION 'Data de nascimento inválida.'; END;
+  IF v_nasc IS NOT NULL AND (v_nasc < '1920-01-01' OR v_nasc > current_date - interval '8 years') THEN RAISE EXCEPTION 'Data de nascimento inválida.'; END IF;
+  v_sexo := nullif(p_dados->>'sexo','');
+  IF v_sexo IS NOT NULL AND v_sexo NOT IN ('F','M') THEN RAISE EXCEPTION 'Sexo inválido.'; END IF;
+  IF jsonb_typeof(p_dados->'parq') = 'array' THEN
+    IF jsonb_array_length(p_dados->'parq') > 7 THEN RAISE EXCEPTION 'Respostas inválidas.'; END IF;
+    SELECT array_agg(x::boolean ORDER BY o) INTO v_parq FROM jsonb_array_elements_text(p_dados->'parq') WITH ORDINALITY AS t(x,o);
+  END IF;
+  FOREACH k IN ARRAY ARRAY['objetivo','lesoes','doencas','remedios','cirurgias','atividade','fuma','sono','obs'] LOOP
+    v := left(trim(coalesce(p_dados->>k,'')), 300);
+    IF v <> '' THEN v_resp := v_resp || jsonb_build_object(k, v); END IF;
+  END LOOP;
+  IF (p_dados->>'aceite') = 'true' THEN v_resp := v_resp || jsonb_build_object('aceite', true); END IF;
+  INSERT INTO public.anamneses(aluno_id, nascimento, sexo, parq, respostas, atualizado_em, atualizado_por)
+    VALUES (v_aluno, v_nasc, v_sexo, coalesce(v_parq,'{}'), v_resp, now(), v_por)
+    ON CONFLICT (aluno_id) DO UPDATE SET nascimento = EXCLUDED.nascimento, sexo = EXCLUDED.sexo, parq = EXCLUDED.parq,
+      respostas = EXCLUDED.respostas, atualizado_em = now(), atualizado_por = EXCLUDED.atualizado_por
+    RETURNING * INTO r;
+  IF v_por = 'aluno' AND true = ANY(coalesce(v_parq,'{}')) THEN
+    PERFORM public._disparar_push(ARRAY(SELECT user_id FROM public.personal), 'Anamnese: atenção ⚠️',
+      (SELECT split_part(nome,' ',1) FROM public.alunos WHERE id = v_aluno) || ' respondeu SIM em alguma pergunta de saúde. Veja antes do treino.', './', 'anamnese-' || v_aluno);
+  END IF;
+  RETURN r;
+END $$;
+
+-- ---------- dobras cutâneas na avaliação (o app calcula o % de gordura; o banco confere os valores)
+CREATE OR REPLACE FUNCTION public._dobras_ok(d jsonb) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
+  SELECT jsonb_typeof(d) = 'object' AND NOT EXISTS (
+    SELECT 1 FROM jsonb_each(d) e
+     WHERE e.key NOT IN ('peitoral','axilar','triceps','subescapular','abdominal','suprailiaca','coxa')
+        OR jsonb_typeof(e.value) <> 'number' OR (e.value)::numeric < 1 OR (e.value)::numeric > 80);
+$$;
+REVOKE EXECUTE ON FUNCTION public._dobras_ok(jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public._dobras_ok(jsonb) TO authenticated;
+ALTER TABLE public.avaliacoes
+  ADD COLUMN protocolo text NOT NULL DEFAULT '' CHECK (protocolo IN ('','pollock3','pollock7')),
+  ADD COLUMN dobras jsonb NOT NULL DEFAULT '{}' CHECK (public._dobras_ok(dobras)),
+  ADD COLUMN sexo text CHECK (sexo IN ('F','M')),
+  ADD COLUMN idade smallint CHECK (idade BETWEEN 8 AND 100);
+
+-- ---------- relato de dor ao finalizar o treino
+ALTER TABLE public.sessoes
+  ADD COLUMN dor smallint CHECK (dor BETWEEN 0 AND 10),
+  ADD COLUMN dor_locais text[] NOT NULL DEFAULT '{}' CHECK (cardinality(dor_locais) <= 10 AND dor_locais <@ ARRAY['Pescoço','Ombro','Cotovelo','Punho','Coluna','Lombar','Quadril','Joelho','Tornozelo','Outro']);
+DROP FUNCTION public.finalizar_sessao(uuid, int, text, timestamptz);
+CREATE OR REPLACE FUNCTION public.finalizar_sessao(p_sessao uuid, p_esforco int, p_comentario text, p_fim timestamptz DEFAULT NULL, p_dor int DEFAULT NULL, p_dor_locais text[] DEFAULT NULL) RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_s public.sessoes; v_nome text; v_dor text := '';
+BEGIN
+  SELECT * INTO v_s FROM public.sessoes WHERE id = p_sessao AND aluno_id = public.meu_aluno_id();
+  IF NOT FOUND THEN RAISE EXCEPTION 'Treino não encontrado.'; END IF;
+  IF v_s.status <> 'andamento' THEN RETURN; END IF;   -- já finalizado (pedido repetido): nada a fazer
+  IF p_esforco IS NOT NULL AND p_esforco NOT BETWEEN 1 AND 5 THEN RAISE EXCEPTION 'Escolha como foi o treino.'; END IF;
+  IF char_length(coalesce(p_comentario,'')) > 300 THEN RAISE EXCEPTION 'O comentário pode ter no máximo 300 caracteres.'; END IF;
+  IF p_dor IS NOT NULL AND p_dor NOT BETWEEN 0 AND 10 THEN RAISE EXCEPTION 'Dor: de 0 a 10.'; END IF;
+  UPDATE public.sessoes SET status = 'feito', fim = greatest(v_s.inicio, least(coalesce(p_fim, now()), now())), esforco = p_esforco,
+    comentario = coalesce(trim(p_comentario),''), dor = CASE WHEN p_dor > 0 THEN p_dor ELSE NULL END,
+    dor_locais = CASE WHEN p_dor > 0 THEN coalesce(p_dor_locais,'{}') ELSE '{}' END
+   WHERE id = p_sessao;
+  IF p_dor > 0 THEN v_dor := ' ⚠️ Dor ' || p_dor || '/10' || CASE WHEN cardinality(p_dor_locais) > 0 THEN ' (' || array_to_string(p_dor_locais, ', ') || ')' ELSE '' END; END IF;
+  SELECT nome INTO v_nome FROM public.alunos WHERE id = v_s.aluno_id;
+  PERFORM public._avisar_personal(CASE WHEN p_dor > 0 THEN 'Treino concluído ⚠️' ELSE 'Treino concluído 💪' END, left(split_part(v_nome,' ',1) || ' terminou o ' || v_s.treino_nome || v_dor ||
+    CASE WHEN coalesce(p_comentario,'') <> '' THEN ': "' || trim(p_comentario) || '"' ELSE '' END, 220));
+END $$;
+
+-- ---------- foto/vídeo nos recados: bucket PRIVADO "recados" (<aluno_id>/<arquivo>)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('recados', 'recados', false, 52428800, ARRAY['image/jpeg','image/png','image/webp','image/heic','image/heif','video/mp4','video/quicktime','video/webm'])
+ON CONFLICT (id) DO NOTHING;
+CREATE POLICY rec_sel ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'recados' AND ((SELECT public.eh_personal()) OR (storage.foldername(name))[1] = (SELECT public.meu_aluno_id())::text));
+CREATE POLICY rec_ins ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'recados' AND ((SELECT public.eh_personal()) OR (storage.foldername(name))[1] = (SELECT public.meu_aluno_id())::text));
+CREATE POLICY rec_del ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'recados' AND (SELECT public.eh_personal()));
+ALTER TABLE public.mensagens DROP CONSTRAINT mensagens_texto_check;
+ALTER TABLE public.mensagens
+  ADD COLUMN anexo text CHECK (anexo ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|png|webp|heic|mp4|mov|webm)$'),
+  ADD COLUMN anexo_tipo text CHECK (anexo_tipo IN ('foto','video')),
+  ADD CONSTRAINT mensagens_texto_check CHECK (char_length(texto) <= 500 AND (char_length(texto) >= 1 OR anexo IS NOT NULL));
+DROP FUNCTION public.enviar_mensagem(uuid, text, uuid);
+CREATE OR REPLACE FUNCTION public.enviar_mensagem(p_aluno uuid, p_texto text, p_id uuid DEFAULT NULL, p_anexo text DEFAULT NULL) RETURNS public.mensagens
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_uid uuid := auth.uid(); v_de text; v_aluno uuid; v_m public.mensagens; v_nome text; v_txt text := trim(coalesce(p_texto,'')); v_tipo text; v_resumo text;
+BEGIN
+  IF v_uid IS NULL THEN RAISE EXCEPTION 'Sessão expirada.'; END IF;
+  IF public.eh_personal() THEN
+    v_de := 'personal'; v_aluno := p_aluno;
+    IF NOT EXISTS (SELECT 1 FROM public.alunos WHERE id = v_aluno) THEN RAISE EXCEPTION 'Aluno não encontrado.'; END IF;
+  ELSE
+    v_de := 'aluno'; v_aluno := public.meu_aluno_id();
+    IF v_aluno IS NULL OR (p_aluno IS NOT NULL AND p_aluno <> v_aluno) THEN RAISE EXCEPTION 'Você não tem permissão para fazer isso.'; END IF;
+  END IF;
+  IF p_anexo IS NOT NULL THEN
+    IF split_part(p_anexo, '/', 1) <> v_aluno::text OR NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'recados' AND name = p_anexo) THEN
+      RAISE EXCEPTION 'Arquivo não encontrado. Envie de novo.';
+    END IF;
+    v_tipo := CASE WHEN p_anexo ~ '\.(mp4|mov|webm)$' THEN 'video' ELSE 'foto' END;
+  END IF;
+  IF char_length(v_txt) = 0 AND p_anexo IS NULL THEN RAISE EXCEPTION 'Escreva o recado.'; END IF;
+  IF char_length(v_txt) > 500 THEN RAISE EXCEPTION 'A mensagem pode ter no máximo 500 caracteres.'; END IF;
+  IF p_id IS NOT NULL THEN
+    SELECT * INTO v_m FROM public.mensagens WHERE id = p_id AND aluno_id = v_aluno;
+    IF FOUND THEN RETURN v_m; END IF;
+  END IF;
+  IF (SELECT count(*) FROM public.tentativas WHERE chave = 'msg:' || v_uid AND em > now() - interval '15 minutes') >= 40 THEN
+    RAISE EXCEPTION 'Muitas mensagens seguidas. Espere alguns minutos.';
+  END IF;
+  INSERT INTO public.tentativas(chave) VALUES ('msg:' || v_uid);
+  INSERT INTO public.mensagens(id, aluno_id, de, texto, anexo, anexo_tipo) VALUES (coalesce(p_id, gen_random_uuid()), v_aluno, v_de, v_txt, p_anexo, v_tipo) RETURNING * INTO v_m;
+  v_resumo := CASE WHEN v_txt <> '' THEN left(v_txt, 200) WHEN v_tipo = 'video' THEN '🎥 Mandou um vídeo' ELSE '📷 Mandou uma foto' END;
+  SELECT nome INTO v_nome FROM public.alunos WHERE id = v_aluno;
+  IF v_de = 'personal' THEN
+    PERFORM public._disparar_push(public._contas_do_aluno(v_aluno), 'Mensagem do seu Personal 💬', v_resumo, './?aba=mensagens', 'msg');
+  ELSE
+    PERFORM public._disparar_push(ARRAY(SELECT user_id FROM public.personal), split_part(v_nome,' ',1) || ' 💬', v_resumo, './', 'msg-' || v_aluno);
+  END IF;
+  RETURN v_m;
+END $$;
+
+-- ---------- financeiro (só o Personal)
+CREATE TABLE public.cobrancas (
+  aluno_id       uuid PRIMARY KEY REFERENCES public.alunos(id) ON DELETE CASCADE,
+  valor          numeric(8,2) NOT NULL CHECK (valor BETWEEN 0 AND 99999),
+  dia_vencimento smallint NOT NULL CHECK (dia_vencimento BETWEEN 1 AND 31),
+  telefone       text NOT NULL DEFAULT '' CHECK (telefone ~ '^[0-9]{0,15}$'),
+  desde          date NOT NULL DEFAULT date_trunc('month', current_date)::date CHECK (extract(day FROM desde) = 1),
+  ativo          boolean NOT NULL DEFAULT true,
+  obs            text NOT NULL DEFAULT '' CHECK (char_length(obs) <= 200)
+);
+CREATE TABLE public.pagamentos (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  aluno_id    uuid NOT NULL REFERENCES public.alunos(id) ON DELETE CASCADE,
+  referencia  date NOT NULL CHECK (extract(day FROM referencia) = 1),
+  valor       numeric(8,2) NOT NULL CHECK (valor BETWEEN 0 AND 99999),
+  pago_em     date NOT NULL DEFAULT current_date,
+  forma       text NOT NULL DEFAULT 'Pix' CHECK (forma IN ('Pix','Dinheiro','Cartão','Transferência','Outro')),
+  obs         text NOT NULL DEFAULT '' CHECK (char_length(obs) <= 200),
+  criado_em   timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (aluno_id, referencia)
+);
+CREATE INDEX pagamentos_ref ON public.pagamentos(referencia);
+ALTER TABLE public.cobrancas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pagamentos ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.cobrancas, public.pagamentos FROM anon;
+REVOKE TRUNCATE, TRIGGER, REFERENCES ON public.cobrancas, public.pagamentos FROM authenticated;
+CREATE POLICY cob_all ON public.cobrancas FOR ALL TO authenticated USING ((SELECT public.eh_personal())) WITH CHECK ((SELECT public.eh_personal()));
+CREATE POLICY pag_all ON public.pagamentos FOR ALL TO authenticated USING ((SELECT public.eh_personal())) WITH CHECK ((SELECT public.eh_personal()));
+
+REVOKE EXECUTE ON FUNCTION public.salvar_anamnese(uuid, jsonb), public.enviar_mensagem(uuid, text, uuid, text),
+  public.finalizar_sessao(uuid, int, text, timestamptz, int, text[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.salvar_anamnese(uuid, jsonb), public.enviar_mensagem(uuid, text, uuid, text),
+  public.finalizar_sessao(uuid, int, text, timestamptz, int, text[]) TO authenticated;

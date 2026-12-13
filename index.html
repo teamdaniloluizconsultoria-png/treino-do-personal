@@ -483,6 +483,7 @@ nav .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:
 .fin-nome{display:flex;align-items:center;gap:12px;flex:1 1 100%;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .fin-bts{display:flex;gap:6px;flex-wrap:wrap;padding-left:52px}
 /* Ícones próprios */
+.mais-ex{display:block;width:100%;margin:10px 0 4px}
 .svi{width:1.2em;height:1.2em;flex:0 0 auto;vertical-align:-.22em;display:inline-block}
 nav button.tab-btn .i{display:flex;align-items:center;justify-content:center;height:24px}
 nav button.tab-btn .i .svi{width:24px;height:24px;vertical-align:0}
@@ -2375,12 +2376,21 @@ function filtroExercicios(busca,grupo){
 function chipsGrupo(sel,act){
   return '<div class="chips"><button class="'+(!sel?'on':'')+'" data-act="'+act+'" data-v="">Todos</button>'+GRUPOS.filter(g=>D.exercicios.some(e=>e.grupo===g)).map(g=>'<button class="'+(sel===g?'on':'')+'" data-act="'+act+'" data-v="'+esc(g)+'">'+esc(g)+'</button>').join('')+'</div>';
 }
+/* a biblioteca tem quase 900 exercícios: mostra aos poucos (LIM_EX por vez, "Mostrar mais") */
+const LIM_EX=60,limEx={};
 function listaExercicios(lst,act,extra){
   if(!lst.length)return'<div class="card empty"><span class="ic">'+ic('lupa')+'</span>Nenhum exercício encontrado.</div>';
-  return '<div class="lst">'+lst.map(e=>{
-    const usos=D.itens.filter(i=>i.exercicio_id===e.id).length;
+  const lim=limEx[act]||LIM_EX,uso={};
+  if(act==='editarExercicio')D.itens.forEach(i=>{uso[i.exercicio_id]=(uso[i.exercicio_id]||0)+1});
+  const resto=lst.length-lim;
+  return '<div class="lst">'+lst.slice(0,lim).map(e=>{
+    const usos=uso[e.id]||0;
     return '<button class="it" data-act="'+act+'" data-id="'+esc(e.id)+'"'+(extra||'')+'>'+midiaHtml(e.midia_url)+'<span class="tx"><b>'+esc(e.nome)+'</b><span>'+esc(e.grupo)+(act==='editarExercicio'?' · '+(usos?'em '+plural(usos,'treino','treinos'):'sem uso'):'')+(e.midia_url?'':' · sem GIF')+'</span></span><span class="go">'+(act==='addItem'?'+':'›')+'</span></button>';
-  }).join('')+'</div>';
+  }).join('')+'</div>'+(resto>0?'<button class="b mais-ex" data-act="maisEx" data-v="'+esc(act)+'">Mostrar mais ('+resto+')</button>':'');
+}
+function redesenharExercicios(act){
+  if(act==='addItem'){const el=$('#pick-lst');if(el)el.innerHTML=listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')}
+  else{const el=$('#lst-ex');if(el)el.innerHTML=listaExercicios(filtroExercicios(U.busca,U.grupo),'editarExercicio')}
 }
 function vPExercicios(){
   const lst=filtroExercicios(U.busca,U.grupo);
@@ -3221,14 +3231,15 @@ const ACT={
   copiarDe:el=>sheetCopiar(el.dataset.id),
   copiarTreinos:el=>{const de=alunoDe(el.dataset.de),para=alunoDe(el.dataset.para),n=treinosDe(de.id).length;
     showMsg('Copiar '+plural(n,'treino','treinos')+' de '+de.nome+' para '+para.nome+'? Os treinos atuais de '+primeiroNome(para.nome)+' continuam.',()=>rodar(async()=>{await DB.copiarTreinos({aluno:de.id},{aluno:para.id});fecharSheet();await recarregar();toast(plural(n,'treino copiado','treinos copiados'))}),'Copiar')},
-  pickExercicio:el=>{U.pickBusca='';U.pickGrupo='';sheetPick(el.dataset.id)},
-  pickGrupo:el=>{U.pickGrupo=el.dataset.v;$('#pick-chips').innerHTML=chipsGrupo(U.pickGrupo,'pickGrupo');$('#pick-lst').innerHTML=listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')},
+  pickExercicio:el=>{limEx.addItem=0;U.pickBusca='';U.pickGrupo='';sheetPick(el.dataset.id)},
+  maisEx:el=>{const a=el.dataset.v;limEx[a]=(limEx[a]||LIM_EX)+100;redesenharExercicios(a)},
+  pickGrupo:el=>{limEx.addItem=0;U.pickGrupo=el.dataset.v;$('#pick-chips').innerHTML=chipsGrupo(U.pickGrupo,'pickGrupo');$('#pick-lst').innerHTML=listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')},
   addItem:el=>{const tid=U.pickTreino;fecharSheet();sheetItem(null,el.dataset.id,tid)},
   novoExercicioPick:()=>{const tid=U.pickTreino;fecharSheet();sheetExercicio(null,'pick:'+tid)},
   editarItem:el=>sheetItem(D.itens.find(i=>i.id===el.dataset.id)),
   apagarItem:el=>{const it=D.itens.find(i=>i.id===el.dataset.id),e=exDe(it.exercicio_id);showMsg('Tirar '+(e?e.nome:'este exercício')+' do treino?',()=>rodar(async()=>{await DB.apagarItem(it.id);await recarregar()}),'Tirar')},
   moverItem:el=>rodar(async()=>{await DB.moverItem(el.dataset.id,+el.dataset.dir);await recarregar()}),
-  grupo:el=>{U.grupo=el.dataset.v;render()},
+  grupo:el=>{limEx.editarExercicio=0;U.grupo=el.dataset.v;render()},
   novoExercicio:()=>sheetExercicio(null),
   editarExercicio:el=>sheetExercicio(el.dataset.id),
   apagarExercicio:el=>{const e=exDe(el.dataset.id);showMsg('Apagar '+e.nome+' da biblioteca?',()=>rodar(async()=>{await DB.apagarExercicio(e.id);fecharSheet();await recarregar();toast('Exercício apagado')}),'Apagar')},
@@ -3372,9 +3383,9 @@ const SUB={
 };
 const INP={
   busca:el=>{U.busca=el.value;const l=$('#lst-alunos');if(l){const tmp=document.createElement('div');tmp.innerHTML=vPAlunos();l.innerHTML=tmp.querySelector('#lst-alunos').innerHTML}},
-  buscaEx:el=>{U.busca=el.value;$('#lst-ex').innerHTML=listaExercicios(filtroExercicios(U.busca,U.grupo),'editarExercicio')},
+  buscaEx:el=>{limEx.editarExercicio=0;U.busca=el.value;$('#lst-ex').innerHTML=listaExercicios(filtroExercicios(U.busca,U.grupo),'editarExercicio')},
   bancoBusca:el=>{U.bancoBusca=el.value;const l=$('#banco-lst');if(l&&FEDB)l.innerHTML=listaFedb()},
-  pickBusca:el=>{U.pickBusca=el.value;$('#pick-lst').innerHTML=listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')},
+  pickBusca:el=>{limEx.addItem=0;U.pickBusca=el.value;$('#pick-lst').innerHTML=listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')},
   midiaUrl:el=>{const v=el.value.trim();U.midiaEdit=v;$('#fe-prev').innerHTML=v&&!midiaOk(v)?'<div class="err" style="text-align:left">O link precisa começar com https://</div>':previaMidia()},
   msgRasc:el=>{U.msgRasc[el.dataset.id]=el.value},
   tmCalc:()=>{const t=parseInt(val('tm-t'),10)||0,d=parseInt(val('tm-d'),10)||0,r=parseInt(val('tm-r'),10)||0,el=$('#tm-tot');if(el)el.textContent=t>0&&r>0?'Total: '+relogio(totalTimer({t,d,r}))+' (com 10 s para se preparar)':'Preencha trabalho e rodadas.'},

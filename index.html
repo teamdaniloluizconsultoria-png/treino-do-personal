@@ -482,6 +482,23 @@ nav .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:
 .it.fin:active{transform:none}
 .fin-nome{display:flex;align-items:center;gap:12px;flex:1 1 100%;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .fin-bts{display:flex;gap:6px;flex-wrap:wrap;padding-left:52px}
+/* Ícones próprios */
+.svi{width:1.2em;height:1.2em;flex:0 0 auto;vertical-align:-.22em;display:inline-block}
+nav button.tab-btn .i{display:flex;align-items:center;justify-content:center;height:24px}
+nav button.tab-btn .i .svi{width:24px;height:24px;vertical-align:0}
+nav button.tab-btn.on .i .svi{stroke-width:2.3}
+.empty .ic{display:flex;justify-content:center;margin-bottom:8px}
+.empty .ic .svi{width:30px;height:30px;padding:12px;box-sizing:content-box;border-radius:50%;background:var(--ac-soft);color:var(--ac-ink);vertical-align:0}
+.it .ico-c{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ac-soft);color:var(--ac-ink)}
+.it .ico-c .svi{width:21px;height:21px;vertical-align:0}
+.it .ico-c.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.it .ico-c.bad{background:var(--bad-bg);color:var(--bad-ink)}
+.b .svi{width:1.15em;height:1.15em;vertical-align:0}
+.b.ic .svi{width:18px;height:18px}
+.card>b .svi,.card .row>b .svi{color:var(--ac-ink);margin-right:2px}
+.midia .svi{width:26px;height:26px;color:var(--mut);vertical-align:0}
+.midia.g .svi{width:52px;height:52px}
+.tm-bts .svi{vertical-align:-.18em}
 @media(prefers-reduced-motion:reduce){.sheet-panel,.sheet-bg,.splash-in,.splash-barra span{animation:none}}
 </style>
 </head>
@@ -583,8 +600,8 @@ const FORMAS_PAG=['Pix','Dinheiro','Cartão','Transferência','Outro'];
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const MEDIDAS=[['peso','Peso','kg',20,400],['altura','Altura','cm',100,250],['gordura','Gordura','%',2,70],['peito','Peito','cm',10,250],['cintura','Cintura','cm',10,250],['quadril','Quadril','cm',10,250],['braco','Braço','cm',10,250],['coxa','Coxa','cm',10,250],['panturrilha','Panturrilha','cm',10,250]];
 const TABS={
-  personal:[['inicio','🏠','Início'],['alunos','👥','Alunos'],['exercicios','🏋️','Exercícios'],['financeiro','💰','Financeiro'],['ajustes','⚙️','Ajustes']],
-  aluno:[['treino','💪','Treino'],['historico','📅','Histórico'],['evolucao','📈','Evolução'],['mensagens','💬','Recados'],['ajustes','⚙️','Ajustes']]
+  personal:[['inicio','casa','Início'],['alunos','alunos','Alunos'],['exercicios','haltere','Exercícios'],['financeiro','carteira','Financeiro'],['ajustes','ajustes','Ajustes']],
+  aluno:[['treino','haltere','Treino'],['historico','calendario','Histórico'],['evolucao','grafico','Evolução'],['mensagens','bolha','Recados'],['ajustes','ajustes','Ajustes']]
 };
 const MAX_MIDIA_DEMO=1.5*1024*1024;
 /* Banco de exercícios com fotos: Free Exercise DB (github.com/yuhonas/free-exercise-db), domínio público (Unlicense).
@@ -631,6 +648,49 @@ function iniciais(n){const p=String(n||'').trim().split(/\s+/);return((p[0]||'?'
 function primeiroNome(n){return String(n||'').trim().split(/\s+/)[0]||''}
 function saudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
 function val(id){const el=document.getElementById(id);return el?el.value:''}
+
+/* =====================================================================
+   ÍCONES PRÓPRIOS DO APP (desenhados para o Treino do Dia, traço arredondado).
+   Ficam iguais no iPhone, Android e Windows (emoji muda de aparelho para aparelho).
+   Uso: ic('nome') devolve um <svg> que herda a cor do texto.
+   ===================================================================== */
+const ICONES={
+  casa:'<path d="M3.5 10.8 12 3.8l8.5 7"/><path d="M5.8 9.3V19a1.5 1.5 0 0 0 1.5 1.5H10v-5.2a2 2 0 0 1 4 0v5.2h2.7a1.5 1.5 0 0 0 1.5-1.5V9.3"/>',
+  alunos:'<circle cx="9" cy="8" r="3.3"/><path d="M2.8 20c.4-3.4 3-5.6 6.2-5.6s5.8 2.2 6.2 5.6"/><circle cx="17" cy="9.2" r="2.6"/><path d="M16.6 14.5c2.5.2 4.3 2 4.6 4.8"/>',
+  haltere:'<path d="M6.5 6.8v10.4M17.5 6.8v10.4M3.8 9.3v5.4M20.2 9.3v5.4M6.5 12h11"/>',
+  carteira:'<path d="M18.5 7.2V5.8A1.8 1.8 0 0 0 16.7 4H6a2.5 2.5 0 0 0-2.5 2.5"/><path d="M3.5 6.5v11A2.5 2.5 0 0 0 6 20h12.5a2 2 0 0 0 2-2v-8.8a2 2 0 0 0-2-2H6a2.5 2.5 0 0 1-2.5-2.5"/><path d="M20.5 11.2h-3.3a2 2 0 0 0 0 4h3.3"/>',
+  ajustes:'<path d="M4 6.5h8.5M16.5 6.5H20M4 12h3M11 12h9M4 17.5h10M18 17.5h2"/><circle cx="14.5" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17.5" r="2"/>',
+  calendario:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.6"/><path d="M3.5 9.6h17M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  grafico:'<path d="M4 19.5h16M4.5 15.5l4.7-4.7 3.8 3.8 6.5-6.5"/><path d="M15 8h4.5v4.5"/>',
+  bolha:'<path d="M12 4c4.7 0 8.3 3.2 8.3 7.3s-3.6 7.3-8.3 7.3c-1.2 0-2.4-.2-3.4-.6L4.3 19.6l1.3-3.6A6.9 6.9 0 0 1 3.7 11.3C3.7 7.2 7.3 4 12 4Z"/><path d="M8.5 11.4h.01M12 11.4h.01M15.5 11.4h.01"/>',
+  lapis:'<path d="M4 20h4.2L19 9.2a2.3 2.3 0 0 0-3.2-3.2L5 16.8V20Z"/><path d="M14.3 7.5l2.6 2.6"/>',
+  lixeira:'<path d="M4 7h16M9.2 7V5a1 1 0 0 1 1-1h3.6a1 1 0 0 1 1 1v2M6.4 7l.9 12.2A2 2 0 0 0 9.3 21h5.4a2 2 0 0 0 2-1.8L17.6 7M10 11v6M14 11v6"/>',
+  clipe:'<path d="M20 11.3l-7.9 7.9a5 5 0 0 1-7.1-7.1l8.3-8.3a3.3 3.3 0 0 1 4.7 4.7L9.9 16.6a1.6 1.6 0 0 1-2.3-2.3l7.5-7.5"/>',
+  cronometro:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 2.8h4M12 2.8V6M18.3 6.8l1.5-1.5"/>',
+  camera:'<path d="M3.8 8.6A2.4 2.4 0 0 1 6.2 6.2h1.9l1.5-2.2h4.8l1.5 2.2h1.9a2.4 2.4 0 0 1 2.4 2.4v9a2.4 2.4 0 0 1-2.4 2.4H6.2a2.4 2.4 0 0 1-2.4-2.4Z"/><circle cx="12" cy="13" r="3.6"/>',
+  lupa:'<circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.5 4.5"/>',
+  play:'<path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l9.6-6.4a.9.9 0 0 0 0-1.6L9.4 4.8a.9.9 0 0 0-1.4.8Z" fill="currentColor" stroke="none"/>',
+  bandeira:'<path d="M5.5 21V4.2M5.5 4.5h11.3l-2.3 4.2 2.3 4.2H5.5"/>',
+  pausa:'<path d="M9 5.5v13M15 5.5v13"/>',
+  pular:'<path d="M5.5 6.2v11.6a.8.8 0 0 0 1.3.6l7.6-5.8a.8.8 0 0 0 0-1.2L6.8 5.6a.8.8 0 0 0-1.3.6Z" fill="currentColor" stroke="none"/><path d="M18 5.5v13"/>',
+  alerta:'<path d="M10.3 4.6 2.9 17.5A2 2 0 0 0 4.6 20.5h14.8a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9.5v4.2M12 17h.01"/>',
+  fogo:'<path d="M12 21.2c-3.9 0-6.6-2.6-6.6-6.3 0-3.3 2.4-5.3 3.5-8.6.3-.8 1.3-.9 1.8-.2 1.2 1.8 2 2.6 2.7 1.5.4-.6 1.2-.6 1.6 0 1.6 2.4 3.6 4.4 3.6 7.3 0 3.7-2.7 6.3-6.6 6.3Z"/><path d="M12 21.2c-1.6 0-2.7-1.1-2.7-2.6 0-1.6 1.4-2.5 2.7-4.2 1.3 1.7 2.7 2.6 2.7 4.2 0 1.5-1.1 2.6-2.7 2.6Z"/>',
+  trofeu:'<path d="M8 4h8v5.2a4 4 0 0 1-8 0V4Z"/><path d="M8 5.8H5.2v1.5A3.2 3.2 0 0 0 8.4 10.5M16 5.8h2.8v1.5a3.2 3.2 0 0 1-3.2 3.2M12 13.2V17M8.5 20.5h7M9.8 17h4.4"/>',
+  lua:'<path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1Z"/>',
+  ampulheta:'<path d="M7 3h10M7 21h10M8 3c0 4.3 4 5.4 4 9s-4 4.7-4 9M16 3c0 4.3-4 5.4-4 9s4 4.7 4 9"/>',
+  prancheta:'<path d="M9 5H7.2A2.2 2.2 0 0 0 5 7.2v11.6A2.2 2.2 0 0 0 7.2 21h9.6a2.2 2.2 0 0 0 2.2-2.2V7.2A2.2 2.2 0 0 0 16.8 5H15"/><rect x="9" y="3.2" width="6" height="3.4" rx="1.2"/><path d="M9 11h6M9 15h4"/>',
+  saude:'<path d="M12 20.2S4.3 15.6 4.3 9.8A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.7 2.7c0 5.8-7.7 10.4-7.7 10.4Z"/><path d="M7.6 12.3h2.3l1.2-2 1.7 4 1.2-2h2.4"/>',
+  usuario:'<circle cx="12" cy="8.2" r="3.9"/><path d="M4.6 20.5c.8-3.7 3.8-5.8 7.4-5.8s6.6 2.1 7.4 5.8"/>',
+  sino:'<path d="M6 16.5v-5.3a6 6 0 0 1 12 0v5.3l1.5 2H4.5Z"/><path d="M10 20.8a2.3 2.3 0 0 0 4 0"/>',
+  semrede:'<path d="M3.5 3.5l17 17M8.6 16.3a5 5 0 0 1 5.4-.9M5.3 12.9a9.6 9.6 0 0 1 3.2-2M15.4 10.6a9.6 9.6 0 0 1 3.3 2.3M2.2 9.5a14 14 0 0 1 3.4-2.4M11 5.6a14.3 14.3 0 0 1 10.8 3.9M12 19.6h.01"/>',
+  celular:'<rect x="6.8" y="2.6" width="10.4" height="18.8" rx="2.6"/><path d="M11 18.3h2"/>',
+  frasco:'<path d="M9 3h6M10 3v6.2l-4.9 9A1.9 1.9 0 0 0 6.8 21h10.4a1.9 1.9 0 0 0 1.7-2.8L14 9.2V3"/><path d="M7.4 15h9.2"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.1 1.1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.1-1.1"/>',
+  regua:'<path d="M3.8 16.3 16.3 3.8a1 1 0 0 1 1.4 0l2.5 2.5a1 1 0 0 1 0 1.4L7.7 20.2a1 1 0 0 1-1.4 0l-2.5-2.5a1 1 0 0 1 0-1.4Z"/><path d="M7.5 12.5l1.6 1.6M10.3 9.7l2 2M13.1 6.9l1.6 1.6"/>',
+  medalha:'<path d="M8.5 3h7l-2.2 6.3h-2.6Z"/><circle cx="12" cy="15" r="5.8"/><path d="M12 12.2l.9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/>',
+  dinheiro:'<circle cx="12" cy="12" r="8.6"/><path d="M14.8 9.3c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.4 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.5M12 6.3v1.6M12 16.6v1.3"/>'
+};
+function ic(n,extra){return'<svg class="svi'+(extra?' '+extra:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONES[n]||'')+'</svg>'}
 
 let toastT=null;
 function toast(txt){const el=$('#toast');el.textContent=txt;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
@@ -688,7 +748,7 @@ const ANIM={
 };
 const ANIM_NOMES={agacho:'Agachamento',supino:'Supino',remada:'Remada',rosca:'Rosca',lateral:'Elevação lateral',abdominal:'Abdominal',triceps:'Tríceps na polia',extensora:'Cadeira extensora',puxada:'Puxada',gluteo:'Elevação pélvica'};
 function animSvg(k){
-  const parts=ANIM[k];if(!parts)return'🏋️';
+  const parts=ANIM[k];if(!parts)return ic('haltere');
   const anim=(attr,a,b)=>'<animate attributeName="'+attr+'" values="'+a+';'+b+';'+a+'" dur="2.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"/>';
   let s='<svg viewBox="0 0 120 120" aria-hidden="true">';
   parts.forEach(p=>{
@@ -705,7 +765,7 @@ function midiaHtml(url,cls,act){
   cls=cls||'';
   const tag=act?'button type="button" '+act:'div';
   const fim=act?'</button>':'</div>';
-  if(!url||!midiaOk(url))return'<'+tag+' class="midia '+cls+'" aria-label="Exercício sem GIF">🏋️'+fim;
+  if(!url||!midiaOk(url))return'<'+tag+' class="midia '+cls+'" aria-label="Exercício sem GIF">'+ic('haltere')+fim;
   if(url.indexOf('anim:')===0)return'<'+tag+' class="midia '+cls+'" aria-label="Ver demonstração">'+animSvg(url.slice(5))+fim;
   if(url.indexOf('fedb:')===0){const id=url.slice(5);return'<'+tag+' class="midia fotos '+cls+'" aria-label="Ver exercício"><img src="'+esc(fedbFoto(id,0))+'" alt="" loading="lazy" decoding="async"><img class="f2" src="'+esc(fedbFoto(id,1))+'" alt="" loading="lazy" decoding="async">'+fim}
   if(ehLinkVideo(url))return'<'+tag+' class="midia '+cls+'" aria-label="Ver vídeo">▶️<span class="lk">vídeo</span>'+fim;
@@ -1744,7 +1804,7 @@ function gruposDe(its){
   }
   return G;
 }
-function grpLbl(g){return'<div class="grp-lbl">🔗 '+esc(g.metodo)+': faça os '+g.tam+' seguidos, sem descanso entre eles</div>'}
+function grpLbl(g){return'<div class="grp-lbl">'+ic('link')+' '+esc(g.metodo)+': faça os '+g.tam+' seguidos, sem descanso entre eles</div>'}
 /* série feita em texto: "22,5kg×10" ou, no cardio, "20 min 2,5 km" */
 function fmtSerie(x){
   if(ehCardio(x.exercicio_id))return(x.reps!=null?x.reps+' min':'—')+(x.carga!=null?' '+numBR(x.carga)+' km':'');
@@ -1894,7 +1954,7 @@ function renderNav(){
   if(!SES||!D){nav.innerHTML='';return}
   nav.innerHTML=TABS[SES.papel].map(t=>{
     const n=t[0]==='mensagens'?naoLidas(SES.aluno_id,'personal'):(t[0]==='alunos'&&SES.papel==='personal')?(D.mensagens||[]).filter(m=>m.de==='aluno'&&!m.lida_em).length:0;
-    return'<button class="tab-btn'+(U.tab===t[0]?' on':'')+'" data-act="aba" data-tab="'+t[0]+'"'+(U.tab===t[0]?' aria-current="page"':'')+'><span class="i" aria-hidden="true">'+t[1]+'</span><span class="t">'+t[2]+'</span>'+
+    return'<button class="tab-btn'+(U.tab===t[0]?' on':'')+'" data-act="aba" data-tab="'+t[0]+'"'+(U.tab===t[0]?' aria-current="page"':'')+'><span class="i" aria-hidden="true">'+ic(t[1])+'</span><span class="t">'+t[2]+'</span>'+
       (n?'<span class="badge" aria-label="'+plural(n,'recado novo','recados novos')+'">'+(n>9?'9+':n)+'</span>':'')+'</button>';
   }).join('');
 }
@@ -2136,8 +2196,8 @@ function linhaSessao(s,comAluno){
     (comAluno?'<span class="av" aria-hidden="true">'+esc(iniciais(a?a.nome:'?'))+'</span>':'')+
     '<span class="tx"><b>'+esc(comAluno?(a?a.nome:'Aluno'):s.treino_nome)+'</b><span>'+
       (andando?'começou '+hm(s.inicio)+' · '+plural(r.series,'série','séries'):fdia(s.inicio)+' '+hm(s.inicio)+' · '+durTxt(r.dur))+(comAluno?' · '+esc(s.treino_nome):'')+
-    '</span>'+(s.dor>0?'<span style="white-space:normal;color:var(--bad-ink);font-weight:600;margin-top:3px">⚠️ Dor '+s.dor+'/10'+((s.dor_locais||[]).length?' · '+esc(s.dor_locais.join(', ')):'')+'</span>':'')+
-    (s.comentario?'<span style="white-space:normal;color:var(--ink);margin-top:3px">💬 '+esc(s.comentario)+'</span>':'')+'</span>'+
+    '</span>'+(s.dor>0?'<span style="white-space:normal;color:var(--bad-ink);font-weight:600;margin-top:3px">'+ic('alerta')+' Dor '+s.dor+'/10'+((s.dor_locais||[]).length?' · '+esc(s.dor_locais.join(', ')):'')+'</span>':'')+
+    (s.comentario?'<span style="white-space:normal;color:var(--ink);margin-top:3px">'+ic('bolha')+' '+esc(s.comentario)+'</span>':'')+'</span>'+
     (andando?'<span class="tag ac">treinando</span>':(e?'<span class="em" title="'+esc(e[2])+'" aria-label="Esforço: '+esc(e[2])+'">'+e[1]+'</span>':''))+
   '</button>';
 }
@@ -2156,22 +2216,22 @@ function vPInicio(){
   h+='<div class="card hl"><div class="lbl">Hoje</div><div class="big" style="margin-top:4px">'+alunosHoje+' de '+ativos.length+' alunos treinaram</div>'+
      '<div class="mut" style="margin-top:4px">Nos últimos 7 dias: '+plural(alunosSemana,'aluno','alunos')+' · '+plural(semana.length,'treino','treinos')+'</div></div>';
   const dores=D.sessoes.filter(s=>s.status==='feito'&&s.dor>0&&diasEntre(diaLocal(s.inicio),hj)<7).sort((a,b)=>b.inicio.localeCompare(a.inicio));
-  if(dores.length)h+='<h3 class="h">⚠️ Dor relatada (7 dias)</h3><div class="lst">'+dores.map(s=>linhaSessao(s,true)).join('')+'</div>';
+  if(dores.length)h+='<h3 class="h">'+ic('alerta')+' Dor relatada (7 dias)</h3><div class="lst">'+dores.map(s=>linhaSessao(s,true)).join('')+'</div>';
   const atrasos=[];ativos.forEach(a=>emAtraso(a.id,mesRef()).forEach(s=>atrasos.push(s)));
-  if(atrasos.length)h+='<button class="it" style="margin-top:12px;border-color:rgba(220,38,38,.3)" data-act="aba" data-tab="financeiro"><span class="em" aria-hidden="true">💰</span><span class="tx"><b>'+plural(atrasos.length,'mensalidade atrasada','mensalidades atrasadas')+'</b><span>'+moeda(atrasos.reduce((m,s)=>m+Number(s.c.valor),0))+' em aberto</span></span><span class="go">›</span></button>';
+  if(atrasos.length)h+='<button class="it" style="margin-top:12px;border-color:rgba(220,38,38,.3)" data-act="aba" data-tab="financeiro"><span class="ico-c bad" aria-hidden="true">'+ic('carteira')+'</span><span class="tx"><b>'+plural(atrasos.length,'mensalidade atrasada','mensalidades atrasadas')+'</b><span>'+moeda(atrasos.reduce((m,s)=>m+Number(s.c.valor),0))+' em aberto</span></span><span class="go">›</span></button>';
   const comRecado=D.alunos.filter(a=>naoLidas(a.id,'aluno'));
   if(comRecado.length)h+='<h3 class="h">Recados novos</h3><div class="lst">'+comRecado.map(a=>{const ms=mensagensDe(a.id).filter(m=>m.de==='aluno'),ult=ms[ms.length-1];
-    return'<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'" data-sub="recados"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>💬 '+esc(ult?(ult.texto||(ult.anexo_tipo==='video'?'🎥 Vídeo':'📷 Foto')):'')+'</span></span><span class="tag ac">'+naoLidas(a.id,'aluno')+'</span></button>'}).join('')+'</div>';
+    return'<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'" data-sub="recados"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+ic('bolha')+' '+esc(ult?(ult.texto||(ult.anexo_tipo==='video'?'🎥 Vídeo':'📷 Foto')):'')+'</span></span><span class="tag ac">'+naoLidas(a.id,'aluno')+'</span></button>'}).join('')+'</div>';
   if(agora.length)h+='<h3 class="h">Treinando agora</h3><div class="lst">'+agora.map(s=>linhaSessao(s,true)).join('')+'</div>';
   const alertas=[];
-  sumidos.forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="em" aria-hidden="true">😴</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Sem treinar há '+diasTxt(diasSemTreinar(a))+'</span></span><span class="go">›</span></button>'));
-  vencendo.forEach(a=>{const n=diasEntre(hj,a.treino_ate);alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="em" aria-hidden="true">⏳</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+(n<0?'Treino venceu em '+dm(a.treino_ate)+' — hora de trocar':n===0?'Treino vence hoje':'Treino vence em '+diasTxt(n))+'</span></span><span class="go">›</span></button>')});
-  ativos.filter(a=>{const an=anamneseDe(a.id);return an&&(an.parq||[]).some(Boolean)}).forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'" data-sub="anamnese"><span class="em" aria-hidden="true">🩺</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Respondeu SIM no questionário de saúde</span></span><span class="go">›</span></button>'));
-  semTreino.forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="em" aria-hidden="true">📝</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Ainda sem treino montado</span></span><span class="go">›</span></button>'));
+  sumidos.forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="ico-c warn" aria-hidden="true">'+ic('lua')+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Sem treinar há '+diasTxt(diasSemTreinar(a))+'</span></span><span class="go">›</span></button>'));
+  vencendo.forEach(a=>{const n=diasEntre(hj,a.treino_ate);alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="ico-c warn" aria-hidden="true">'+ic('ampulheta')+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+(n<0?'Treino venceu em '+dm(a.treino_ate)+' — hora de trocar':n===0?'Treino vence hoje':'Treino vence em '+diasTxt(n))+'</span></span><span class="go">›</span></button>')});
+  ativos.filter(a=>{const an=anamneseDe(a.id);return an&&(an.parq||[]).some(Boolean)}).forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'" data-sub="anamnese"><span class="ico-c bad" aria-hidden="true">'+ic('saude')+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Respondeu SIM no questionário de saúde</span></span><span class="go">›</span></button>'));
+  semTreino.forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="ico-c" aria-hidden="true">'+ic('prancheta')+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Ainda sem treino montado</span></span><span class="go">›</span></button>'));
   if(alertas.length)h+='<h3 class="h">Precisa de atenção</h3><div class="lst">'+alertas.join('')+'</div>';
   h+='<h3 class="h">Últimos treinos feitos</h3>';
   const ult=feitas.slice(0,10);
-  h+=ult.length?'<div class="lst">'+ult.map(s=>linhaSessao(s,true)).join('')+'</div>':'<div class="card empty"><span class="ic">🏁</span>Quando os alunos terminarem um treino, ele aparece aqui.</div>';
+  h+=ult.length?'<div class="lst">'+ult.map(s=>linhaSessao(s,true)).join('')+'</div>':'<div class="card empty"><span class="ic">'+ic('bandeira')+'</span>Quando os alunos terminarem um treino, ele aparece aqui.</div>';
   return h;
 }
 
@@ -2189,7 +2249,7 @@ function vPAlunos(){
     const n=treinosDe(a.id).length,ab=abertaDe(a.id),nm=naoLidas(a.id,'aluno');
     return '<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+
       (ab?'Treinando agora':esc(ultimoTreinoTxt(a.id)))+' · '+plural(n,'treino','treinos')+(a.conta_email?'':' · sem conta')+'</span></span>'+(nm?'<span class="tag ac" aria-label="'+plural(nm,'recado novo','recados novos')+'">💬 '+nm+'</span>':'')+(ab?'<span class="tag ac">agora</span>':'')+'<span class="go">›</span></button>';
-  }).join(''):'<div class="card empty"><span class="ic">👥</span>'+(q?'Nenhum aluno com esse nome.':U.arquivados?'Nenhum aluno arquivado.':'Cadastre seu primeiro aluno no botão “+ Novo aluno”.')+'</div>')+'</div>';
+  }).join(''):'<div class="card empty"><span class="ic">'+ic('alunos')+'</span>'+(q?'Nenhum aluno com esse nome.':U.arquivados?'Nenhum aluno arquivado.':'Cadastre seu primeiro aluno no botão “+ Novo aluno”.')+'</div>')+'</div>';
   if(nArq||U.arquivados)h+='<div style="text-align:center;margin-top:10px"><button class="link-b" data-act="verArquivados">'+(U.arquivados?'‹ Voltar para os alunos ativos':'Ver arquivados ('+nArq+')')+'</button></div>';
   return h;
 }
@@ -2200,9 +2260,9 @@ function cardsTreinos(trs){
   return trs.map((t,i)=>{
     const its=itensDe(t.id),G=gruposDe(its);
     return'<div class="card"><div class="tr-hd"><span class="tr-letra" aria-hidden="true">'+esc(letraDe(t))+'</span><div class="tx"><b>'+esc(t.nome)+'</b><div class="mut">'+esc(t.foco||'')+(t.foco?' · ':'')+plural(its.length,'exercício','exercícios')+'</div>'+
-      ((t.dias||[]).length?'<div class="sm-t" style="color:var(--ac-ink);font-weight:600;margin-top:3px">📅 '+esc(diasTreinoTxt(t))+'</div>':'')+'</div></div>'+
-      (its.length?'<div style="margin-top:8px">'+its.map(it=>{const e=exDe(it.exercicio_id);return'<div class="mut sm-t" style="padding:3px 0;border-top:1px dashed var(--ln)">'+(G[it.id]?'🔗 ':'')+'<b style="color:var(--ink);font-weight:600">'+esc(e?e.nome:'Exercício')+'</b> — '+esc(prescricao(it))+(it.metodo!=='Normal'?' · '+esc(it.metodo):'')+'</div>'}).join('')+'</div>':'<div class="mut" style="margin-top:8px">Sem exercícios ainda.</div>')+
-      '<div class="btns"><button class="b sm p" data-act="editarTreino" data-id="'+esc(t.id)+'">Editar treino</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="-1" aria-label="Subir treino"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="1" aria-label="Descer treino"'+(i===trs.length-1?' disabled':'')+'>↓</button><button class="b sm" data-act="duplicarTreino" data-id="'+esc(t.id)+'">Duplicar</button><button class="b ic bad" data-act="apagarTreino" data-id="'+esc(t.id)+'" aria-label="Apagar treino">🗑</button></div></div>';
+      ((t.dias||[]).length?'<div class="sm-t" style="color:var(--ac-ink);font-weight:600;margin-top:3px">'+ic('calendario')+' '+esc(diasTreinoTxt(t))+'</div>':'')+'</div></div>'+
+      (its.length?'<div style="margin-top:8px">'+its.map(it=>{const e=exDe(it.exercicio_id);return'<div class="mut sm-t" style="padding:3px 0;border-top:1px dashed var(--ln)">'+(G[it.id]?ic('link')+' ':'')+'<b style="color:var(--ink);font-weight:600">'+esc(e?e.nome:'Exercício')+'</b> — '+esc(prescricao(it))+(it.metodo!=='Normal'?' · '+esc(it.metodo):'')+'</div>'}).join('')+'</div>':'<div class="mut" style="margin-top:8px">Sem exercícios ainda.</div>')+
+      '<div class="btns"><button class="b sm p" data-act="editarTreino" data-id="'+esc(t.id)+'">Editar treino</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="-1" aria-label="Subir treino"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="1" aria-label="Descer treino"'+(i===trs.length-1?' disabled':'')+'>↓</button><button class="b sm" data-act="duplicarTreino" data-id="'+esc(t.id)+'">Duplicar</button><button class="b ic bad" data-act="apagarTreino" data-id="'+esc(t.id)+'" aria-label="Apagar treino">'+ic('lixeira')+'</button></div></div>';
   }).join('');
 }
 function vPAluno(){
@@ -2211,7 +2271,7 @@ function vPAluno(){
   h+='<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><h2 style="font-size:22px;word-break:break-word">'+esc(a.nome)+'</h2>'+
      '<div class="mut">'+esc(a.objetivo||'Sem objetivo anotado')+'</div></div><button class="b sm" data-act="editarAluno" data-id="'+esc(a.id)+'">Editar</button></div>'+
      '<div class="tags">'+(a.ativo?'':'<span class="tag bad">Arquivado</span>')+validadeTag(a)+'<span class="tag">'+esc(ultimoTreinoTxt(a.id))+'</span>'+tagsFicha(a)+'</div>'+
-     (a.obs?'<div class="cmt">📝 '+esc(a.obs)+'</div>':'')+
+     (a.obs?'<div class="cmt">'+ic('prancheta')+' '+esc(a.obs)+'</div>':'')+
      '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--ln)">'+(a.conta_email?
        '<div class="lbl" style="color:var(--mut)">Conta do aluno</div><div style="margin-top:4px;word-break:break-all"><b>'+esc(a.conta_email)+'</b> '+(a.conta_ok?'<span class="tag ok">confirmada</span>':'<span class="tag warn">falta confirmar o e-mail</span>')+'</div>'+
        '<div class="btns"><button class="b sm" data-act="desvincular" data-id="'+esc(a.id)+'">Desvincular conta</button></div><div class="mut sm-t" style="margin-top:6px">Esqueceu a senha? O aluno usa “Esqueci a senha” na tela de entrar.</div>'
@@ -2226,7 +2286,7 @@ function vPAluno(){
   if(U.sub==='recados')return h+vMensagens(a.id);
   if(U.sub==='anamnese')return h+vAnamnese(a.id);
   const trs=treinosDe(a.id);
-  if(!trs.length)h+='<div class="card empty"><span class="ic">📝</span>'+esc(primeiroNome(a.nome))+' ainda não tem treino. Monte o primeiro, use um modelo ou copie de outro aluno.</div>';
+  if(!trs.length)h+='<div class="card empty"><span class="ic">'+ic('prancheta')+'</span>'+esc(primeiroNome(a.nome))+' ainda não tem treino. Monte o primeiro, use um modelo ou copie de outro aluno.</div>';
   h+=cardsTreinos(trs);
   h+='<div class="btns" style="margin-top:4px"><button class="b p" data-act="novoTreino" data-id="'+esc(a.id)+'">+ Novo treino</button><button class="b" data-act="aplicarModelo" data-id="'+esc(a.id)+'">Usar um modelo</button><button class="b" data-act="copiarDe" data-id="'+esc(a.id)+'">Copiar de outro aluno</button>'+
      (trs.length?'<button class="b" data-act="salvarComoModelo" data-id="'+esc(a.id)+'">Salvar como modelo</button>':'')+'</div>';
@@ -2265,8 +2325,8 @@ function vPModelos(){
   const ms=(D.modelos||[]).slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
   let h=segLista()+'<div class="row" style="margin:4px 2px 8px"><h2 style="font-size:22px">Modelos de treino</h2><button class="b sm p" data-act="novoModelo">+ Novo modelo</button></div>';
   h+='<p class="mut sm-t" style="margin:0 2px 12px">Monte uma vez e aplique em vários alunos. Depois de aplicar, ajuste as cargas de cada um.</p>';
-  h+=ms.length?'<div class="lst">'+ms.map(m=>{const trs=treinosDoModelo(m.id);return'<button class="it" data-act="abrirModelo" data-id="'+esc(m.id)+'"><span class="em" aria-hidden="true">📋</span><span class="tx"><b>'+esc(m.nome)+'</b><span>'+(trs.length?esc(trs.map(t=>t.nome).join(', ')):'sem treinos ainda')+'</span></span><span class="go">›</span></button>'}).join('')+'</div>'
-    :'<div class="card empty"><span class="ic">📋</span>Nenhum modelo ainda. Crie um aqui ou, na ficha de um aluno, toque em “Salvar como modelo”.</div>';
+  h+=ms.length?'<div class="lst">'+ms.map(m=>{const trs=treinosDoModelo(m.id);return'<button class="it" data-act="abrirModelo" data-id="'+esc(m.id)+'"><span class="ico-c" aria-hidden="true">'+ic('prancheta')+'</span><span class="tx"><b>'+esc(m.nome)+'</b><span>'+(trs.length?esc(trs.map(t=>t.nome).join(', ')):'sem treinos ainda')+'</span></span><span class="go">›</span></button>'}).join('')+'</div>'
+    :'<div class="card empty"><span class="ic">'+ic('prancheta')+'</span>Nenhum modelo ainda. Crie um aqui ou, na ficha de um aluno, toque em “Salvar como modelo”.</div>';
   return h;
 }
 function vPModelo(){
@@ -2275,7 +2335,7 @@ function vPModelo(){
   let h='<button class="back" data-act="voltarModelos">‹ Modelos</button>';
   h+='<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><div class="lbl" style="color:var(--mut)">Modelo</div><h2 style="font-size:22px;word-break:break-word">'+esc(m.nome)+'</h2>'+(m.obs?'<div class="mut">'+esc(m.obs)+'</div>':'')+'</div><button class="b sm" data-act="editarModelo" data-id="'+esc(m.id)+'">Editar</button></div>'+
      '<div class="btns"><button class="b sm p" data-act="aplicarEmAluno" data-id="'+esc(m.id)+'"'+(trs.length?'':' disabled')+'>Aplicar a um aluno</button></div></div>';
-  if(!trs.length)h+='<div class="card empty"><span class="ic">📝</span>Este modelo ainda não tem treino. Toque em “+ Novo treino”.</div>';
+  if(!trs.length)h+='<div class="card empty"><span class="ic">'+ic('prancheta')+'</span>Este modelo ainda não tem treino. Toque em “+ Novo treino”.</div>';
   h+=cardsTreinos(trs);
   h+='<div class="btns" style="margin-top:4px"><button class="b p" data-act="novoTreinoModelo" data-id="'+esc(m.id)+'">+ Novo treino</button></div>';
   h+='<div style="margin-top:18px;text-align:center"><button class="link-b" style="color:var(--bad-ink)" data-act="apagarModelo" data-id="'+esc(m.id)+'">Apagar modelo</button></div>';
@@ -2287,15 +2347,15 @@ function vPTreino(){
   const its=itensDe(t.id),G=gruposDe(its);
   let h='<button class="back" data-act="voltarAluno">‹ '+esc(t.modelo_id?'Modelo: '+dono.nome:dono.nome)+'</button>';
   h+='<div class="card"><div class="tr-hd"><span class="tr-letra" aria-hidden="true">'+esc(letraDe(t))+'</span><div class="tx"><b>'+esc(t.nome)+'</b><div class="mut">'+esc(t.foco||'Sem foco definido')+'</div>'+
-     ((t.dias||[]).length?'<div class="sm-t" style="color:var(--ac-ink);font-weight:600;margin-top:3px">📅 '+esc(diasTreinoTxt(t))+'</div>':'')+'</div><button class="b sm" data-act="editarTreinoInfo" data-id="'+esc(t.id)+'">Editar</button></div>'+
-     (t.obs?'<div class="cmt">📋 '+esc(t.obs)+'</div>':'')+'</div>';
+     ((t.dias||[]).length?'<div class="sm-t" style="color:var(--ac-ink);font-weight:600;margin-top:3px">'+ic('calendario')+' '+esc(diasTreinoTxt(t))+'</div>':'')+'</div><button class="b sm" data-act="editarTreinoInfo" data-id="'+esc(t.id)+'">Editar</button></div>'+
+     (t.obs?'<div class="cmt">'+ic('prancheta')+' '+esc(t.obs)+'</div>':'')+'</div>';
   h+='<div class="card"><div class="row"><b style="font-size:16px">Exercícios</b><span class="mut">'+its.length+'</span></div>';
   h+=its.length?its.map((it,i)=>{
     const e=exDe(it.exercicio_id),g=G[it.id];
     return (g&&g.pos===0?grpLbl(g):'')+'<div class="ex'+(g?' grp':'')+'">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
       '<div style="min-width:0"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+
       (it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+'</div>'+
-      '<div class="ac-col"><button class="b ic" data-act="editarItem" data-id="'+esc(it.id)+'" aria-label="Editar séries e carga">✎</button><button class="b ic bad" data-act="apagarItem" data-id="'+esc(it.id)+'" aria-label="Tirar do treino">×</button>'+
+      '<div class="ac-col"><button class="b ic" data-act="editarItem" data-id="'+esc(it.id)+'" aria-label="Editar séries e carga">'+ic('lapis')+'</button><button class="b ic bad" data-act="apagarItem" data-id="'+esc(it.id)+'" aria-label="Tirar do treino">×</button>'+
       '<button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="-1" aria-label="Subir"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="1" aria-label="Descer"'+(i===its.length-1?' disabled':'')+'>↓</button></div></div>';
   }).join(''):'<div class="empty" style="padding:16px 4px">Nenhum exercício ainda. Toque em “+ Adicionar exercício”.</div>';
   h+='<button class="b p w" style="margin-top:12px" data-act="pickExercicio" data-id="'+esc(t.id)+'">+ Adicionar exercício</button>';
@@ -2316,7 +2376,7 @@ function chipsGrupo(sel,act){
   return '<div class="chips"><button class="'+(!sel?'on':'')+'" data-act="'+act+'" data-v="">Todos</button>'+GRUPOS.filter(g=>D.exercicios.some(e=>e.grupo===g)).map(g=>'<button class="'+(sel===g?'on':'')+'" data-act="'+act+'" data-v="'+esc(g)+'">'+esc(g)+'</button>').join('')+'</div>';
 }
 function listaExercicios(lst,act,extra){
-  if(!lst.length)return'<div class="card empty"><span class="ic">🔎</span>Nenhum exercício encontrado.</div>';
+  if(!lst.length)return'<div class="card empty"><span class="ic">'+ic('lupa')+'</span>Nenhum exercício encontrado.</div>';
   return '<div class="lst">'+lst.map(e=>{
     const usos=D.itens.filter(i=>i.exercicio_id===e.id).length;
     return '<button class="it" data-act="'+act+'" data-id="'+esc(e.id)+'"'+(extra||'')+'>'+midiaHtml(e.midia_url)+'<span class="tx"><b>'+esc(e.nome)+'</b><span>'+esc(e.grupo)+(act==='editarExercicio'?' · '+(usos?'em '+plural(usos,'treino','treinos'):'sem uso'):'')+(e.midia_url?'':' · sem GIF')+'</span></span><span class="go">'+(act==='addItem'?'+':'›')+'</span></button>';
@@ -2366,8 +2426,8 @@ function vATreino(){
   }
   const trs=treinosDe(a.id);
   h+='<div class="greet"><h2>'+saudacao()+', '+esc(primeiroNome(a.nome))+'!</h2></div>';
-  if(!anamneseDe(a.id))h+='<div class="card warn"><b>📋 Falta responder a anamnese</b><div class="mut" style="margin-top:2px">São perguntas rápidas sobre a sua saúde, para o seu Personal montar o treino com segurança.</div><div class="btns"><button class="b sm p" data-act="anamnese">Responder agora</button></div></div>';
-  if(!trs.length)return h+'<div class="card empty"><span class="ic">📝</span>Seu Personal ainda está montando o seu treino. Assim que ficar pronto, ele aparece aqui.</div>';
+  if(!anamneseDe(a.id))h+='<div class="card warn"><b>'+ic('prancheta')+' Falta responder a anamnese</b><div class="mut" style="margin-top:2px">São perguntas rápidas sobre a sua saúde, para o seu Personal montar o treino com segurança.</div><div class="btns"><button class="b sm p" data-act="anamnese">Responder agora</button></div></div>';
+  if(!trs.length)return h+'<div class="card empty"><span class="ic">'+ic('prancheta')+'</span>Seu Personal ainda está montando o seu treino. Assim que ficar pronto, ele aparece aqui.</div>';
   const prox=proximoTreino(a.id),dow=new Date().getDay(),seq=semanasSeguidas(a.id);
   const temAgenda=trs.some(t=>(t.dias||[]).length),marcadoHoje=trs.some(t=>(t.dias||[]).indexOf(dow)>=0);
   const t=(U.escolha&&trs.find(x=>x.id===U.escolha))||prox;
@@ -2380,9 +2440,9 @@ function vATreino(){
     (jaHoje?'<div class="tags"><span class="tag ok">Você já treinou hoje ✓</span></div>':(temAgenda&&!marcadoHoje?'<div class="mut sm-t" style="margin-top:6px">Hoje não tem treino marcado. Se quiser, pode treinar assim mesmo.</div>':''))+
     (temAgenda?semanaHtml(a.id,trs):'')+
     (seq.atual>=1?'<div class="mut sm-t" style="margin-top:10px">🔥 '+plural(seq.atual,'semana seguida','semanas seguidas')+' batendo a meta ('+seq.meta+'× por semana)</div>':'')+
-    '<button class="b p w" style="margin-top:14px;min-height:50px;font-size:16px" data-act="iniciar" data-id="'+esc(t.id)+'"'+(its.length?'':' disabled')+'>▶ Começar treino</button></div>';
+    '<button class="b p w" style="margin-top:14px;min-height:50px;font-size:16px" data-act="iniciar" data-id="'+esc(t.id)+'"'+(its.length?'':' disabled')+'>'+ic('play')+' Começar treino</button></div>';
   if(trs.length>1)h+='<div class="lbl" style="color:var(--mut);margin:4px 4px 6px">Trocar de treino</div><div class="chips">'+trs.map(x=>'<button class="'+(x.id===t.id?'on':'')+'" data-act="escolherTreino" data-id="'+esc(x.id)+'">'+esc(x.nome)+(x.id===prox.id?(temAgenda&&!marcadoHoje?' • próximo':' • hoje'):'')+'</button>').join('')+'</div>';
-  h+='<button class="b w" style="margin:2px 0 12px" data-act="cronometro">⏱ Cronômetro de HIIT / Tabata / circuito</button>';
+  h+='<button class="b w" style="margin:2px 0 12px" data-act="cronometro">'+ic('cronometro')+' Cronômetro de HIIT / Tabata / circuito</button>';
   if(a.treino_ate){const n=diasEntre(hoje(),a.treino_ate);if(n<0)h+='<div class="card warn"><b>Seu treino venceu em '+dm(a.treino_ate)+'.</b><div class="mut">Continue treinando e avise o seu Personal para montar o próximo.</div></div>'}
   if(t.obs)h+='<div class="card"><div class="lbl" style="color:var(--mut)">Orientação do Personal</div><div style="margin-top:4px;white-space:pre-wrap">'+esc(t.obs)+'</div></div>';
   h+='<div class="card">'+its.map((it,i)=>{const e=exDe(it.exercicio_id),g=G[it.id];return(g&&g.pos===0?grpLbl(g):'')+'<div class="ex'+(g?' grp':'')+'">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+'<div style="min-width:0;grid-column:span 2"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+(it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+'</div></div>'}).join('')+'</div>';
@@ -2416,8 +2476,8 @@ function vExecucao(s){
     }
     h+='</div>';
   });
-  h+='<button class="b w" style="margin-bottom:10px" data-act="cronometro">⏱ Cronômetro de intervalos</button>';
-  h+='<button class="b p w" style="min-height:52px;font-size:16px" data-act="finalizar" data-id="'+esc(s.id)+'">🏁 Finalizar treino</button>';
+  h+='<button class="b w" style="margin-bottom:10px" data-act="cronometro">'+ic('cronometro')+' Cronômetro de intervalos</button>';
+  h+='<button class="b p w" style="min-height:52px;font-size:16px" data-act="finalizar" data-id="'+esc(s.id)+'">'+ic('bandeira')+' Finalizar treino</button>';
   h+='<div style="text-align:center;margin-top:8px"><button class="link-b" data-act="descartar" data-id="'+esc(s.id)+'">Cancelar este treino</button></div>';
   return h;
 }
@@ -2463,7 +2523,7 @@ function tickDescanso(){
    ===================================================================== */
 function vHistorico(aid){
   const ses=feitasDe(aid);
-  if(!ses.length)return'<div class="card empty"><span class="ic">📅</span>Nenhum treino feito ainda.</div>';
+  if(!ses.length)return'<div class="card empty"><span class="ic">'+ic('calendario')+'</span>Nenhum treino feito ainda.</div>';
   /* frequência nas últimas 8 semanas */
   const semanas=[];
   for(let w=7;w>=0;w--){
@@ -2479,8 +2539,8 @@ function vHistorico(aid){
   ses.slice(0,40).forEach(s=>{
     const r=resumoSessao(s),e=ESFORCO.find(x=>x[0]===s.esforco),aberto=!!U.hist[s.id];
     h+='<div class="ses"><button class="ses-hd" data-act="hist" data-id="'+esc(s.id)+'" aria-expanded="'+aberto+'"><span class="tx"><b>'+esc(fdia(s.inicio))+' · '+esc(s.treino_nome)+'</b><span>'+hm(s.inicio)+' · '+durTxt(r.dur)+' · '+plural(r.series,'série','séries')+(r.volume?' · '+numBR(Math.round(r.volume))+' kg':'')+(r.km?' · '+numBR(Math.round(r.km*10)/10)+' km':'')+'</span></span>'+(e?'<span class="em" style="font-size:20px" aria-label="Esforço: '+esc(e[2])+'">'+e[1]+'</span>':'')+'<span class="go" style="color:var(--mut)">'+(aberto?'▴':'▾')+'</span></button>';
-    if(s.dor>0)h+='<div class="cmt" style="background:var(--bad-bg);color:var(--bad-ink)">⚠️ Dor '+s.dor+'/10'+((s.dor_locais||[]).length?' · '+esc(s.dor_locais.join(', ')):'')+'</div>';
-    if(s.comentario)h+='<div class="cmt">💬 '+esc(s.comentario)+'</div>';
+    if(s.dor>0)h+='<div class="cmt" style="background:var(--bad-bg);color:var(--bad-ink)">'+ic('alerta')+' Dor '+s.dor+'/10'+((s.dor_locais||[]).length?' · '+esc(s.dor_locais.join(', ')):'')+'</div>';
+    if(s.comentario)h+='<div class="cmt">'+ic('bolha')+' '+esc(s.comentario)+'</div>';
     if(aberto){
       const porEx={};seriesDe(s.id).sort((a,b)=>a.feito_em.localeCompare(b.feito_em)).forEach(x=>{(porEx[x.exercicio_nome]=porEx[x.exercicio_nome]||[]).push(x)});
       h+='<div class="ses-det">'+Object.keys(porEx).map(n=>'<div class="l"><b>'+esc(n)+'</b><span>'+esc(porEx[n].sort((a,b)=>a.serie-b.serie).map(fmtSerie).join(' · '))+'</span></div>').join('')+'</div>';
@@ -2517,7 +2577,7 @@ function vCargas(aid){
     o.pts[k].max=Math.max(o.pts[k].max,Number(x.carga)||0);o.pts[k].vol+=(Number(x.carga)||0)*(Number(x.reps)||0);
   }));
   const ids=Object.keys(porEx).sort((a,b)=>porEx[a].nome.localeCompare(porEx[b].nome,'pt'));
-  if(!ids.length)return'<div class="card empty"><span class="ic">📈</span>Assim que '+(SES.papel==='aluno'?'você registrar':'o aluno registrar')+' as cargas nos treinos, a evolução aparece aqui.</div>';
+  if(!ids.length)return'<div class="card empty"><span class="ic">'+ic('grafico')+'</span>Assim que '+(SES.papel==='aluno'?'você registrar':'o aluno registrar')+' as cargas nos treinos, a evolução aparece aqui.</div>';
   if(!U.evoEx||!porEx[U.evoEx]){
     /* começa pelo exercício com mais registros */
     U.evoEx=ids.slice().sort((a,b)=>Object.keys(porEx[b].pts).length-Object.keys(porEx[a].pts).length)[0];
@@ -2532,7 +2592,7 @@ function vCargas(aid){
   h+='<div class="card"><b>Registros</b><div class="ses-det">'+pts.slice().reverse().slice(0,15).map(p=>'<div class="l"><b style="font-weight:500">'+esc(fdia(p.d))+'</b><span>'+val(p.max)+(o.cardio?'':' · volume '+numBR(Math.round(p.vol))+' kg')+'</span></div>').join('')+'</div></div>';
   /* recordes: maior carga de cada exercício e o dia em que fez */
   const recs=ids.filter(id=>!porEx[id].cardio).map(id=>{let b=null;Object.values(porEx[id].pts).sort((x,y)=>x.d.localeCompare(y.d)).forEach(p=>{if(!b||p.max>b.max)b=p});return{nome:porEx[id].nome,v:b.max,d:b.d}}).filter(r=>r.v>0).sort((a,b)=>b.d.localeCompare(a.d));
-  if(recs.length)h+='<div class="card"><b>🏆 Recordes</b><div class="mut sm-t">Maior carga em cada exercício</div><div class="ses-det">'+recs.slice(0,40).map(r=>'<div class="l"><b>'+esc(r.nome)+'</b><span>'+kg(r.v)+' · '+esc(fdia(r.d).toLowerCase())+'</span></div>').join('')+'</div></div>';
+  if(recs.length)h+='<div class="card"><b>'+ic('trofeu')+' Recordes</b><div class="mut sm-t">Maior carga em cada exercício</div><div class="ses-det">'+recs.slice(0,40).map(r=>'<div class="l"><b>'+esc(r.nome)+'</b><span>'+kg(r.v)+' · '+esc(fdia(r.d).toLowerCase())+'</span></div>').join('')+'</div></div>';
   return h;
 }
 function grafico(pts,un){
@@ -2575,7 +2635,7 @@ function vAvaliacoes(aid,editavel){
   const avs=avaliacoesDe(aid);
   let h='';
   if(editavel)h+='<div class="btns" style="margin:0 0 10px"><button class="b p" data-act="novaAvaliacao" data-id="'+esc(aid)+'">+ Nova avaliação</button></div>';
-  if(!avs.length)return h+'<div class="card empty"><span class="ic">📏</span>'+(editavel?'Nenhuma avaliação ainda. Registre peso, % de gordura, medidas e fotos.':'Seu Personal ainda não registrou nenhuma avaliação.')+'</div>';
+  if(!avs.length)return h+'<div class="card empty"><span class="ic">'+ic('regua')+'</span>'+(editavel?'Nenhuma avaliação ainda. Registre peso, % de gordura, medidas e fotos.':'Seu Personal ainda não registrou nenhuma avaliação.')+'</div>';
   const ult=avs[0],prim=avs[avs.length-1],varias=avs.length>1;
   h+='<div class="card hl"><div class="lbl">Última avaliação · '+dmy(ult.data)+'</div>'+
     '<div class="stat3">'+statAv('peso',ult.peso,prim.peso,'kg',varias)+statAv('gordura',ult.gordura,prim.gordura,'%',varias)+statAv('IMC',imc(ult),imc(prim),'',varias)+'</div>'+
@@ -2586,12 +2646,12 @@ function vAvaliacoes(aid,editavel){
   if(gg.length>=2)h+='<div class="card"><b>% de gordura</b>'+grafico(gg,'%')+'</div>';
   avs.forEach((a,i)=>{
     const ant=avs[i+1],meds=MEDIDAS.filter(m=>a[m[0]]!=null);
-    h+='<div class="card"><div class="row"><b>'+esc(dmy(a.data))+'</b>'+(editavel?'<div class="btns" style="margin:0"><button class="b sm" data-act="editarAvaliacao" data-id="'+esc(a.id)+'">Editar</button><button class="b ic bad" data-act="apagarAvaliacao" data-id="'+esc(a.id)+'" aria-label="Apagar avaliação">🗑</button></div>':'')+'</div>'+
+    h+='<div class="card"><div class="row"><b>'+esc(dmy(a.data))+'</b>'+(editavel?'<div class="btns" style="margin:0"><button class="b sm" data-act="editarAvaliacao" data-id="'+esc(a.id)+'">Editar</button><button class="b ic bad" data-act="apagarAvaliacao" data-id="'+esc(a.id)+'" aria-label="Apagar avaliação">'+ic('lixeira')+'</button></div>':'')+'</div>'+
       (meds.length?'<div class="med">'+meds.map(m=>{const v=Number(a[m[0]]),pv=ant&&ant[m[0]]!=null?Number(ant[m[0]]):null,d=pv==null?0:Math.round((v-pv)*10)/10;
         return'<div><b>'+numMed(v)+'</b><span>'+m[1]+' ('+m[2]+')</span>'+(d?'<i>'+(d>0?'+':'')+numBR(d)+'</i>':'')+'</div>'}).join('')+'</div>':'')+
-      (a.protocolo?'<div class="mut sm-t" style="margin-top:8px">📐 '+esc((PROTOCOLOS.find(x=>x[0]===a.protocolo)||['',''])[1])+': soma das dobras '+numBR(Object.values(a.dobras||{}).reduce((m,v)=>m+Number(v),0))+' mm'+(a.idade?' · '+a.idade+' anos':'')+'</div>':'')+
+      (a.protocolo?'<div class="mut sm-t" style="margin-top:8px">'+ic('regua')+' '+esc((PROTOCOLOS.find(x=>x[0]===a.protocolo)||['',''])[1])+': soma das dobras '+numBR(Object.values(a.dobras||{}).reduce((m,v)=>m+Number(v),0))+' mm'+(a.idade?' · '+a.idade+' anos':'')+'</div>':'')+
       (a.peso&&a.gordura?'<div class="mut sm-t" style="margin-top:4px">Massa magra '+numMed(a.peso*(1-a.gordura/100))+' kg · massa gorda '+numMed(a.peso*a.gordura/100)+' kg</div>':'')+
-      (a.obs?'<div class="cmt">📝 '+esc(a.obs)+'</div>':'')+
+      (a.obs?'<div class="cmt">'+ic('prancheta')+' '+esc(a.obs)+'</div>':'')+
       (a.fotos&&a.fotos.length?'<div class="fotos-av">'+a.fotos.map(f=>'<button class="ft" data-act="verFoto" data-v="'+esc(f)+'" aria-label="Ver foto">'+imgFoto(f)+'</button>').join('')+'</div>':'')+'</div>';
   });
   if(varias)h+='<p class="mut sm-t" style="text-align:center">Os números pequenos mostram a diferença para a avaliação anterior.</p>';
@@ -2615,7 +2675,7 @@ async function hidratarArquivos(){
 function vMensagens(aid){
   const P=SES.papel==='personal',ms=mensagensDe(aid),eu=P?'personal':'aluno';
   let h='<div class="card">';
-  if(!ms.length)h+='<div class="empty" style="padding:14px 4px"><span class="ic">💬</span>'+(P?'Mande um recado para '+esc(primeiroNome((alunoDe(aid)||{}).nome))+'. Chega como aviso no celular.':'Nenhum recado ainda. Escreva para o seu Personal aqui embaixo.')+'</div>';
+  if(!ms.length)h+='<div class="empty" style="padding:14px 4px"><span class="ic">'+ic('bolha')+'</span>'+(P?'Mande um recado para '+esc(primeiroNome((alunoDe(aid)||{}).nome))+'. Chega como aviso no celular.':'Nenhum recado ainda. Escreva para o seu Personal aqui embaixo.')+'</div>';
   else{
     h+='<div class="chat">';let dia='';
     ms.slice(-100).forEach(m=>{
@@ -2624,7 +2684,7 @@ function vMensagens(aid){
     });
     h+='</div>';
   }
-  h+='<form data-sub="enviarMsg" data-aluno="'+esc(aid)+'" data-novo="'+novoId()+'" class="chat-env"><label class="b ic clip" aria-label="Mandar foto ou vídeo" title="Mandar foto ou vídeo">📎<input type="file" accept="image/*,video/*" data-chg="anexoMsg" data-id="'+esc(aid)+'" hidden></label><textarea id="msg-txt" maxlength="500" rows="1" placeholder="Escreva…" aria-label="Recado" data-inp="msgRasc" data-id="'+esc(aid)+'">'+esc(U.msgRasc[aid]||'')+'</textarea><button class="b p" type="submit">Enviar</button></form></div>';
+  h+='<form data-sub="enviarMsg" data-aluno="'+esc(aid)+'" data-novo="'+novoId()+'" class="chat-env"><label class="b ic clip" aria-label="Mandar foto ou vídeo" title="Mandar foto ou vídeo">'+ic('clipe')+'<input type="file" accept="image/*,video/*" data-chg="anexoMsg" data-id="'+esc(aid)+'" hidden></label><textarea id="msg-txt" maxlength="500" rows="1" placeholder="Escreva…" aria-label="Recado" data-inp="msgRasc" data-id="'+esc(aid)+'">'+esc(U.msgRasc[aid]||'')+'</textarea><button class="b p" type="submit">Enviar</button></form></div>';
   return h;
 }
 
@@ -2639,20 +2699,20 @@ function vAjustes(){
   const P=SES.papel==='personal';
   let h='<h2 class="h">Ajustes</h2>';
   if(P)h+='<div class="card"><b>Seu nome</b><div class="mut sm-t">Aparece na saudação.</div><div class="f" style="margin-top:8px;grid-template-columns:minmax(0,1fr) auto"><input id="aj-nome" maxlength="60" placeholder="Ex.: Danilo" value="'+esc(D.personal.nome)+'" aria-label="Seu nome"><button class="b p" data-act="salvarNome">Salvar</button></div></div>';
-  h+='<div class="card"><b>👤 Minha conta</b><div class="mut" style="margin-top:4px;word-break:break-all">'+esc(SES.email||'')+'</div><div class="btns"><button class="b sm" data-act="trocarSenha">Trocar senha</button></div></div>';
+  h+='<div class="card"><b>'+ic('usuario')+' Minha conta</b><div class="mut" style="margin-top:4px;word-break:break-all">'+esc(SES.email||'')+'</div><div class="btns"><button class="b sm" data-act="trocarSenha">Trocar senha</button></div></div>';
   const on=pushLigado();
-  h+='<div class="card"><div class="row"><b>🔔 Avisos no celular</b>'+(on?'<span class="tag ok">Ligados</span>':'')+'</div>'+
+  h+='<div class="card"><div class="row"><b>'+ic('sino')+' Avisos no celular</b>'+(on?'<span class="tag ok">Ligados</span>':'')+'</div>'+
     '<div class="mut" style="margin-top:4px">'+(P?'Receba um aviso quando um aluno terminar o treino (com o comentário dele) ou mandar um recado.':'Receba um lembrete às 7h nos dias de treino, um aviso quando o Personal mudar o seu treino e os recados dele.')+'</div>';
   if(!pushSuportado())h+='<div class="cmt" style="margin-top:8px">'+(ehIOS()&&!instalado()?'No iPhone, primeiro adicione o app à Tela de Início: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”. Abra o app pelo ícone e volte aqui.':'Este navegador não aceita avisos. Use o Chrome (Android) ou o Safari com o app na Tela de Início (iPhone).')+'</div>';
   else h+='<div class="btns">'+(on?'<button class="b sm" data-act="testarPush">Enviar teste</button><button class="b sm" data-act="desligarPush">Desligar</button>':'<button class="b sm p" data-act="ativarPush">Ativar avisos</button>')+'</div>';
   if(DB.modo==='demo')h+='<div class="mut sm-t" style="margin-top:8px">Na demonstração o aviso de teste aparece só neste celular.</div>';
   h+='</div>';
-  if(!P){const an=anamneseDe(SES.aluno_id);h+='<div class="card"><div class="row"><b>📋 Minha anamnese</b>'+(an?'<span class="tag ok">Respondida</span>':'<span class="tag warn">Falta responder</span>')+'</div><div class="mut" style="margin-top:4px">'+(an?'Respondida em '+dmy(an.atualizado_em)+'. Mudou algo na sua saúde? Atualize.':'Perguntas rápidas sobre a sua saúde para o seu Personal.')+'</div><div class="btns"><button class="b sm'+(an?'':' p')+'" data-act="anamnese">'+(an?'Atualizar':'Responder agora')+'</button></div></div>'}
-  if(P)h+='<div class="card"><b>⏱ Cronômetro de intervalos</b><div class="mut" style="margin-top:4px">HIIT, Tabata, circuito e EMOM, com som e vibração.</div><div class="btns"><button class="b sm" data-act="cronometro">Abrir cronômetro</button></div></div>';
-  if(!P)h+='<div class="card"><b>📶 Sem internet na academia?</b><div class="mut" style="margin-top:4px">Pode treinar assim mesmo: as séries ficam guardadas no celular e são enviadas sozinhas quando a internet voltar. Abra o app pelo menos uma vez com internet antes.</div></div>';
+  if(!P){const an=anamneseDe(SES.aluno_id);h+='<div class="card"><div class="row"><b>'+ic('prancheta')+' Minha anamnese</b>'+(an?'<span class="tag ok">Respondida</span>':'<span class="tag warn">Falta responder</span>')+'</div><div class="mut" style="margin-top:4px">'+(an?'Respondida em '+dmy(an.atualizado_em)+'. Mudou algo na sua saúde? Atualize.':'Perguntas rápidas sobre a sua saúde para o seu Personal.')+'</div><div class="btns"><button class="b sm'+(an?'':' p')+'" data-act="anamnese">'+(an?'Atualizar':'Responder agora')+'</button></div></div>'}
+  if(P)h+='<div class="card"><b>'+ic('cronometro')+' Cronômetro de intervalos</b><div class="mut" style="margin-top:4px">HIIT, Tabata, circuito e EMOM, com som e vibração.</div><div class="btns"><button class="b sm" data-act="cronometro">Abrir cronômetro</button></div></div>';
+  if(!P)h+='<div class="card"><b>'+ic('semrede')+' Sem internet na academia?</b><div class="mut" style="margin-top:4px">Pode treinar assim mesmo: as séries ficam guardadas no celular e são enviadas sozinhas quando a internet voltar. Abra o app pelo menos uma vez com internet antes.</div></div>';
   h+='<div class="card"><div class="row"><b>Tema</b><button class="b sm" data-act="tema">'+(temaAtual()==='dark'?'☀️ Usar claro':'🌙 Usar escuro')+'</button></div></div>';
-  if(!instalado())h+='<div class="card"><b>📲 Instalar no celular</b><div class="mut" style="margin-top:4px">'+(ehIOS()?'No Safari: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”.':'No Chrome: toque nos três pontinhos (⋮) e depois em “Instalar app” ou “Adicionar à tela inicial”.')+'</div></div>';
-  if(DB.modo==='demo')h+='<div class="card"><b>🧪 Modo demonstração</b><div class="mut" style="margin-top:4px">Todos os alunos e treinos são fictícios e ficam só neste aparelho.</div>'+(P?'<div class="btns"><button class="b sm" data-act="restaurarDemo">Restaurar dados de exemplo</button></div>':'')+'</div>';
+  if(!instalado())h+='<div class="card"><b>'+ic('celular')+' Instalar no celular</b><div class="mut" style="margin-top:4px">'+(ehIOS()?'No Safari: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”.':'No Chrome: toque nos três pontinhos (⋮) e depois em “Instalar app” ou “Adicionar à tela inicial”.')+'</div></div>';
+  if(DB.modo==='demo')h+='<div class="card"><b>'+ic('frasco')+' Modo demonstração</b><div class="mut" style="margin-top:4px">Todos os alunos e treinos são fictícios e ficam só neste aparelho.</div>'+(P?'<div class="btns"><button class="b sm" data-act="restaurarDemo">Restaurar dados de exemplo</button></div>':'')+'</div>';
   h+='<button class="b w" style="margin-top:6px" data-act="sair">Sair da conta</button>';
   h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Dia · uso interno<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
   return h;
@@ -2738,8 +2798,8 @@ function sheetExercicio(id,depois,rasc){
     '<label class="w">Nome<input id="fe-nome" maxlength="80" autocomplete="off" value="'+esc(e.nome)+'" placeholder="Ex.: Supino reto com barra"></label>'+
     '<label class="w">Grupo muscular<select id="fe-grupo"><option value="">Escolha…</option>'+GRUPOS.map(g=>'<option'+(g===e.grupo?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label>'+
     '<div class="w"><div class="mut" style="font-weight:600;font-size:13px;margin-bottom:6px">GIF ou vídeo do exercício</div><div id="fe-prev">'+previaMidia()+'</div>'+
-      '<button type="button" class="b p w" style="margin-top:8px" data-act="abrirBanco">🔎 Buscar no banco de exercícios (fotos)</button>'+
-      '<div class="up" style="margin-top:8px"><label class="b sm" style="cursor:pointer">📷 Enviar do celular<input type="file" id="fe-file" accept="image/gif,image/*,video/mp4,video/webm,video/quicktime" data-chg="arquivoMidia"></label>'+
+      '<button type="button" class="b p w" style="margin-top:8px" data-act="abrirBanco">'+ic('lupa')+' Buscar no banco de exercícios (fotos)</button>'+
+      '<div class="up" style="margin-top:8px"><label class="b sm" style="cursor:pointer">'+ic('camera')+' Enviar do celular<input type="file" id="fe-file" accept="image/gif,image/*,video/mp4,video/webm,video/quicktime" data-chg="arquivoMidia"></label>'+
       '<button type="button" class="b sm" data-act="midiaLimpar">Tirar</button></div>'+
       '<input id="fe-url" style="width:100%;margin-top:8px" inputmode="url" placeholder="ou cole um link (https://…)" aria-label="Link do GIF ou vídeo" data-inp="midiaUrl" value="'+esc(U.midiaEdit.indexOf('https://')===0?U.midiaEdit:'')+'">'+
       '<details style="margin-top:8px"><summary class="mut sm-t" style="cursor:pointer;min-height:32px;display:flex;align-items:center">Usar uma animação de demonstração</summary><div class="chips" style="flex-wrap:wrap">'+anims.map(k=>'<button type="button" data-act="midiaAnim" data-v="'+k+'">'+esc(ANIM_NOMES[k])+'</button>').join('')+'</div></details></div>'+
@@ -2774,7 +2834,7 @@ function filtroFedb(){
 function listaFedb(){
   if(!FEDB)return'<div class="empty">Carregando o banco de exercícios…</div>';
   const lst=filtroFedb();
-  if(!lst.length)return'<div class="card empty"><span class="ic">🔎</span>Nada encontrado. Tente outra palavra (ex.: supino, agachamento, rosca, remada).</div>';
+  if(!lst.length)return'<div class="card empty"><span class="ic">'+ic('lupa')+'</span>Nada encontrado. Tente outra palavra (ex.: supino, agachamento, rosca, remada).</div>';
   return'<div class="mut sm-t" style="margin:0 2px 6px">'+plural(lst.length,'exercício','exercícios')+(lst.length>40?' · mostrando 40, refine a busca':'')+'</div><div class="lst">'+lst.slice(0,40).map(x=>
     '<button class="it" data-act="escolherFedb" data-id="'+esc(x.id)+'">'+midiaHtml('fedb:'+x.id)+'<span class="tx"><b>'+esc(x.nome)+'</b><span>'+esc(x.grupo)+(x.equip?' · '+esc(x.equip):'')+'</span></span><span class="go">›</span></button>').join('')+'</div>';
 }
@@ -2792,7 +2852,7 @@ function sheetMidia(exId){
   const e=exDe(exId);if(!e)return;
   const link=e.midia_url&&ehLinkVideo(e.midia_url);
   abrirSheet(e.nome,
-    (link?'<div class="card empty"><span class="ic">▶️</span>O vídeo deste exercício abre em outra página.<div class="btns" style="justify-content:center"><a class="b p" href="'+esc(e.midia_url)+'" target="_blank" rel="noopener">Abrir vídeo</a></div></div>':midiaHtml(e.midia_url,'g'))+
+    (link?'<div class="card empty"><span class="ic">'+ic('play')+'</span>O vídeo deste exercício abre em outra página.<div class="btns" style="justify-content:center"><a class="b p" href="'+esc(e.midia_url)+'" target="_blank" rel="noopener">Abrir vídeo</a></div></div>':midiaHtml(e.midia_url,'g'))+
     (e.midia_url&&e.midia_url.indexOf('fedb:')===0?creditoFedb():'')+
     '<div class="tags" style="margin-top:10px"><span class="tag">'+esc(e.grupo)+'</span></div>'+
     (e.dica?'<div class="card" style="margin-top:10px"><div class="lbl" style="color:var(--mut)">Como fazer</div><div style="margin-top:4px;white-space:pre-wrap">'+esc(e.dica)+'</div></div>':''));
@@ -2851,7 +2911,7 @@ function sheetModelo(id){
 function sheetAplicarModelo(alunoId){
   const ms=(D.modelos||[]).filter(m=>treinosDoModelo(m.id).length).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
   abrirSheet('Usar um modelo',
-    ms.length?'<p class="mut" style="margin-top:0">Os treinos do modelo são copiados para '+esc(primeiroNome(alunoDe(alunoId).nome))+'. Os treinos atuais continuam. Depois é só ajustar as cargas.</p><div class="lst">'+ms.map(m=>'<button class="it" data-act="escolherModelo" data-de="'+esc(m.id)+'" data-para="'+esc(alunoId)+'"><span class="em" aria-hidden="true">📋</span><span class="tx"><b>'+esc(m.nome)+'</b><span>'+esc(treinosDoModelo(m.id).map(t=>t.nome).join(', '))+'</span></span><span class="go">›</span></button>').join('')+'</div>'
+    ms.length?'<p class="mut" style="margin-top:0">Os treinos do modelo são copiados para '+esc(primeiroNome(alunoDe(alunoId).nome))+'. Os treinos atuais continuam. Depois é só ajustar as cargas.</p><div class="lst">'+ms.map(m=>'<button class="it" data-act="escolherModelo" data-de="'+esc(m.id)+'" data-para="'+esc(alunoId)+'"><span class="ico-c" aria-hidden="true">'+ic('prancheta')+'</span><span class="tx"><b>'+esc(m.nome)+'</b><span>'+esc(treinosDoModelo(m.id).map(t=>t.nome).join(', '))+'</span></span><span class="go">›</span></button>').join('')+'</div>'
     :'<div class="empty">Nenhum modelo com treino ainda. Crie em Alunos → Modelos, ou salve os treinos de um aluno como modelo.</div>');
 }
 function sheetAplicarEmAluno(modeloId){
@@ -2869,7 +2929,7 @@ function sheetSalvarComoModelo(alunoId){
 }
 function fotosForm(){
   return'<div class="fotos-av">'+U.avFotos.map((f,i)=>'<div class="ft">'+imgFoto(f)+'<button type="button" class="x" data-act="tirarFotoAv" data-n="'+i+'" aria-label="Tirar foto">✕</button></div>').join('')+'</div>'+
-    (U.avFotos.length<4?'<div class="up" style="margin-top:8px"><label class="b sm" style="cursor:pointer">📷 Adicionar foto<input type="file" accept="image/*" data-chg="fotoAv"></label></div>':'');
+    (U.avFotos.length<4?'<div class="up" style="margin-top:8px"><label class="b sm" style="cursor:pointer">'+ic('camera')+' Adicionar foto<input type="file" accept="image/*" data-chg="fotoAv"></label></div>':'');
 }
 function sheetAvaliacao(id,aid){
   const a=id?(D.avaliacoes||[]).find(x=>x.id===id):null;
@@ -2937,11 +2997,11 @@ function sheetAnamnese(aid){
 }
 function vAnamnese(aid){
   const an=anamneseDe(aid),a=alunoDe(aid);
-  if(!an)return'<div class="card empty"><span class="ic">📋</span>'+esc(primeiroNome(a.nome))+' ainda não respondeu a anamnese.<div class="btns" style="justify-content:center"><button class="b sm p" data-act="anamnese" data-id="'+esc(aid)+'">Preencher agora</button><button class="b sm" data-act="pedirAnamnese" data-id="'+esc(aid)+'">Pedir pelo recado</button></div></div>';
+  if(!an)return'<div class="card empty"><span class="ic">'+ic('prancheta')+'</span>'+esc(primeiroNome(a.nome))+' ainda não respondeu a anamnese.<div class="btns" style="justify-content:center"><button class="b sm p" data-act="anamnese" data-id="'+esc(aid)+'">Preencher agora</button><button class="b sm" data-act="pedirAnamnese" data-id="'+esc(aid)+'">Pedir pelo recado</button></div></div>';
   const sims=PARQ.filter((q,i)=>an.parq[i]),r=an.respostas||{},idade=idadeEm(an.nascimento);
   let h='<div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="min-width:0"><b>Anamnese</b><div class="mut sm-t">'+(an.atualizado_por==='personal'?'Preenchida por você':'Respondida pelo aluno')+' em '+dmy(an.atualizado_em)+'</div></div><button class="b sm" data-act="anamnese" data-id="'+esc(aid)+'">Editar</button></div>'+
     '<div class="tags">'+(idade!=null?'<span class="tag">'+idade+' anos</span>':'')+(an.sexo?'<span class="tag">'+(an.sexo==='F'?'Feminino':'Masculino')+'</span>':'')+(r.aceite?'<span class="tag ok">Declarou que é verdade</span>':'')+'</div>';
-  h+=sims.length?'<div class="cmt" style="background:var(--bad-bg);color:var(--bad-ink)"><b>⚠️ Respondeu SIM em:</b>'+sims.map(q=>'<div style="margin-top:4px">• '+esc(q)+'</div>').join('')+'<div style="margin-top:6px">Peça liberação médica antes de treinos intensos.</div></div>'
+  h+=sims.length?'<div class="cmt" style="background:var(--bad-bg);color:var(--bad-ink)"><b>'+ic('alerta')+' Respondeu SIM em:</b>'+sims.map(q=>'<div style="margin-top:4px">• '+esc(q)+'</div>').join('')+'<div style="margin-top:6px">Peça liberação médica antes de treinos intensos.</div></div>'
     :(an.parq||[]).length?'<div class="tags"><span class="tag ok">Questionário de saúde: tudo NÃO</span></div>':'';
   const resp=CAMPOS_ANA.filter(c=>r[c[0]]);
   if(resp.length)h+='<div class="ses-det" style="margin-top:10px">'+resp.map(c=>'<div style="padding:6px 0;border-top:1px dashed var(--ln)"><div class="mut sm-t">'+esc(c[1])+'</div><div style="white-space:pre-wrap;word-break:break-word">'+esc(r[c[0]])+'</div></div>').join('')+'</div>';
@@ -2962,7 +3022,7 @@ function vPFinanceiro(){
   if(atrasos.length)h+='<h3 class="h">Atrasadas</h3><div class="lst">'+atrasos.map(x=>linhaFin(x.a,x.s)).join('')+'</div>';
   if(abertos.length)h+='<h3 class="h">A vencer</h3><div class="lst">'+abertos.map(x=>linhaFin(x.a,x.s)).join('')+'</div>';
   if(pagos.length)h+='<h3 class="h">Pagas</h3><div class="lst">'+pagos.map(x=>linhaFin(x.a,x.s)).join('')+'</div>';
-  if(!sit.length&&!atrasos.length)h+='<div class="card empty"><span class="ic">💰</span>Nenhuma mensalidade neste mês. Cadastre a mensalidade de cada aluno aqui embaixo.</div>';
+  if(!sit.length&&!atrasos.length)h+='<div class="card empty"><span class="ic">'+ic('carteira')+'</span>Nenhuma mensalidade neste mês. Cadastre a mensalidade de cada aluno aqui embaixo.</div>';
   if(sem.length)h+='<h3 class="h">Sem mensalidade cadastrada</h3><div class="lst">'+sem.map(a=>'<button class="it" data-act="cobranca" data-id="'+esc(a.id)+'"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+(cobrancaDe(a.id)?'Cobrança pausada':'Toque para definir valor e vencimento')+'</span></span><span class="go">+</span></button>').join('')+'</div>';
   h+='<p class="mut sm-t" style="text-align:center;margin-top:14px">Só você vê o financeiro. Toque no nome do aluno para mudar valor, vencimento ou WhatsApp.</p>';
   return h;
@@ -3017,7 +3077,7 @@ function sheetCronometro(){
     '<div class="chips" style="flex-wrap:wrap">'+TIMER_PRESETS.map((x,i)=>'<button type="button" data-act="timerPreset" data-v="'+i+'">'+esc(x[0])+'</button>').join('')+'</div>'+
     '<form data-sub="timerIniciar"><div class="f f3"><label>Trabalho (s)<input id="tm-t" inputmode="numeric" maxlength="3" data-inp="tmCalc" value="'+c.t+'"></label><label>Descanso (s)<input id="tm-d" inputmode="numeric" maxlength="3" data-inp="tmCalc" value="'+c.d+'"></label><label>Rodadas<input id="tm-r" inputmode="numeric" maxlength="2" data-inp="tmCalc" value="'+c.r+'"></label></div>'+
     '<div class="mut sm-t" id="tm-tot" style="margin-top:8px">Total: '+relogio(totalTimer(c))+' (com 10 s para se preparar)</div>'+
-    '<button class="b p w" type="submit" style="margin-top:12px;min-height:50px">▶ Começar</button></form>');
+    '<button class="b p w" type="submit" style="margin-top:12px;min-height:50px">'+ic('play')+' Começar</button></form>');
 }
 function lerCfgTimer(){
   const t=parseInt(val('tm-t'),10),d=parseInt(val('tm-d'),10)||0,r=parseInt(val('tm-r'),10);
@@ -3057,7 +3117,7 @@ function tickTimer(){
   const prox=TM.fase==='work'?(TM.rod<c.r?(c.d?'Depois: descanso de '+c.d+' s':'Depois: rodada '+(TM.rod+1)):'Última rodada!'):TM.fase==='rest'?'Depois: rodada '+(TM.rod+1)+' de '+c.r:'Começa com '+c.t+' s de trabalho';
   const pct=TM.dur?Math.min(100,Math.max(0,100-rest*1000/TM.dur*100)):0;
   el.innerHTML='<div class="tm-fase">'+nome+'</div><div class="tm-t">'+relogio(rest)+'</div><div class="tm-rod">Rodada '+Math.min(TM.rod,c.r)+' de '+c.r+'</div><div class="tm-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div><div class="tm-prox">'+esc(prox)+'</div>'+
-    '<div class="tm-bts"><button data-act="timerPausa">'+(TM.pausa?'▶ Continuar':'⏸ Pausar')+'</button><button data-act="timerPular">Pular ⏭</button><button data-act="timerSair">Encerrar</button></div>';
+    '<div class="tm-bts"><button data-act="timerPausa">'+(TM.pausa?ic('play')+' Continuar':ic('pausa')+' Pausar')+'</button><button data-act="timerPular">Pular '+ic('pular')+'</button><button data-act="timerSair">Encerrar</button></div>';
 }
 function fecharTimer(){TM=null;clearInterval(TMt);const el=$('#timer');el.hidden=true;el.innerHTML='';document.body.classList.remove('sheet-on');try{if(TMlock){TMlock.release();TMlock=null}}catch(e){}}
 function sheetFinalizar(sid){
@@ -3363,7 +3423,7 @@ document.addEventListener('submit',e=>{
   Promise.resolve(fn(f)).finally(()=>{delete f.dataset.ocupado;bts.forEach((b,i)=>{b.disabled=false;b.textContent=txts[i]})});
 });
 /* exercício com uma foto só: a segunda (que não existe) some em vez de aparecer quebrada */
-document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;if(t.classList.contains('f2'))t.remove();else if(t.parentNode&&t.parentNode.classList.contains('fotos')){const m=t.parentNode;m.classList.remove('fotos');m.textContent='🏋️'}},true);
+document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;if(t.classList.contains('f2'))t.remove();else if(t.parentNode&&t.parentNode.classList.contains('fotos')){const m=t.parentNode;m.classList.remove('fotos');m.innerHTML=ic('haltere')}},true);
 document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if(el&&INP[el.dataset.inp])INP[el.dataset.inp](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#msgbox').hidden)fecharMsg();else if(!$('#sheet').hidden)fecharSheet()}});

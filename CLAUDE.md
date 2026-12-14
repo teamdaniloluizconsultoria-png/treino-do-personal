@@ -42,7 +42,7 @@
 
 ## 4. Visual ("iOS Liquid Glass", igual ao Diário)
 - Cores claro: fundo `#F2F2F7`, superfície `rgba(255,255,255,.78)`, texto `#111318`/`#6E6E73`, acento `#10B981` (`#059669`), botão primário `#111318`. Escuro: fundo `#0B0D11`, superfície `rgba(24,27,34,.74)`, texto `#F5F5F7`, botão primário `#10B981` com texto `#051B11`.
-- Tema claro/escuro com o botão de sol (canto superior direito), salvo em `localStorage` `treino_personal_theme`.
+- Tema claro/escuro em Ajustes → App → Tema (Claro | Escuro; o botão de sol do cabeçalho saiu a pedido do Danilo em 2026-12-14; antes de entrar segue o tema do celular), salvo em `localStorage` `treino_personal_theme`.
 - Logo 3D no padrão do ícone do Diário (`logoSvg(uid, quadrado)` no index.html): "T" escuro com volume (face em degradê, lateral e sombra) e check verde brilhante em 3D (classe `.pulse-clock-hand`, gira a cada 10 s em torno do vértice 73,85). `favicon.svg` e os PNGs saem do mesmo desenho com `node ferramentas/icones.js`. Menu de baixo em pílula, sem logo.
 
 ## 5. Funções da primeira versão

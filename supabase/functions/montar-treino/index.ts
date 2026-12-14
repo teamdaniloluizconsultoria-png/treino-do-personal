@@ -25,6 +25,38 @@ const TXT: Record<string, Record<string, string>> = {
 };
 const um = (k: string, v: unknown) => { const s = String(v ?? ""); if (!(s in TXT[k])) throw new Error("ficha inválida: " + k); return s; };
 
+/* ---------- economia: manda para a IA só os exercícios possíveis para esta ficha ---------- */
+const sem = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// equipamentos que o exercício pede (mesmos códigos da ficha; m = máquina/cabo/aparelho de academia)
+function pede(nome: string, dica: string): Set<string> {
+  const n = sem(nome), d = sem(dica), r = new Set<string>();
+  if (/na maquina|no cabo|medicine ball/.test(d) || /maquina|cabo|polia|smith|leg press|cadeira (extensora|flexora|adutora|abdutora)|mesa flexora|crossover|puxada|pulldown|voador|hack|eliptico|escada \(|remo \(|face pull|corda naval|treno|pneu|marreta|tora|barril|pedra|riquixa|canga|corrente|cavalinho|landmine|medicine ball|bosu|trx|suspens|prowler|argola|paralela/.test(n)) r.add("m");
+  if (/com halteres|com halter/.test(d) || /halter/.test(n)) r.add("h");
+  if (/barra fixa|muscle up|barra assistida/.test(n)) r.add("f");
+  if (/com barra/.test(d) || (/barra/.test(n) && !/barra fixa|barra t\b|barra v\b|barra assistida/.test(n))) r.add("b");
+  if (/com elastico/.test(d) || /elastic/.test(n)) r.add("e");
+  if (/com kettlebell/.test(d) || /kettlebell/.test(n)) r.add("k");
+  if (/bola suica/.test(d + " " + n)) r.add("s");
+  if (/esteira/.test(n)) r.add("E");
+  if (/bicicleta ergometrica|bike/.test(n)) r.add("B");
+  if (/pular corda/.test(n)) r.add("C");
+  return r;
+}
+function filtrarBiblioteca(exs: { id: string; nome: string; grupo: string; dica: string; midia_url?: string }[], f: Record<string, unknown>) {
+  const local = String(f.local), nivel = String(f.nivel), tem = new Set<string>(local === "academia" ? ["m", "h", "b", "f", "e", "k", "n", "s", "E", "B", "C"] : local === "casa_eq" && Array.isArray(f.equip) ? (f.equip as string[]) : []);
+  return exs.filter((e) => {
+    const n = sem(e.nome), d = sem(e.dica || "");
+    if (/^(alongamento|levantamento olimpico|strongman|powerlifting)\./.test(d) || /rolo de liberacao/.test(d)) return false;
+    if (/^(alongamento|liberacao miofascial)/.test(n)) return false;
+    if (nivel !== "avancado" && /nivel: avancado/.test(d)) return false;
+    if (e.midia_url === "") return false;   // sem foto nem vídeo: o aluno não teria como ver o movimento
+    if (/^pliometria/.test(d) && !["emagrecimento", "saude"].includes(String(f.objetivo))) return false;
+    if (f.impacto && (/^pliometria/.test(d) || /salto|saltit|polichinelo|burpee|pular corda|skipping|corrida parada|patinador/.test(n))) return false;
+    for (const c of pede(e.nome, e.dica || "")) if (!tem.has(c)) return false;
+    return true;
+  });
+}
+
 function descreverFicha(f: Record<string, unknown>): string {
   const dias = Number(f.dias);
   if (!(dias >= 1 && dias <= 6)) throw new Error("ficha inválida: dias");
@@ -116,24 +148,30 @@ Deno.serve(async (req) => {
   const chave = Deno.env.get("ANTHROPIC_API_KEY");
   if (!chave) return resp({ erro: "sem_chave" }, 503);
 
-  let ficha: string;
+  let ficha: string, fichaBruta: Record<string, unknown>;
   try {
     const body = await req.json();
-    ficha = descreverFicha(body?.ficha || {});
+    fichaBruta = body?.ficha || {};
+    ficha = descreverFicha(fichaBruta);
   } catch (e) {
     return resp({ erro: (e as Error).message || "pedido inválido" }, 400);
   }
 
-  // biblioteca (o RLS libera para o Personal); número curto no lugar do id
-  const exs: { id: string; nome: string; grupo: string }[] = [];
+  // biblioteca (o RLS libera para o Personal), só o que serve para esta ficha; número curto no lugar do id
+  const todos: { id: string; nome: string; grupo: string; dica: string; midia_url: string }[] = [];
   for (let de = 0; ; de += 1000) {
-    const { data, error } = await sb.from("exercicios").select("id,nome,grupo").order("nome").range(de, de + 999);
+    const { data, error } = await sb.from("exercicios").select("id,nome,grupo,dica,midia_url").order("nome").range(de, de + 999);
     if (error) return resp({ erro: "Não consegui ler a biblioteca." }, 500);
-    exs.push(...(data || []));
+    todos.push(...(data || []));
     if (!data || data.length < 1000) break;
   }
-  if (!exs.length) return resp({ erro: "A biblioteca está vazia." }, 400);
-  const biblioteca = exs.map((e, i) => `${i + 1}|${e.nome}|${e.grupo}`).join("\n");
+  if (!todos.length) return resp({ erro: "A biblioteca está vazia." }, 400);
+  let exs = filtrarBiblioteca(todos, fichaBruta);
+  if (exs.length < 25) exs = todos;   // filtro apertado demais: manda tudo
+  // agrupado por grupo muscular (economiza texto): "## Peito" e depois "número|nome"
+  const porGrupo: Record<string, string[]> = {};
+  exs.forEach((e, i) => { (porGrupo[e.grupo] ||= []).push(`${i + 1}|${e.nome}`); });
+  const biblioteca = Object.keys(porGrupo).sort().map((g) => "## " + g + "\n" + porGrupo[g].join("\n")).join("\n");
 
   const client = new Anthropic({ apiKey: chave });
   let texto = "";
@@ -143,11 +181,11 @@ Deno.serve(async (req) => {
       max_tokens: 32000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
       // a biblioteca muda pouco: fica no início, com cache, para as próximas montagens saírem mais baratas
       system: [
         { type: "text", text: SISTEMA },
-        { type: "text", text: "Biblioteca (número|nome|grupo):\n" + biblioteca, cache_control: { type: "ephemeral" } },
+        { type: "text", text: "Biblioteca (só os exercícios possíveis para este aluno; número|nome, por grupo):\n" + biblioteca, cache_control: { type: "ephemeral" } },
       ],
       messages: [{ role: "user", content: "Monte os treinos para esta ficha:\n" + ficha }],
     }).finalMessage();
@@ -155,7 +193,7 @@ Deno.serve(async (req) => {
     if (msg.stop_reason === "max_tokens") return resp({ erro: "A resposta da IA ficou grande demais. Tente de novo." }, 502);
     for (const b of msg.content) if (b.type === "text") texto += b.text;
     // só números de uso (sem dados do aluno), para acompanhar o custo nos registros da função
-    console.log(JSON.stringify({ uso: msg.usage, modelo: msg.model }));
+    console.log(JSON.stringify({ uso: msg.usage, modelo: msg.model, exercicios_enviados: exs.length }));
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) return resp({ erro: "chave_invalida" }, 503);
     if (e instanceof Anthropic.RateLimitError) return resp({ erro: "Muitos pedidos agora. Espere um minuto e tente de novo." }, 429);

@@ -1022,3 +1022,18 @@ REVOKE EXECUTE ON FUNCTION public.salvar_anamnese(uuid, jsonb), public.enviar_me
   public.finalizar_sessao(uuid, int, text, timestamptz, int, text[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.salvar_anamnese(uuid, jsonb), public.enviar_mensagem(uuid, text, uuid, text),
   public.finalizar_sessao(uuid, int, text, timestamptz, int, text[]) TO authenticated;
+-- =====================================================================
+-- Ficha de treino (montagem automática) — pedido do Danilo, 2026-12-14
+-- Uma por aluno; só o Personal lê e grava. O app usa a ficha para montar
+-- os treinos com regras (sem IA paga); o Personal ajusta depois.
+-- =====================================================================
+CREATE TABLE public.fichas_treino (
+  aluno_id      uuid PRIMARY KEY REFERENCES public.alunos(id) ON DELETE CASCADE,
+  dados         jsonb NOT NULL CHECK (jsonb_typeof(dados) = 'object' AND pg_column_size(dados) <= 4000),
+  atualizado_em timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.fichas_treino ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.fichas_treino FROM anon;
+REVOKE TRUNCATE, TRIGGER, REFERENCES ON public.fichas_treino FROM authenticated;
+CREATE POLICY ficha_all ON public.fichas_treino FOR ALL TO authenticated
+  USING ((SELECT public.eh_personal())) WITH CHECK ((SELECT public.eh_personal()));

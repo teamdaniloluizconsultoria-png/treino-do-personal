@@ -519,6 +519,21 @@ button.rw{cursor:pointer}
 .seg-t button{border:0;background:none;color:var(--mut);font-family:inherit;font-size:13px;font-weight:600;line-height:1;padding:8px 11px;border-radius:999px;min-height:32px;cursor:pointer}
 .seg-t button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .b.sair{color:var(--bad-ink)}
+.fx-t{font-size:13px;font-weight:700;color:var(--mut);margin:14px 2px 6px}
+.opc{display:flex;flex-wrap:wrap;gap:7px}
+.opc label{position:relative;display:inline-flex}
+.opc input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.opc span{display:inline-flex;align-items:center;min-height:36px;padding:7px 13px;border-radius:999px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font-size:14.5px;font-weight:600;cursor:pointer;user-select:none}
+.opc input:checked+span{background:var(--ac-soft);color:var(--ac-ink);border-color:var(--ac)}
+.opc input:focus-visible+span{outline:2px solid var(--ac);outline-offset:2px}
+.opc.num span{min-width:44px;justify-content:center}
+.opc.col{flex-direction:column}
+.opc.col label,.opc.col span{width:100%}
+.opc.col span{border-radius:12px;font-weight:500}
+.card.ficha .ico-c{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ac-soft);color:var(--ac-ink);margin-right:10px}
+.card.gen{padding:12px 14px;margin-bottom:10px}
+.card.gen ol{margin:8px 0 0;padding-left:20px}
+.card.gen li{margin:5px 0;font-size:14px;line-height:1.35}
 .mais-ex{display:block;width:100%;margin:10px 0 4px}
 .svi{width:1.2em;height:1.2em;flex:0 0 auto;vertical-align:-.22em;display:inline-block}
 nav button.tab-btn .i{display:flex;align-items:center;justify-content:center;height:24px}
@@ -1165,7 +1180,7 @@ const DBDemo={
     if(!s)throw new Error('Sessão expirada. Entre de novo.');
     if(!s.conta_id||!B.contas.some(c=>c.id===s.conta_id)){guardarSessao(null);throw new Error('Sua sessão terminou. Entre de novo com e-mail e senha.')}
     fecharAbandonadas(B);
-    if(s.papel==='personal')return copia({personal:B.personal,alunos:B.alunos.map(a=>{const c=B.contas.find(x=>x.aluno_id===a.id);return Object.assign({},a,{conta_email:c?c.email:null,conta_ok:c?c.confirmado:false})}),modelos:B.modelos,exercicios:B.exercicios,treinos:B.treinos,itens:B.itens,sessoes:B.sessoes,series:B.series,avaliacoes:B.avaliacoes,mensagens:B.mensagens,anamneses:B.anamneses,cobrancas:B.cobrancas,pagamentos:B.pagamentos});
+    if(s.papel==='personal')return copia({personal:B.personal,alunos:B.alunos.map(a=>{const c=B.contas.find(x=>x.aluno_id===a.id);return Object.assign({},a,{conta_email:c?c.email:null,conta_ok:c?c.confirmado:false})}),modelos:B.modelos,exercicios:B.exercicios,treinos:B.treinos,itens:B.itens,sessoes:B.sessoes,series:B.series,avaliacoes:B.avaliacoes,mensagens:B.mensagens,anamneses:B.anamneses,cobrancas:B.cobrancas,pagamentos:B.pagamentos,fichas:B.fichas||[]});
     const a=B.alunos.find(x=>x.id===s.aluno_id);
     if(!a||!a.ativo){guardarSessao(null);throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
     const trs=B.treinos.filter(t=>t.aluno_id===a.id),tids=trs.map(t=>t.id);
@@ -1173,7 +1188,7 @@ const DBDemo={
     const ses=B.sessoes.filter(x=>x.aluno_id===a.id),sids=ses.map(x=>x.id);
     const {codigo,obs,...alunoVisivel}=a; /* código e anotações do Personal não vão para o aluno */
     return copia({personal:{nome:B.personal.nome},alunos:[alunoVisivel],modelos:[],exercicios:B.exercicios,treinos:trs,itens:its,sessoes:ses,series:B.series.filter(x=>sids.indexOf(x.sessao_id)>=0),
-      avaliacoes:B.avaliacoes.filter(x=>x.aluno_id===a.id),mensagens:B.mensagens.filter(x=>x.aluno_id===a.id),anamneses:B.anamneses.filter(x=>x.aluno_id===a.id),cobrancas:[],pagamentos:[]});
+      avaliacoes:B.avaliacoes.filter(x=>x.aluno_id===a.id),mensagens:B.mensagens.filter(x=>x.aluno_id===a.id),anamneses:B.anamneses.filter(x=>x.aluno_id===a.id),cobrancas:[],pagamentos:[],fichas:[]});
   },
   async salvarPerfil(nome){exigePersonal();const B=Mock.base();B.personal.nome=txt(nome,60,'o nome');Mock.salvar()},
   async salvarAluno(a){
@@ -1192,7 +1207,7 @@ const DBDemo={
     B.itens=B.itens.filter(i=>tids.indexOf(i.treino_id)<0);B.treinos=B.treinos.filter(t=>t.aluno_id!==id);
     B.series=B.series.filter(s=>sids.indexOf(s.sessao_id)<0);B.sessoes=B.sessoes.filter(s=>s.aluno_id!==id);
     B.avaliacoes=B.avaliacoes.filter(x=>x.aluno_id!==id);B.mensagens=B.mensagens.filter(x=>x.aluno_id!==id);
-    B.anamneses=B.anamneses.filter(x=>x.aluno_id!==id);B.cobrancas=B.cobrancas.filter(x=>x.aluno_id!==id);B.pagamentos=B.pagamentos.filter(x=>x.aluno_id!==id);
+    B.fichas=(B.fichas||[]).filter(x=>x.aluno_id!==id);B.anamneses=B.anamneses.filter(x=>x.aluno_id!==id);B.cobrancas=B.cobrancas.filter(x=>x.aluno_id!==id);B.pagamentos=B.pagamentos.filter(x=>x.aluno_id!==id);
     B.contas=B.contas.filter(c=>c.aluno_id!==id);B.alunos=B.alunos.filter(a=>a.id!==id);Mock.salvar();
   },
   async salvarExercicio(e){
@@ -1382,6 +1397,25 @@ const DBDemo={
     const o=validarAnamnese(dados),resp={};CAMPOS_ANA.forEach(c=>{if(o[c[0]])resp[c[0]]=o[c[0]]});if(o.aceite)resp.aceite=true;
     const r={aluno_id:aid,nascimento:o.nascimento||null,sexo:o.sexo||null,parq:o.parq,respostas:resp,atualizado_em:new Date().toISOString(),atualizado_por:s.papel==='personal'?'personal':'aluno'};
     B.anamneses=B.anamneses.filter(x=>x.aluno_id!==aid);B.anamneses.push(r);Mock.salvar();return copia(r);
+  },
+  /* ---- ficha de treino e montagem automática (só o Personal) ---- */
+  async salvarFicha(alunoId,f){
+    exigePersonal();await espera(60);const B=Mock.base();if(!B.alunos.find(a=>a.id===alunoId))throw new Error('Aluno não encontrado.');
+    const x={aluno_id:alunoId,dados:validarFicha(f),atualizado_em:new Date().toISOString()};
+    B.fichas=(B.fichas||[]).filter(y=>y.aluno_id!==alunoId);B.fichas.push(x);Mock.salvar();return copia(x);
+  },
+  async criarTreinosGerados(alunoId,plano,trocar){
+    exigePersonal();await espera(120);const B=Mock.base();if(!B.alunos.find(a=>a.id===alunoId))throw new Error('Aluno não encontrado.');
+    if(plano.some(t=>B.treinos.find(x=>x.id===t.id)))return plano.length;   /* pedido repetido */
+    let velhos=B.treinos.filter(t=>t.aluno_id===alunoId);
+    if(trocar){const ids=velhos.map(t=>t.id);B.itens=B.itens.filter(i=>ids.indexOf(i.treino_id)<0);B.treinos=B.treinos.filter(t=>t.aluno_id!==alunoId);B.sessoes.forEach(x=>{if(ids.indexOf(x.treino_id)>=0)x.treino_id=null});velhos=[]}
+    if(velhos.length+plano.length>12)throw new Error(limiteTreinos({aluno_id:alunoId}));
+    let ordem=velhos.reduce((m,x)=>Math.max(m,x.ordem),0);
+    plano.forEach(t=>{
+      B.treinos.push({id:t.id,aluno_id:alunoId,modelo_id:null,nome:txt(t.nome,40,'o nome do treino',true),foco:txt(t.foco,80,'o foco'),obs:txt(t.obs,300,'a orientação'),dias:diasOk(t.dias),ordem:++ordem});
+      t.itens.forEach(i=>{if(!B.exercicios.find(e=>e.id===i.exercicio_id))throw new Error('Exercício não encontrado.');B.itens.push({id:i.id,treino_id:t.id,exercicio_id:i.exercicio_id,ordem:i.ordem,series:i.series,reps:i.reps,carga:null,descanso:i.descanso,metodo:'Normal',obs:i.obs})});
+    });
+    Mock.salvar();return plano.length;
   },
   /* ---- financeiro (só o Personal) ---- */
   async salvarCobranca(alunoId,c){
@@ -1587,6 +1621,7 @@ const DBSupa={
         q.pe=sb.from('personal').select('nome').eq('user_id',s.conta_id).maybeSingle().then(ok);
         q.mo=todas(()=>sb.from('modelos').select('id,nome,obs,criado_em').order('nome'));
         q.cb=todas(()=>sb.from('cobrancas').select('aluno_id,valor,dia_vencimento,telefone,desde,ativo,obs').order('aluno_id'));
+        q.fi=todas(()=>sb.from('fichas_treino').select('aluno_id,dados,atualizado_em').order('aluno_id'));
         q.pg=todas(()=>sb.from('pagamentos').select('id,aluno_id,referencia,valor,pago_em,forma,obs,criado_em').order('referencia',{ascending:false}));
       }else{
         q.al=sb.from('alunos').select('id,nome,objetivo,treino_ate,ativo,criado_em').then(ok);
@@ -1596,7 +1631,7 @@ const DBSupa={
       if(s.papel==='aluno'&&!r.al.length){await sb.auth.signOut();SUPA_SES=null;limparOffline();throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
       const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||'')},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
         sessoes:r.se.map(x=>Object.assign({},x,{dor_locais:x.dor_locais||[]})),series:r.sr.map(numSerie),avaliacoes:r.av.map(numAvaliacao),mensagens:r.ms,
-        anamneses:r.an,cobrancas:(r.cb||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),pagamentos:(r.pg||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)}))};
+        anamneses:r.an,cobrancas:(r.cb||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),pagamentos:(r.pg||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),fichas:r.fi||[]};
       if(s.papel==='aluno')guardarOffline(s,dados);
       return dados;
     }catch(e){
@@ -1758,6 +1793,25 @@ const DBSupa={
   async salvarAnamnese(alunoId,dados){
     const o=validarAnamnese(dados);
     return ok(await sb.rpc('salvar_anamnese',{p_aluno:alunoId||null,p_dados:o}));
+  },
+  /* ---- ficha de treino e montagem automática (o RLS libera só o Personal) ---- */
+  async salvarFicha(alunoId,f){
+    return ok(await sb.from('fichas_treino').upsert({aluno_id:alunoId,dados:validarFicha(f),atualizado_em:new Date().toISOString()},{onConflict:'aluno_id'}).select('aluno_id,dados,atualizado_em').single());
+  },
+  async criarTreinosGerados(alunoId,plano,trocar){
+    const velhos=D.treinos.filter(t=>t.aluno_id===alunoId&&plano.every(p=>p.id!==t.id));
+    if(!trocar&&velhos.length+plano.length>12)throw new Error(limiteTreinos({aluno_id:alunoId}));
+    /* com muitos treinos antigos, apaga antes (o limite é 12); senão cria os novos primeiro e só depois apaga os antigos */
+    const apagarVelhos=async()=>{if(velhos.length)ok(await sb.from('treinos').delete().in('id',velhos.map(t=>t.id)))};
+    if(trocar&&velhos.length+plano.length>12)await apagarVelhos();
+    let ordem=trocar?0:velhos.reduce((m,x)=>Math.max(m,x.ordem),0);
+    for(const t of plano){
+      await inserirUmaVez('treinos',{id:t.id,aluno_id:alunoId,modelo_id:null,nome:txt(t.nome,40,'o nome do treino',true),foco:txt(t.foco,80,'o foco'),obs:txt(t.obs,300,'a orientação'),dias:diasOk(t.dias),ordem:++ordem},'id');
+      const its=t.itens.map(i=>({id:i.id,treino_id:t.id,exercicio_id:i.exercicio_id,ordem:i.ordem,series:i.series,reps:i.reps,carga:null,descanso:i.descanso,metodo:'Normal',obs:i.obs}));
+      if(its.length){const r=await sb.from('treino_itens').insert(its);if(r.error&&r.error.code!=='23505')throw erroBanco(r.error)}
+    }
+    if(trocar)await apagarVelhos();
+    return plano.length;
   },
   /* ---- financeiro (o RLS libera só o Personal) ---- */
   async salvarCobranca(alunoId,c){
@@ -2334,7 +2388,10 @@ function vPAluno(){
   if(U.sub==='avaliacao')return h+vAvaliacoes(a.id,true);
   if(U.sub==='recados')return h+vMensagens(a.id);
   if(U.sub==='anamnese')return h+vAnamnese(a.id);
-  const trs=treinosDe(a.id);
+  const trs=treinosDe(a.id),fi=fichaDe(a.id);
+  h+='<div class="card ficha"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ico-c" aria-hidden="true">'+ic('prancheta')+'</span><div style="min-width:0;flex:1"><b>Montar treino automático</b><div class="mut sm-t" style="margin-top:2px">'+
+     (fi?esc(fichaResumo(fi)):'Preencha a ficha (objetivo, nível, dias, local e lesões) e o app monta os treinos para você ajustar.')+'</div>'+(fi&&fi.obs?'<div class="cmt" style="margin-top:6px">'+esc(fi.obs)+'</div>':'')+'</div></div>'+
+     '<div class="btns"><button class="b sm p" data-act="montarTreino" data-id="'+esc(a.id)+'">'+(fi?'Montar treino':'Preencher ficha')+'</button>'+(fi?'<button class="b sm" data-act="editarFicha" data-id="'+esc(a.id)+'">Editar ficha</button>':'')+'</div></div>';
   if(!trs.length)h+='<div class="card empty"><span class="ic">'+ic('prancheta')+'</span>'+esc(primeiroNome(a.nome))+' ainda não tem treino. Monte o primeiro, use um modelo ou copie de outro aluno.</div>';
   h+=cardsTreinos(trs);
   h+='<div class="btns" style="margin-top:4px"><button class="b p" data-act="novoTreino" data-id="'+esc(a.id)+'">+ Novo treino</button><button class="b" data-act="aplicarModelo" data-id="'+esc(a.id)+'">Usar um modelo</button><button class="b" data-act="copiarDe" data-id="'+esc(a.id)+'">Copiar de outro aluno</button>'+
@@ -2411,6 +2468,186 @@ function vPTreino(){
   h+='<button class="b p w" style="margin-top:12px" data-act="pickExercicio" data-id="'+esc(t.id)+'">+ Adicionar exercício</button>';
   h+='<p class="mut sm-t" style="margin:10px 2px 0">Bi-set e tri-set: coloque os exercícios um embaixo do outro com o mesmo método. O aluno faz em sequência e só descansa no último.</p></div>';
   return h;
+}
+
+/* =====================================================================
+   MONTADOR DE TREINO (regras, sem IA paga) — pedido do Danilo, 2026-12-14
+   O Personal preenche a ficha do aluno; o app monta os treinos com os
+   exercícios da biblioteca e o Personal ajusta depois.
+   ===================================================================== */
+const FICHA_OPC={
+  objetivo:[['hipertrofia','Hipertrofia'],['emagrecimento','Emagrecimento'],['forca','Força'],['saude','Saúde e condicionamento']],
+  nivel:[['iniciante','Iniciante'],['intermediario','Intermediário'],['avancado','Avançado']],
+  dias:[['1','1'],['2','2'],['3','3'],['4','4'],['5','5'],['6','6']],
+  tempo:[['30','30 min'],['45','45 min'],['60','1 hora'],['75','1h15'],['90','1h30']],
+  local:[['academia','Academia'],['casa_eq','Casa com equipamento'],['casa','Casa sem equipamento']],
+  lesoes:[['ombro','Ombro'],['joelho','Joelho'],['lombar','Lombar / coluna'],['punho','Punho / cotovelo'],['quadril','Quadril'],['tornozelo','Tornozelo'],['pescoco','Pescoço']],
+  foco:[['equilibrado','Equilibrado'],['gluteos','Glúteos e pernas'],['peito','Peito'],['costas','Costas'],['ombros','Ombros'],['bracos','Braços'],['abdomen','Abdômen']]
+};
+const FICHA_PADRAO={objetivo:'hipertrofia',nivel:'iniciante',dias:'3',tempo:'60',local:'academia',lesoes:[],impacto:false,foco:'equilibrado',cardio:false,obs:''};
+function validarFicha(f){
+  const um=(k)=>{const v=String(f[k]==null?'':f[k]);if(!FICHA_OPC[k].some(o=>o[0]===v))throw new Error('Escolha '+({objetivo:'o objetivo',nivel:'o nível',dias:'os dias por semana',tempo:'o tempo de treino',local:'o local de treino',foco:'a prioridade'})[k]+'.');return v};
+  const lesoes=(Array.isArray(f.lesoes)?f.lesoes:[]).filter(x=>FICHA_OPC.lesoes.some(o=>o[0]===x));
+  return{objetivo:um('objetivo'),nivel:um('nivel'),dias:um('dias'),tempo:um('tempo'),local:um('local'),lesoes:[...new Set(lesoes)],impacto:!!f.impacto,foco:um('foco'),cardio:!!f.cardio,obs:txt(f.obs,300,'as observações')};
+}
+const fichaDe=aid=>{const x=(D.fichas||[]).find(f=>f.aluno_id===aid);return x?x.dados:null};
+const opcTxt=(k,v)=>{const o=FICHA_OPC[k].find(x=>x[0]===v);return o?o[1]:''};
+function fichaResumo(f){
+  return [opcTxt('objetivo',f.objetivo),opcTxt('nivel',f.nivel),f.dias+'×/semana',opcTxt('tempo',f.tempo),opcTxt('local',f.local)]
+    .concat(f.lesoes.length?['Cuidado: '+f.lesoes.map(l=>opcTxt('lesoes',l).toLowerCase()).join(', ')]:[]).concat(f.impacto?['sem impacto']:[]).join(' · ');
+}
+/* Catálogo: "Nome|locais|evita"  locais: a=academia, e=casa com equipamento, c=casa sem equipamento.
+   evita: o=ombro j=joelho l=lombar p=punho q=quadril t=tornozelo n=pescoço i=impacto; "+" = não usar com iniciante. */
+const MONTA_CAT={
+  peito:['Supino reto com halteres|a|','Supino na máquina|a|','Supino reto com barra|a|o','Supino no chão com halteres|e|','Supino com elástico|e|','Flexão de braço inclinada|ce|p','Flexão de braço|ce|p+'],
+  peito_inc:['Supino inclinado com halteres|a|','Supino inclinado na máquina|a|','Supino inclinado no Smith|a|o','Supino inclinado com barra|a|o+','Flexão com pés elevados|ce|op+','Supino com elástico|e|'],
+  peito_iso:['Crucifixo na máquina|a|','Crossover (cruzamento no cabo)|a|','Crucifixo reto com halteres|ae|o','Crucifixo com elástico|e|','Crucifixo inclinado com halteres|a|o','Flexão aberta|c|op'],
+  costas_v:['Puxada frontal|a|','Puxada supinada|a|','Puxada com triângulo|a|','Pulldown com braços retos|a|','Barra fixa com elástico (assistida)|a|o','Barra fixa|a|o+'],
+  costas_h:['Remada baixa no cabo|a|','Remada unilateral com halter (serrote)|ae|','Remada isolateral na máquina|a|','Remada curvada com halteres|ae|l','Remada cavalinho (barra T)|a|l','Remada curvada com barra|a|l+','Remada unilateral com kettlebell|e|','Remada com o peso do corpo|c|','Remada invertida|c|+'],
+  ombro_press:['Desenvolvimento com halteres|ae|o','Desenvolvimento na máquina|a|o','Desenvolvimento com elástico|e|o','Desenvolvimento Arnold|ae|o+','Desenvolvimento com barra|a|ol+'],
+  ombro_lat:['Elevação lateral|ae|','Elevação lateral no cabo|a|','Elevação lateral com elástico|e|','Elevação lateral sentado|ae|'],
+  ombro_post:['Crucifixo invertido na máquina|a|','Face pull|a|','Crucifixo invertido com halteres|ae|','Crucifixo invertido com elástico|e|','Abertura de elástico (pull apart)|e|'],
+  biceps:['Rosca direta|a|p','Rosca alternada com halteres|ae|','Rosca martelo|ae|','Rosca Scott|a|p','Rosca no cabo|a|','Rosca concentrada|ae|','Rosca W (barra EZ)|a|'],
+  triceps:['Tríceps na polia|a|','Tríceps corda|a|','Tríceps francês|ae|o','Tríceps coice com halter|ae|','Tríceps testa|a|p','Tríceps acima da cabeça com elástico|e|o','Tríceps testa com elástico|e|p','Mergulho no banco|ce|op','Flexão fechada (tríceps)|c|p'],
+  quad:['Leg press 45°|a|','Agachamento goblet|ae|','Agachamento no Smith|a|l','Agachamento livre|a|jl','Agachamento hack|a|j','Agachamento com halteres|e|','Agachamento com elástico|e|','Agachamento sem peso|c|','Agachamento na cadeira|c|'],
+  uni:['Afundo com halteres|ae|jt','Subida no banco com halteres|ae|j','Agachamento búlgaro|aec|j+','Afundo para trás|aec|j','Subida no banco (step)|ce|j','Afundo andando|ce|jt'],
+  quad_iso:['Cadeira extensora|a|j','Agachamento isométrico na parede|ce|j'],
+  posterior:['Mesa flexora|a|','Cadeira flexora|a|','Stiff com halteres|ae|l','Stiff com barra|a|l','Levantamento terra romeno|a|l+','Flexora sentada com elástico|e|','Ponte de glúteo com uma perna|c|'],
+  gluteo:['Elevação pélvica|a|l','Elevação pélvica na máquina/Smith|a|','Glúteo no cabo (coice)|a|','Elevação pélvica com elástico|e|','Ponte de glúteo|ce|','Coice de quatro apoios|ce|','Extensão de quadril com elástico (coice)|e|'],
+  abdutor:['Abdução na máquina|a|q','Caminhada lateral com elástico|e|q','Abdução deitado de lado|ce|q'],
+  panturrilha:['Panturrilha em pé|ace|t','Panturrilha sentado|a|t','Panturrilha no leg press|a|t','Panturrilha com elástico|e|t','Panturrilha em pé com halteres|e|t'],
+  core:['Prancha|ace|','Inseto morto (dead bug)|ace|','Abdominal supra|ace|n','Prancha lateral|ace|','Abdominal na polia (crunch)|a|n','Pallof press|a|','Elevação de pernas deitado|ace|l','Abdominal bicicleta|ce|n'],
+  cardio:['Esteira|a|ij','Bicicleta ergométrica|a|','Elíptico|a|','Caminhada na esteira|a|','Escalador (mountain climber)|ce|p','Polichinelo|ce|ij','Corrida parada (skipping)|ce|ij','Pular corda|e|ijt']
+};
+const MONTA_RESERVA={costas_v:'costas_h',ombro_press:'ombro_lat',quad_iso:'uni',abdutor:'gluteo',peito_iso:'peito',peito_inc:'peito',ombro_post:'costas_h',uni:'quad',posterior:'gluteo',quad:'uni'};
+const MONTA_COMPOSTO=new Set(['peito','peito_inc','costas_v','costas_h','ombro_press','quad','uni','posterior','gluteo']);
+const MONTA_DIV={
+  full:['Corpo todo',['quad','peito','costas_h','ombro_press','posterior','gluteo','core','costas_v','biceps','triceps','panturrilha']],
+  full2:['Corpo todo',['uni','costas_v','peito_inc','gluteo','ombro_lat','posterior','core','peito_iso','triceps','biceps']],
+  full3:['Corpo todo',['quad','peito','costas_h','ombro_post','uni','core','ombro_lat','biceps','triceps']],
+  sup:['Superiores',['peito','costas_v','ombro_press','costas_h','peito_inc','ombro_lat','biceps','triceps','core']],
+  inf:['Inferiores',['quad','posterior','gluteo','uni','quad_iso','abdutor','panturrilha','core']],
+  push:['Peito, ombros e tríceps',['peito','peito_inc','ombro_press','peito_iso','ombro_lat','triceps','triceps','core']],
+  pull:['Costas e bíceps',['costas_v','costas_h','costas_h','ombro_post','biceps','biceps','core']],
+  legs:['Pernas e glúteos',['quad','posterior','gluteo','uni','quad_iso','abdutor','panturrilha','core']],
+  peitotri:['Peito e tríceps',['peito','peito_inc','peito_iso','triceps','triceps','core']],
+  costasbi:['Costas e bíceps',['costas_v','costas_h','costas_h','ombro_post','biceps','biceps']],
+  quadglu:['Quadríceps e glúteos',['quad','uni','quad_iso','gluteo','abdutor','panturrilha','core']],
+  ombroabd:['Ombros e abdômen',['ombro_press','ombro_lat','ombro_post','ombro_lat','core','core']],
+  postglu:['Posterior e glúteos',['posterior','gluteo','posterior','uni','abdutor','panturrilha','core']]
+};
+const MONTA_FOCO={gluteos:['gluteo','abdutor'],peito:['peito_inc','peito_iso'],costas:['costas_v','costas_h'],ombros:['ombro_lat','ombro_post'],bracos:['biceps','triceps'],abdomen:['core','core']};
+const MONTA_DIAS={1:[1],2:[1,4],3:[1,3,5],4:[1,2,4,5],5:[1,2,3,4,5],6:[1,2,3,4,5,6]};
+const LESAO_LETRA={ombro:'o',joelho:'j',lombar:'l',punho:'p',quadril:'q',tornozelo:'t',pescoco:'n'};
+const LESAO_SLOTS={ombro:['peito','peito_inc','peito_iso','ombro_press','ombro_lat','ombro_post','triceps','costas_v'],joelho:['quad','uni','quad_iso','posterior'],lombar:['quad','posterior','costas_h','gluteo','core'],punho:['peito','biceps','triceps'],quadril:['quad','uni','gluteo','abdutor','posterior'],tornozelo:['uni','panturrilha','cardio'],pescoco:['core','ombro_press']};
+function divisaoDe(f){
+  const n=+f.dias,ini=f.nivel==='iniciante';
+  if(n===1)return['full'];
+  if(n===2)return ini?['full','full2']:['sup','inf'];
+  if(n===3)return ini?['full','full2','full3']:['push','pull','legs'];
+  if(n===4)return['sup','inf','sup','inf'];
+  if(n===5)return ini?['sup','inf','sup','inf','full']:['peitotri','costasbi','quadglu','ombroabd','postglu'];
+  return ini?['sup','inf','sup','inf','sup','inf']:['push','pull','legs','push','pull','legs'];
+}
+function prescricaoDe(f,slot,nome){
+  const ob=f.objetivo,nv=f.nivel,comp=MONTA_COMPOSTO.has(slot),ini=nv==='iniciante',av=nv==='avancado';
+  if(slot==='cardio'){
+    if(/escalador|polichinelo|corrida parada|pular corda/i.test(nome))return{series:ini?4:6,reps:ini?'20s':'30s',descanso:ini?40:30};   /* em casa: tiros curtos */
+    return{series:1,reps:ob==='emagrecimento'?'25 min':'15 min',descanso:0};
+  }
+  if(slot==='core'){const iso=/prancha|inseto|pallof/i.test(nome);return{series:ini?2:3,reps:iso?(/inseto|pallof/i.test(nome)?'10 cada lado':(av?'45s':'30s')):'15-20',descanso:45}}
+  const cada=slot==='uni'?' cada perna':'';
+  let r;
+  if(ob==='forca')r=comp?{series:ini?3:4,reps:ini?'8-10':'5-6',descanso:ini?90:150}:{series:3,reps:'8-10',descanso:75};
+  else if(ob==='emagrecimento')r={series:ini?2:3,reps:'12-15',descanso:ini?60:45};
+  else if(ob==='saude')r={series:ini?2:3,reps:'12-15',descanso:60};
+  else r=comp?{series:ini?3:4,reps:ini?'10-12':'8-10',descanso:90}:{series:3,reps:ini?'12-15':'10-12',descanso:60};
+  if(slot==='panturrilha')r.reps='15-20';
+  r.reps=(r.reps+cada).slice(0,20);
+  return r;
+}
+/* rand com semente: "Gerar outra versão" muda a semente e troca alguns exercícios */
+function sorteio(seed){let x=(seed*2654435761)>>>0||1;return()=>{x^=x<<13;x>>>=0;x^=x>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function montarTreinos(aid,f,seed){
+  const porNome={};D.exercicios.forEach(e=>{porNome[semAcento(e.nome)]=e});
+  const evita=new Set(f.lesoes.map(l=>LESAO_LETRA[l]));if(f.impacto)evita.add('i');
+  const loc={academia:'a',casa_eq:'e',casa:'c'}[f.local],ini=f.nivel==='iniciante',rnd=sorteio(seed||1);
+  const cand=slot=>(MONTA_CAT[slot]||[]).map(s=>s.split('|')).filter(p=>{
+    if(p[1].indexOf(loc)<0)return false;
+    if(ini&&p[2].indexOf('+')>=0)return false;
+    for(const c of p[2])if(evita.has(c))return false;
+    return !!porNome[semAcento(p[0])];
+  }).map(p=>porNome[semAcento(p[0])]).map((e,i)=>({e,i,k:f.objetivo==='forca'&&/com barra|livre|terra/i.test(e.nome)?0:1})).sort((x,y)=>x.k-y.k||x.i-y.i).map(x=>x.e);
+  const usados=new Set();
+  const escolhe=(slot,noTreino,prof)=>{
+    let lst=cand(slot);
+    if(!lst.length){const r=MONTA_RESERVA[slot];return r&&prof<2?escolhe(r,noTreino,prof+1):null}
+    if(seed>1){const k=Math.floor(rnd()*Math.min(3,lst.length));lst=lst.slice(k).concat(lst.slice(0,k))}
+    const e=lst.find(x=>!usados.has(x.id))||lst.find(x=>!noTreino.has(x.id));
+    if(!e){const r=MONTA_RESERVA[slot];return r&&prof<2?escolhe(r,noTreino,prof+1):null}
+    return{e,slot};
+  };
+  const qtd=Math.max(4,({30:4,45:5,60:7,75:8,90:9})[f.tempo]-(ini?1:0));
+  const div=divisaoDe(f),dias=MONTA_DIAS[f.dias]||[];
+  const avisoLesao=f.lesoes.length?'Atenção: '+f.lesoes.map(l=>opcTxt('lesoes',l).toLowerCase()).join(', ')+'. Amplitude confortável e pare se sentir dor. ':'';
+  const treinos=div.map((d,ti)=>{
+    let slots=MONTA_DIV[d][1].slice();
+    const fx=MONTA_FOCO[f.foco];
+    if(fx&&slots.some(s=>fx.indexOf(s)>=0||(f.foco==='gluteos'&&(s==='quad'||s==='posterior'))))slots=fx.concat(slots);
+    const its=[],noTreino=new Set();
+    for(const s of slots){
+      if(its.length>=qtd)break;
+      const r=escolhe(s,noTreino,0);if(!r||noTreino.has(r.e.id))continue;
+      usados.add(r.e.id);noTreino.add(r.e.id);
+      const p=prescricaoDe(f,r.slot,r.e.nome);
+      const obsL=f.lesoes.filter(l=>(LESAO_SLOTS[l]||[]).indexOf(r.slot)>=0).map(l=>opcTxt('lesoes',l).toLowerCase());
+      its.push({id:novoId(),exercicio_id:r.e.id,series:p.series,reps:p.reps,carga:null,descanso:p.descanso,metodo:'Normal',obs:obsL.length?('Cuidado com '+obsL.join(' e ')+': carga leve e sem dor.').slice(0,300):''});
+    }
+    if(f.cardio||f.objetivo==='emagrecimento'){const r=escolhe('cardio',noTreino,0);if(r){const p=prescricaoDe(f,'cardio',r.e.nome);its.push({id:novoId(),exercicio_id:r.e.id,series:p.series,reps:p.reps,carga:null,descanso:p.descanso,metodo:'Normal',obs:p.series>1?'No fim do treino, no ritmo mais forte que conseguir.':'No fim do treino.'})}}
+    return{id:novoId(),nome:'Treino '+String.fromCharCode(65+ti),foco:MONTA_DIV[d][0],dias:dias[ti]!=null?[dias[ti]]:[],
+      obs:(avisoLesao+'Aqueça 5 a 10 minutos antes. Anote as cargas que usar.').slice(0,300),itens:its.map((x,i)=>Object.assign(x,{ordem:i+1}))};
+  });
+  return treinos;
+}
+function sheetFicha(aid,novo){
+  const a=alunoDe(aid);if(!a)return;
+  const f=Object.assign({},FICHA_PADRAO,fichaDe(aid)||{});
+  const radios=(k,cls)=>'<div class="opc'+(cls?' '+cls:'')+'" role="radiogroup">'+FICHA_OPC[k].map(o=>'<label><input type="radio" name="fx-'+k+'" value="'+o[0]+'"'+(String(f[k])===o[0]?' checked':'')+'><span>'+esc(o[1])+'</span></label>').join('')+'</div>';
+  const an=anamneseDe(aid);
+  abrirSheet('Ficha de treino · '+primeiroNome(a.nome),
+    (novo?'<div class="cmt" style="margin:0 0 12px">'+ic('prancheta')+' Aluno cadastrado! Preencha a ficha e o app monta o treino para você ajustar. Se preferir, feche e monte depois.</div>':'')+
+    (an&&(an.parq||[]).some(Boolean)?'<div class="cmt" style="margin:0 0 12px;color:var(--bad-ink)">'+ic('saude')+' Respondeu SIM no questionário de saúde. Veja a anamnese antes de montar.</div>':'')+
+    '<form data-sub="salvarFicha" data-id="'+esc(aid)+'">'+
+    '<div class="fx-t">Objetivo</div>'+radios('objetivo')+
+    '<div class="fx-t">Nível de treinamento</div>'+radios('nivel')+
+    '<div class="fx-t">Dias por semana</div>'+radios('dias','num')+
+    '<div class="fx-t">Tempo de cada treino</div>'+radios('tempo')+
+    '<div class="fx-t">Local de treino</div>'+radios('local')+
+    '<div class="fx-t">Lesões ou dores (evita exercícios que forçam a região)</div><div class="opc">'+FICHA_OPC.lesoes.map(o=>'<label><input type="checkbox" name="fx-lesoes" value="'+o[0]+'"'+(f.lesoes.indexOf(o[0])>=0?' checked':'')+'><span>'+esc(o[1])+'</span></label>').join('')+'</div>'+
+    '<div class="opc" style="margin-top:8px"><label><input type="checkbox" id="fx-impacto"'+(f.impacto?' checked':'')+'><span>Evitar saltos e impacto</span></label><label><input type="checkbox" id="fx-cardio"'+(f.cardio?' checked':'')+'><span>Cardio no fim do treino</span></label></div>'+
+    '<div class="fx-t">Prioridade</div>'+radios('foco')+
+    '<label class="w" style="display:block;margin-top:14px">Informações importantes<textarea id="fx-obs" maxlength="300" placeholder="Ex.: hérnia L4-L5 liberada pelo médico, prefere máquinas">'+esc(f.obs||'')+'</textarea></label>'+
+    '<div class="mut sm-t" style="margin-top:4px">Este texto fica guardado na ficha para você consultar. A montagem automática usa as escolhas acima.</div>'+
+    '<button class="b p w" type="submit" style="margin-top:14px">'+ic('trocar')+' Salvar e montar o treino</button>'+
+    '<button class="b w" type="button" data-act="soSalvarFicha" data-id="'+esc(aid)+'" style="margin-top:8px">Só salvar a ficha</button></form>');
+}
+function lerFicha(){
+  const v=k=>{const x=document.querySelector('input[name="fx-'+k+'"]:checked');return x?x.value:''};
+  return{objetivo:v('objetivo'),nivel:v('nivel'),dias:v('dias'),tempo:v('tempo'),local:v('local'),foco:v('foco'),
+    lesoes:[...document.querySelectorAll('input[name="fx-lesoes"]:checked')].map(x=>x.value),
+    impacto:!!($('#fx-impacto')||{}).checked,cardio:!!($('#fx-cardio')||{}).checked,obs:val('fx-obs')};
+}
+function sheetGerado(){
+  const g=U.gerado;if(!g)return;const a=alunoDe(g.aid);if(!a)return;
+  const tem=treinosDe(g.aid).length;
+  let h='<p class="mut" style="margin-top:0">'+esc(fichaResumo(g.ficha))+'</p>';
+  h+=g.plano.map(t=>'<div class="card gen"><div class="row"><b>'+esc(t.nome)+' · '+esc(t.foco)+'</b>'+(t.dias.length?'<span class="tag ac">'+esc(t.dias.map(d=>DOW[d]).join(', '))+'</span>':'')+'</div>'+
+    (t.itens.length?'<ol>'+t.itens.map(it=>{const e=exDe(it.exercicio_id);return'<li><b>'+esc(e?e.nome:'')+'</b> <span class="mut">'+esc(it.series+'×'+it.reps+(it.descanso?' · '+it.descanso+'s':''))+'</span></li>'}).join('')+'</ol>':'<div class="mut">Nenhum exercício combinou com a ficha. Cadastre mais exercícios ou mude o local.</div>')+'</div>').join('');
+  h+='<form data-sub="criarGerado">';
+  if(tem)h+='<div class="opc col" style="margin:6px 0 4px"><label><input type="radio" name="gx-modo" value="trocar" checked><span>Trocar os '+plural(tem,'treino atual','treinos atuais')+' (o histórico continua)</span></label><label><input type="radio" name="gx-modo" value="somar"><span>Manter os atuais e adicionar estes</span></label></div>';
+  h+='<div class="mut sm-t" style="margin:6px 2px">As cargas ficam em branco: ajuste depois em cada exercício. Dá para trocar qualquer exercício com “Trocar exercício”.</div>';
+  h+='<button class="b p w" type="submit" style="margin-top:8px">Criar estes treinos</button><button class="b w" type="button" data-act="outraVersao" style="margin-top:8px">Gerar outra versão</button><button class="b w" type="button" data-act="voltarFicha" style="margin-top:8px">Voltar para a ficha</button></form>';
+  abrirSheet('Treino montado para '+primeiroNome(a.nome),h);
 }
 
 /* =====================================================================
@@ -3217,6 +3454,11 @@ const ACT={
   aba:el=>{fecharSheet();irAba(el.dataset.tab)},
   irPara:el=>{const d=document.getElementById(el.dataset.v);if(d)d.scrollIntoView({behavior:'smooth',block:'start'});else toast('Nada por aqui agora 👍')},
   iniTodos:()=>{U.iniTodos=!U.iniTodos;render()},
+  montarTreino:el=>{const aid=el.dataset.id,fi=fichaDe(aid);if(!fi){sheetFicha(aid);return}U.gerado={aid,ficha:fi,seed:1,plano:montarTreinos(aid,fi,1)};sheetGerado()},
+  editarFicha:el=>sheetFicha(el.dataset.id),
+  soSalvarFicha:el=>rodar(async()=>{await DB.salvarFicha(el.dataset.id,lerFicha());fecharSheet();await recarregar();toast('Ficha salva')}),
+  outraVersao:()=>{const g=U.gerado;if(!g)return;g.seed++;g.plano=montarTreinos(g.aid,g.ficha,g.seed);sheetGerado()},
+  voltarFicha:()=>{const g=U.gerado;if(g)sheetFicha(g.aid)},
   tela:el=>irTela(el.dataset.v),
   demoAluno:()=>rodar(()=>fazerEntrar('mariana@exemplo.com','treino123')),
   demoPersonal:()=>rodar(()=>fazerEntrar('personal@exemplo.com','treino123')),
@@ -3395,7 +3637,12 @@ const SUB={
   esqueci:()=>rodar(async()=>{const em=val('e-email');const r=await DB.pedirNovaSenha(em);if(r.erro)return erroLogin(r.erro);U.authEmail=normEmail(em);irTela('esqueciOk')}),
   novaSenha:()=>rodar(async()=>{const r=await DB.redefinirSenha(U.authToken,val('n-senha'),val('n-senha2'));if(r.erro)return erroLogin(r.erro);U.authToken='';U.tela='entrar';await abrirApp();toast('Senha nova salva ✓')}),
   trocarSenha:()=>rodar(async()=>{await DB.trocarSenha(val('t-atual'),val('t-nova'),val('t-nova2'));fecharSheet();toast('Senha trocada ✓')}),
-  salvarAluno:f=>rodar(async()=>{const id=f.dataset.id||null;const a=await DB.salvarAluno({id,novo_id:f.dataset.novo,nome:val('fa-nome'),objetivo:val('fa-obj'),treino_ate:val('fa-ate'),obs:val('fa-obs')});fecharSheet();if(!id){U.tab='alunos';U.aluno=a.id;U.sub='treinos'}await recarregar();toast(id?'Aluno salvo':'Aluno cadastrado! Código: '+a.codigo)}),
+  salvarAluno:f=>rodar(async()=>{const id=f.dataset.id||null;const a=await DB.salvarAluno({id,novo_id:f.dataset.novo,nome:val('fa-nome'),objetivo:val('fa-obj'),treino_ate:val('fa-ate'),obs:val('fa-obs')});fecharSheet();if(!id){U.tab='alunos';U.aluno=a.id;U.sub='treinos'}await recarregar();toast(id?'Aluno salvo':'Aluno cadastrado! Código: '+a.codigo);if(!id&&!fichaDe(a.id))sheetFicha(a.id,true)}),
+  salvarFicha:f=>rodar(async()=>{const aid=f.dataset.id;const x=await DB.salvarFicha(aid,lerFicha());await recarregar();U.gerado={aid,ficha:x.dados,seed:1,plano:montarTreinos(aid,x.dados,1)};sheetGerado()}),
+  criarGerado:f=>{const g=U.gerado;if(!g)return;const m=f.querySelector('input[name="gx-modo"]:checked'),trocar=!m||m.value==='trocar';
+    if(!g.plano.some(t=>t.itens.length))return showMsg('Nenhum exercício combinou com a ficha. Mude o local ou cadastre mais exercícios.');
+    const vai=()=>rodar(async()=>{const n=await DB.criarTreinosGerados(g.aid,g.plano,trocar&&treinosDe(g.aid).length>0);U.gerado=null;fecharSheet();U.tab='alunos';U.aluno=g.aid;U.sub='treinos';U.treino=null;await recarregar();window.scrollTo(0,0);toast(plural(n,'treino criado','treinos criados')+'! Agora ajuste as cargas.')});
+    if(trocar&&treinosDe(g.aid).length)showMsg('Os treinos atuais de '+primeiroNome(alunoDe(g.aid).nome)+' serão trocados pelos novos. O histórico do que já foi feito continua. Trocar?',vai,'Trocar treinos');else return vai()},
   salvarExercicio:f=>rodar(async()=>{
     const url=U.midiaEdit;
     const e=await DB.salvarExercicio({id:f.dataset.id||null,novo_id:f.dataset.novo,nome:val('fe-nome'),grupo:val('fe-grupo'),midia_url:url,dica:val('fe-dica')});

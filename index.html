@@ -2668,7 +2668,7 @@ async function montarIAouRegras(aid,ficha){
     U.gerado={aid,ficha,seed:1,ia:true,comentario:r.comentario||'',plano};
   }catch(e){
     if(!e||!e.semIA)throw e;
-    U.gerado={aid,ficha,seed:1,ia:false,semIA:String(e.message||'').replace(/ ?Montei com as regras\.?/,''),plano:montarTreinos(aid,ficha,1)};
+    U.gerado={aid,ficha,seed:1,ia:false,semIA:String(e.message||'').replace(/[:.]? ?montei com as regras\.?/i,'.'),plano:montarTreinos(aid,ficha,1)};
   }
   sheetGerado();
 }

@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     auth: { persistSession: false }, global: { headers: { Authorization: auth } },
   });
-  const { data: eu } = await sb.from("personal").select("id").maybeSingle();
+  const { data: eu } = await sb.from("personal").select("user_id").maybeSingle();
   if (!eu) return resp({ erro: "Só o Personal pode montar treinos." }, 403);
 
   const chave = Deno.env.get("ANTHROPIC_API_KEY");
@@ -154,6 +154,8 @@ Deno.serve(async (req) => {
     if (msg.stop_reason === "refusal") return resp({ erro: "A IA não montou este treino. Tente de novo ou use as regras." }, 502);
     if (msg.stop_reason === "max_tokens") return resp({ erro: "A resposta da IA ficou grande demais. Tente de novo." }, 502);
     for (const b of msg.content) if (b.type === "text") texto += b.text;
+    // só números de uso (sem dados do aluno), para acompanhar o custo nos registros da função
+    console.log(JSON.stringify({ uso: msg.usage, modelo: msg.model }));
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) return resp({ erro: "chave_invalida" }, 503);
     if (e instanceof Anthropic.RateLimitError) return resp({ erro: "Muitos pedidos agora. Espere um minuto e tente de novo." }, 429);

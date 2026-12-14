@@ -532,6 +532,7 @@ button.rw{cursor:pointer}
 .opc.col span{border-radius:12px;font-weight:500}
 .card.ficha .ico-c{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ac-soft);color:var(--ac-ink);margin-right:10px}
 .card.gen{padding:12px 14px;margin-bottom:10px}
+.card.ia-c.ia-falhou{background:var(--warn-bg);color:var(--warn-ink)}
 .card.ia-c{background:var(--ac-soft);border-color:transparent;color:var(--ac-ink);padding:12px 14px;margin-bottom:10px;font-size:14px;line-height:1.4}
 .gen-l{margin-top:6px}
 .gen-i{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--ln)}
@@ -2667,8 +2668,7 @@ async function montarIAouRegras(aid,ficha){
     U.gerado={aid,ficha,seed:1,ia:true,comentario:r.comentario||'',plano};
   }catch(e){
     if(!e||!e.semIA)throw e;
-    U.gerado={aid,ficha,seed:1,ia:false,plano:montarTreinos(aid,ficha,1)};
-    toast(e.message);
+    U.gerado={aid,ficha,seed:1,ia:false,semIA:String(e.message||'').replace(/ ?Montei com as regras\.?/,''),plano:montarTreinos(aid,ficha,1)};
   }
   sheetGerado();
 }
@@ -2709,7 +2709,7 @@ function sheetGerado(manter){
   const g=U.gerado;if(!g)return;const a=alunoDe(g.aid);if(!a)return;
   const tem=treinosDe(g.aid).length,modo=(document.querySelector('input[name="gx-modo"]:checked')||{}).value||g.modo||'trocar';g.modo=modo;
   let h='<p class="mut" style="margin-top:0">'+esc(fichaResumo(g.ficha))+'</p>'+
-    (g.ia?'<div class="card ia-c"><b>Montado pela IA</b>'+(g.comentario?'<div style="margin-top:4px">'+esc(g.comentario)+'</div>':'')+'</div>':'<div class="mut sm-t" style="margin:0 0 8px">Montado pelas regras do app.</div>')+
+    (g.ia?'<div class="card ia-c"><b>Montado pela IA</b>'+(g.comentario?'<div style="margin-top:4px">'+esc(g.comentario)+'</div>':'')+'</div>':g.semIA?'<div class="card ia-c ia-falhou"><b>A IA não montou desta vez</b><div style="margin-top:4px">'+esc(g.semIA)+' Este treino foi montado pelas regras do app.</div></div>':'<div class="mut sm-t" style="margin:0 0 8px">Montado pelas regras do app.</div>')+
     '<div class="cmt" style="margin:0 0 12px">'+ic('lapis')+' Edite à vontade antes de criar: trocar, mudar séries, tirar ou adicionar exercícios.</div>';
   h+=g.plano.map((t,ti)=>'<div class="card gen"><div class="row"><b>'+esc(t.nome)+' · '+esc(t.foco)+'</b>'+(t.dias.length?'<span class="tag ac">'+esc(t.dias.map(d=>DOW[d]).join(', '))+'</span>':'')+'</div>'+
     (t.itens.length?'<div class="gen-l">'+t.itens.map((it,ii)=>{const e=exDe(it.exercicio_id);return'<div class="gen-i"><div class="tx"><b>'+(ii+1)+'. '+esc(e?e.nome:'')+'</b><span>'+esc(it.series+'×'+it.reps+(it.descanso?' · '+it.descanso+'s':''))+(it.obs?' · '+esc(it.obs):'')+'</span></div>'+

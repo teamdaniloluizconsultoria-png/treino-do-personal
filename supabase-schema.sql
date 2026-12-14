@@ -1037,3 +1037,19 @@ REVOKE ALL ON public.fichas_treino FROM anon;
 REVOKE TRUNCATE, TRIGGER, REFERENCES ON public.fichas_treino FROM authenticated;
 CREATE POLICY ficha_all ON public.fichas_treino FOR ALL TO authenticated
   USING ((SELECT public.eh_personal())) WITH CHECK ((SELECT public.eh_personal()));
+
+-- =====================================================================
+-- Alarme do fim do descanso (pedido do Danilo, 2026-12-14)
+-- Usada só pela Edge Function "alarme-descanso" (service_role): um alarme por conta.
+-- Sem política: anon e authenticated não leem nem gravam (aviso rls_enabled_no_policy esperado).
+-- =====================================================================
+CREATE TABLE public.alarmes_descanso (
+  user_id   uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  fim       timestamptz NOT NULL,
+  token     uuid NOT NULL,
+  titulo    text NOT NULL DEFAULT '' CHECK (char_length(titulo) <= 80),
+  texto     text NOT NULL DEFAULT '' CHECK (char_length(texto) <= 200),
+  criado_em timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.alarmes_descanso ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.alarmes_descanso FROM anon, authenticated;

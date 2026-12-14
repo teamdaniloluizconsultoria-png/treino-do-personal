@@ -1440,6 +1440,7 @@ const DBDemo={
   async apagarPagamento(id){exigePersonal();const B=Mock.base();B.pagamentos=B.pagamentos.filter(x=>x.id!==id);Mock.salvar()},
   /* avisos push: na demonstração o aviso de teste aparece só neste celular */
   async vapidPublica(){return''},
+  async alarmeDescanso(){return null},   /* demonstração: sem servidor de avisos */
   async registrarPush(){},
   async removerPush(){},
   async testarPush(){return null},
@@ -1845,6 +1846,8 @@ const DBSupa={
   async marcarLidas(alunoId){ok(await sb.rpc('marcar_lidas',{p_aluno:alunoId||null}))},
   /* ---- avisos push ---- */
   async vapidPublica(){return ok(await sb.rpc('vapid_publica'))||''},
+  /* alarme do fim do descanso (Edge Function alarme-descanso): aviso push com som, mesmo com o celular bloqueado */
+  async alarmeDescanso(x){const r=await sb.functions.invoke('alarme-descanso',{body:x});if(r.error)throw r.error;return r.data},
   async registrarPush(sub){const j=sub.toJSON();ok(await sb.rpc('registrar_push',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth}))},
   async removerPush(endpoint){ok(await sb.rpc('remover_push',{p_endpoint:endpoint}))},
   async testarPush(){return ok(await sb.rpc('testar_push'))},
@@ -2875,20 +2878,44 @@ async function manterTelaAcesa(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wakeLock=null;if(SES&&D)manterTelaAcesa()}});
 
-/* ---------- cronômetro de descanso ---------- */
+/* ---------- cronômetro de descanso ----------
+   Com o app aberto: contagem na tela, bipes nos 3 últimos segundos e bipe longo no fim (+ vibração).
+   Com o celular bloqueado ou o app em segundo plano: aviso "Descanso termina às…" na tela bloqueada e,
+   se os avisos estiverem ligados, o servidor manda um aviso com som no fim (Edge Function alarme-descanso). */
 let desc=null,descT=null;
+function prepararSom(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume&&audio.resume()}catch(e){audio=null}}
+function horaFim(ms){const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())}
+function alarmeServidor(acao){
+  if(DB.modo!=='supabase'||!pushLigado()||!navigator.onLine)return;
+  const x=acao==='cancelar'?{cancelar:true}:{seg:Math.max(1,Math.ceil((desc.fim-Date.now())/1000)),titulo:'Descanso acabou!',texto:(desc.prox||'Bora para a próxima série')+' 💪'};
+  DB.alarmeDescanso(x).catch(()=>{});
+}
+async function avisoTelaBloqueada(mostrar){
+  try{
+    if(!('serviceWorker'in navigator)||!('Notification'in window)||Notification.permission!=='granted')return;
+    const reg=await navigator.serviceWorker.ready;
+    if(mostrar&&desc)await reg.showNotification('Descanso: termina às '+horaFim(desc.fim),{body:desc.prox||'Bora para a próxima série',tag:'descanso',silent:true,icon:'icon-192.png',badge:'icon-192.png',data:{url:'./?aba=treino'}});
+    else(await reg.getNotifications({tag:'descanso'})).forEach(n=>n.close());
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(desc)avisoTelaBloqueada(document.visibilityState==='hidden');else if(document.visibilityState==='visible')avisoTelaBloqueada(false)});
 function iniciarDescanso(seg,prox){
   if(!seg)return;
-  desc={fim:Date.now()+seg*1000,prox:prox||''};
+  prepararSom();
+  desc={fim:Date.now()+seg*1000,prox:prox||'',bip:null};
   clearInterval(descT);descT=setInterval(tickDescanso,250);tickDescanso();
+  alarmeServidor('marcar');
 }
 function tickDescanso(){
   const el=$('#descanso');
   if(!desc){el.hidden=true;document.body.classList.remove('descanso-on');clearInterval(descT);return}
   const rest=Math.ceil((desc.fim-Date.now())/1000);
+  if(rest<=3&&rest>0&&desc.bip!==rest&&document.visibilityState==='visible'){desc.bip=rest;bip(880,140)}
   if(rest<=0){
+    const visivel=document.visibilityState==='visible';
     desc=null;el.hidden=true;document.body.classList.remove('descanso-on');clearInterval(descT);
-    try{navigator.vibrate&&navigator.vibrate([220,120,220])}catch(e){}
+    if(visivel){alarmeServidor('cancelar');avisoTelaBloqueada(false);bip(1320,650)}
+    try{navigator.vibrate&&navigator.vibrate([220,120,220,120,400])}catch(e){}
     toast('Descanso acabou! Bora para a próxima série 💪');return;
   }
   const txtT=Math.floor(rest/60)+':'+pad(rest%60);
@@ -3565,7 +3592,7 @@ const ACT={
   }),
   trocarSenha:()=>abrirSheet('Trocar senha','<form data-sub="trocarSenha" class="f">'+campoSenha('t-atual','current-password','Senha atual')+campoSenha('t-nova','new-password','Senha nova')+campoSenha('t-nova2','new-password','Repita a senha nova')+'<div class="w dica-senha" style="margin-top:0">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button><button class="b p w" type="submit">Salvar senha nova</button></div></form>'),
   desvincular:el=>{const a=alunoDe(el.dataset.id);showMsg('Desvincular a conta de '+a.nome+'? '+primeiroNome(a.nome)+' sai do app e vai precisar criar a conta de novo com o código. Os treinos e o histórico continuam guardados.',()=>rodar(async()=>{await DB.desvincularConta(a.id);await recarregar();toast('Conta desvinculada')}),'Desvincular')},
-  sair:()=>showMsg(SES&&SES.papel==='aluno'&&Fila.minhas().length?'Ainda tem coisa do treino esperando a internet para ser enviada. Se sair agora, ela se perde. Sair mesmo assim?':'Sair da conta neste celular?',async()=>{try{await DB.sair()}catch(e){}clearInterval(descT);desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.concluido=null;U.rasc={};U.tela='entrar';U.loginErr='';render();window.scrollTo(0,0)},'Sair'),
+  sair:()=>showMsg(SES&&SES.papel==='aluno'&&Fila.minhas().length?'Ainda tem coisa do treino esperando a internet para ser enviada. Se sair agora, ela se perde. Sair mesmo assim?':'Sair da conta neste celular?',async()=>{try{await DB.sair()}catch(e){}clearInterval(descT);if(desc){alarmeServidor('cancelar');avisoTelaBloqueada(false)}desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.concluido=null;U.rasc={};U.tela='entrar';U.loginErr='';render();window.scrollTo(0,0)},'Sair'),
   /* personal */
   abrirAluno:el=>{U.tab='alunos';U.lista='alunos';U.modelo=null;U.aluno=el.dataset.id;U.treino=null;U.sub=el.dataset.sub||'treinos';U.evoEx=null;render();window.scrollTo(0,U.sub==='recados'?document.body.scrollHeight:0)},
   lista:el=>{U.lista=el.dataset.v;U.aluno=null;U.modelo=null;U.treino=null;if(U.tab!=='alunos')irAba('alunos');else render()},
@@ -3700,7 +3727,7 @@ const ACT={
     const nome=x=>(exDe(x.exercicio_id)||{}).nome||'';
     const recTxt=rec!=null?'🏆 Novo recorde no '+(e?e.nome:'exercício')+': '+kg(c)+' (antes '+kg(rec)+')':'';
     if(g&&!g.ultimo){   /* bi-set/tri-set: vai direto para o próximo do grupo, sem descanso */
-      desc=null;tickDescanso();
+      if(desc){alarmeServidor('cancelar');avisoTelaBloqueada(false)}desc=null;tickDescanso();
       const nx=its[pos+1];
       toast(recTxt||('Agora, sem descanso: '+nome(nx)+(n<=nx.series?' · série '+n:'')));
       return;
@@ -3715,8 +3742,8 @@ const ACT={
     if(prox)iniciarDescanso(it.descanso,prox);
     if(recTxt)toast(recTxt);
   },
-  descMais:()=>{if(desc){desc.fim+=15000;tickDescanso()}},
-  descPular:()=>{desc=null;tickDescanso()},
+  descMais:()=>{if(desc){desc.fim+=15000;desc.bip=null;tickDescanso();alarmeServidor('marcar')}},
+  descPular:()=>{if(desc)alarmeServidor('cancelar');desc=null;tickDescanso();avisoTelaBloqueada(false)},
   finalizar:el=>sheetFinalizar(el.dataset.id),
   esforco:el=>{U.esforco=+el.dataset.v;document.querySelectorAll('.esf button').forEach(b=>{const on=+b.dataset.v===U.esforco;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})},
   confirmarFim:el=>{
@@ -3724,9 +3751,9 @@ const ACT={
     if(com.length>300)return showMsg('O recado pode ter no máximo 300 caracteres.');
     if(U.dor.sim&&!U.dor.nivel)return showMsg('Marque quanto doeu (de 1 a 10).');
     Fila.add({tipo:'finalizar',sessao:sid,esforco:U.esforco,comentario:com,fim:new Date().toISOString(),dor:U.dor.sim?U.dor.nivel:0,dor_locais:U.dor.sim?U.dor.locais.slice():[]});
-    U.concluido=sid;U.rasc={};desc=null;tickDescanso();fecharSheet();render();window.scrollTo(0,0);
+    U.concluido=sid;U.rasc={};if(desc){alarmeServidor('cancelar');avisoTelaBloqueada(false)}desc=null;tickDescanso();fecharSheet();render();window.scrollTo(0,0);
   },
-  descartar:el=>showMsg('Cancelar este treino? As séries marcadas hoje serão apagadas.',()=>{Fila.add({tipo:'descartar',sessao:el.dataset.id});U.rasc={};desc=null;tickDescanso();render();window.scrollTo(0,0)},'Cancelar treino')
+  descartar:el=>showMsg('Cancelar este treino? As séries marcadas hoje serão apagadas.',()=>{Fila.add({tipo:'descartar',sessao:el.dataset.id});U.rasc={};if(desc){alarmeServidor('cancelar');avisoTelaBloqueada(false)}desc=null;tickDescanso();render();window.scrollTo(0,0)},'Cancelar treino')
 };
 const SUB={
   entrar:()=>rodar(()=>fazerEntrar(val('l-email'),val('l-senha'))),

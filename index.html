@@ -532,6 +532,7 @@ button.rw{cursor:pointer}
 .opc.col span{border-radius:12px;font-weight:500}
 .card.ficha .ico-c{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ac-soft);color:var(--ac-ink);margin-right:10px}
 .card.gen{padding:12px 14px;margin-bottom:10px}
+.card.ia-c{background:var(--ac-soft);border-color:transparent;color:var(--ac-ink);padding:12px 14px;margin-bottom:10px;font-size:14px;line-height:1.4}
 .gen-l{margin-top:6px}
 .gen-i{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--ln)}
 .gen-i:first-child{border-top:0}
@@ -1405,6 +1406,7 @@ const DBDemo={
     B.anamneses=B.anamneses.filter(x=>x.aluno_id!==aid);B.anamneses.push(r);Mock.salvar();return copia(r);
   },
   /* ---- ficha de treino e montagem automática (só o Personal) ---- */
+  async montarComIA(){exigePersonal();const e=new Error('Na demonstração a IA não está ligada: montei com as regras.');e.semIA=true;throw e},
   async salvarFicha(alunoId,f){
     exigePersonal();await espera(60);const B=Mock.base();if(!B.alunos.find(a=>a.id===alunoId))throw new Error('Aluno não encontrado.');
     const x={aluno_id:alunoId,dados:validarFicha(f),atualizado_em:new Date().toISOString()};
@@ -1801,6 +1803,15 @@ const DBSupa={
     return ok(await sb.rpc('salvar_anamnese',{p_aluno:alunoId||null,p_dados:o}));
   },
   /* ---- ficha de treino e montagem automática (o RLS libera só o Personal) ---- */
+  /* IA (Edge Function montar-treino): devolve {treinos:[{nome,foco,obs,dias,itens:[{exercicio_id,series,reps,descanso,metodo,obs}]}], comentario} */
+  async montarComIA(ficha){
+    const r=await sb.functions.invoke('montar-treino',{body:{ficha}});
+    if(!r.error)return r.data;
+    let j=null;try{j=await r.error.context.json()}catch(e){}
+    const cod=j&&j.erro;
+    if(cod==='sem_chave'||cod==='chave_invalida'){const e=new Error(cod==='sem_chave'?'A IA ainda não está ligada (falta a chave da Anthropic no Supabase). Montei com as regras.':'A chave da Anthropic no Supabase não funcionou. Montei com as regras.');e.semIA=true;throw e}
+    const e=new Error(cod||'Não consegui falar com a IA agora.');e.semIA=true;throw e;
+  },
   async salvarFicha(alunoId,f){
     return ok(await sb.from('fichas_treino').upsert({aluno_id:alunoId,dados:validarFicha(f),atualizado_em:new Date().toISOString()},{onConflict:'aluno_id'}).select('aluno_id,dados,atualizado_em').single());
   },
@@ -2397,7 +2408,7 @@ function vPAluno(){
   const trs=treinosDe(a.id),fi=fichaDe(a.id);
   h+='<div class="card ficha"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ico-c" aria-hidden="true">'+ic('prancheta')+'</span><div style="min-width:0;flex:1"><b>Montar treino automático</b><div class="mut sm-t" style="margin-top:2px">'+
      (fi?esc(fichaResumo(fi)):'Preencha a ficha (objetivo, nível, dias, local e lesões) e o app monta os treinos para você ajustar.')+'</div>'+(fi&&fi.obs?'<div class="cmt" style="margin-top:6px">'+esc(fi.obs)+'</div>':'')+'</div></div>'+
-     '<div class="btns"><button class="b sm p" data-act="montarTreino" data-id="'+esc(a.id)+'">'+(fi?'Montar treino':'Preencher ficha')+'</button>'+(fi?'<button class="b sm" data-act="editarFicha" data-id="'+esc(a.id)+'">Editar ficha</button>':'')+'</div></div>';
+     '<div class="btns"><button class="b sm p" data-act="montarTreino" data-id="'+esc(a.id)+'">'+(fi?'Montar com IA':'Preencher ficha')+'</button>'+(fi?'<button class="b sm" data-act="editarFicha" data-id="'+esc(a.id)+'">Editar ficha</button>':'')+'</div></div>';
   if(!trs.length)h+='<div class="card empty"><span class="ic">'+ic('prancheta')+'</span>'+esc(primeiroNome(a.nome))+' ainda não tem treino. Monte o primeiro, use um modelo ou copie de outro aluno.</div>';
   h+=cardsTreinos(trs);
   h+='<div class="btns" style="margin-top:4px"><button class="b p" data-act="novoTreino" data-id="'+esc(a.id)+'">+ Novo treino</button><button class="b" data-act="aplicarModelo" data-id="'+esc(a.id)+'">Usar um modelo</button><button class="b" data-act="copiarDe" data-id="'+esc(a.id)+'">Copiar de outro aluno</button>'+
@@ -2643,6 +2654,21 @@ function montarTreinos(aid,f,seed){
   });
   return treinos;
 }
+/* monta com IA; se a IA não estiver disponível, monta com as regras e avisa */
+async function montarIAouRegras(aid,ficha){
+  try{
+    const r=await DB.montarComIA(ficha);
+    const plano=(r.treinos||[]).filter(t=>t.itens.every(i=>exDe(i.exercicio_id))).map(t=>({id:novoId(),nome:t.nome,foco:t.foco,obs:t.obs,dias:t.dias,
+      itens:t.itens.map((i,k)=>({id:novoId(),exercicio_id:i.exercicio_id,series:i.series,reps:i.reps,carga:null,descanso:i.descanso,metodo:i.metodo,obs:i.obs,ordem:k+1}))}));
+    if(!plano.length)throw Object.assign(new Error('A IA não devolveu exercícios da biblioteca. Montei com as regras.'),{semIA:true});
+    U.gerado={aid,ficha,seed:1,ia:true,comentario:r.comentario||'',plano};
+  }catch(e){
+    if(!e||!e.semIA)throw e;
+    U.gerado={aid,ficha,seed:1,ia:false,plano:montarTreinos(aid,ficha,1)};
+    toast(e.message);
+  }
+  sheetGerado();
+}
 function sheetFicha(aid,novo){
   const a=alunoDe(aid);if(!a)return;
   const f=Object.assign({},FICHA_PADRAO,fichaDe(aid)||{});
@@ -2664,7 +2690,8 @@ function sheetFicha(aid,novo){
     '<div class="fx-t">Prioridade</div>'+radios('foco')+
     '<label class="w" style="display:block;margin-top:14px">Informações importantes<textarea id="fx-obs" maxlength="300" data-chg="fxObs" placeholder="Ex.: em casa só tem barra de 30 kg, barra fixa e bike; hérnia L4-L5 liberada">'+esc(f.obs||'')+'</textarea></label>'+
     '<div class="mut sm-t" style="margin-top:4px">Se escrever os equipamentos aqui (halter, barra, barra fixa, elástico, bike…), o app marca sozinho em “O que tem em casa?”. O resto do texto fica guardado para você consultar.</div>'+
-    '<button class="b p w" type="submit" style="margin-top:14px">'+ic('prancheta')+' Salvar e montar o treino</button>'+
+    '<button class="b p w" type="submit" style="margin-top:14px" data-aguarde="A IA está montando… (até 1 minuto)">'+ic('prancheta')+' Salvar e montar com IA</button>'+
+    '<button class="b w" type="button" data-act="montarRegras" data-id="'+esc(aid)+'" style="margin-top:8px">Montar só com as regras (grátis, na hora)</button>'+
     '<button class="b w" type="button" data-act="soSalvarFicha" data-id="'+esc(aid)+'" style="margin-top:8px">Só salvar a ficha</button></form>');
 }
 function lerFicha(){
@@ -2678,7 +2705,9 @@ function lerFicha(){
 function sheetGerado(manter){
   const g=U.gerado;if(!g)return;const a=alunoDe(g.aid);if(!a)return;
   const tem=treinosDe(g.aid).length,modo=(document.querySelector('input[name="gx-modo"]:checked')||{}).value||g.modo||'trocar';g.modo=modo;
-  let h='<p class="mut" style="margin-top:0">'+esc(fichaResumo(g.ficha))+'</p><div class="cmt" style="margin:0 0 12px">'+ic('lapis')+' Edite à vontade antes de criar: trocar, mudar séries, tirar ou adicionar exercícios.</div>';
+  let h='<p class="mut" style="margin-top:0">'+esc(fichaResumo(g.ficha))+'</p>'+
+    (g.ia?'<div class="card ia-c"><b>Montado pela IA</b>'+(g.comentario?'<div style="margin-top:4px">'+esc(g.comentario)+'</div>':'')+'</div>':'<div class="mut sm-t" style="margin:0 0 8px">Montado pelas regras do app.</div>')+
+    '<div class="cmt" style="margin:0 0 12px">'+ic('lapis')+' Edite à vontade antes de criar: trocar, mudar séries, tirar ou adicionar exercícios.</div>';
   h+=g.plano.map((t,ti)=>'<div class="card gen"><div class="row"><b>'+esc(t.nome)+' · '+esc(t.foco)+'</b>'+(t.dias.length?'<span class="tag ac">'+esc(t.dias.map(d=>DOW[d]).join(', '))+'</span>':'')+'</div>'+
     (t.itens.length?'<div class="gen-l">'+t.itens.map((it,ii)=>{const e=exDe(it.exercicio_id);return'<div class="gen-i"><div class="tx"><b>'+(ii+1)+'. '+esc(e?e.nome:'')+'</b><span>'+esc(it.series+'×'+it.reps+(it.descanso?' · '+it.descanso+'s':''))+(it.obs?' · '+esc(it.obs):'')+'</span></div>'+
       '<div class="gen-b"><button class="b ic" data-act="gerTrocar" data-t="'+ti+'" data-i="'+ii+'" aria-label="Trocar exercício">'+ic('trocar')+'</button><button class="b ic" data-act="gerEditar" data-t="'+ti+'" data-i="'+ii+'" aria-label="Editar séries e repetições">'+ic('lapis')+'</button><button class="b ic bad" data-act="gerTirar" data-t="'+ti+'" data-i="'+ii+'" aria-label="Tirar do treino">×</button></div></div>'}).join('')+'</div>'
@@ -2687,7 +2716,7 @@ function sheetGerado(manter){
   h+='<form data-sub="criarGerado">';
   if(tem)h+='<div class="opc col" style="margin:6px 0 4px"><label><input type="radio" name="gx-modo" value="trocar"'+(modo==='trocar'?' checked':'')+'><span>Trocar os '+plural(tem,'treino atual','treinos atuais')+' (o histórico continua)</span></label><label><input type="radio" name="gx-modo" value="somar"'+(modo==='somar'?' checked':'')+'><span>Manter os atuais e adicionar estes</span></label></div>';
   h+='<div class="mut sm-t" style="margin:6px 2px">As cargas ficam em branco: ajuste depois em cada exercício.</div>';
-  h+='<button class="b p w" type="submit" style="margin-top:8px">Criar estes treinos</button><button class="b w" type="button" data-act="outraVersao" style="margin-top:8px">Gerar outra versão (desfaz as edições)</button><button class="b w" type="button" data-act="voltarFicha" style="margin-top:8px">Voltar para a ficha</button></form>';
+  h+='<button class="b p w" type="submit" style="margin-top:8px">Criar estes treinos</button>'+(g.ia?'<button class="b w" type="button" data-act="outraVersaoIA" style="margin-top:8px">Pedir outra versão à IA (desfaz as edições)</button>':'<button class="b w" type="button" data-act="outraVersao" style="margin-top:8px">Gerar outra versão (desfaz as edições)</button>')+'<button class="b w" type="button" data-act="voltarFicha" style="margin-top:8px">Voltar para a ficha</button></form>';
   const pn=document.querySelector('.sheet-panel'),body=$('#sheet-body');
   if(manter&&pn&&body&&pn.dataset.ger){const y=pn.scrollTop;body.innerHTML=h;pn.scrollTop=y;return}
   abrirSheet('Treino montado para '+primeiroNome(a.nome),h);
@@ -3511,10 +3540,13 @@ const ACT={
   aba:el=>{fecharSheet();irAba(el.dataset.tab)},
   irPara:el=>{const d=document.getElementById(el.dataset.v);if(d)d.scrollIntoView({behavior:'smooth',block:'start'});else toast('Nada por aqui agora 👍')},
   iniTodos:()=>{U.iniTodos=!U.iniTodos;render()},
-  montarTreino:el=>{const aid=el.dataset.id,fi=fichaDe(aid);if(!fi){sheetFicha(aid);return}U.gerado={aid,ficha:fi,seed:1,plano:montarTreinos(aid,fi,1)};sheetGerado()},
+  montarTreino:el=>{const aid=el.dataset.id,fi=fichaDe(aid);if(!fi){sheetFicha(aid);return}
+    el.disabled=true;const t=el.textContent;el.textContent='A IA está montando…';return rodar(async()=>{try{await montarIAouRegras(aid,fi)}finally{el.disabled=false;el.textContent=t}})},
+  montarRegras:el=>rodar(async()=>{const aid=el.dataset.id;const x=await DB.salvarFicha(aid,lerFicha());await recarregar();U.gerado={aid,ficha:x.dados,seed:1,ia:false,plano:montarTreinos(aid,x.dados,1)};sheetGerado()}),
+  outraVersaoIA:el=>{const g=U.gerado;if(!g)return;el.disabled=true;el.textContent='A IA está montando outra versão…';return rodar(async()=>{try{await montarIAouRegras(g.aid,g.ficha)}finally{el.disabled=false}})},
   editarFicha:el=>sheetFicha(el.dataset.id),
   soSalvarFicha:el=>rodar(async()=>{await DB.salvarFicha(el.dataset.id,lerFicha());fecharSheet();await recarregar();toast('Ficha salva')}),
-  outraVersao:()=>{const g=U.gerado;if(!g)return;g.seed++;g.plano=montarTreinos(g.aid,g.ficha,g.seed);sheetGerado()},
+  outraVersao:()=>{const g=U.gerado;if(!g)return;g.ia=false;g.seed++;g.plano=montarTreinos(g.aid,g.ficha,g.seed);sheetGerado()},
   voltarFicha:()=>{const g=U.gerado;if(g)sheetFicha(g.aid)},
   voltarGerado:()=>sheetGerado(),
   gerTirar:el=>{const t=U.gerado.plano[+el.dataset.t];t.itens.splice(+el.dataset.i,1);t.itens.forEach((x,i)=>x.ordem=i+1);sheetGerado(true)},
@@ -3705,7 +3737,7 @@ const SUB={
   novaSenha:()=>rodar(async()=>{const r=await DB.redefinirSenha(U.authToken,val('n-senha'),val('n-senha2'));if(r.erro)return erroLogin(r.erro);U.authToken='';U.tela='entrar';await abrirApp();toast('Senha nova salva ✓')}),
   trocarSenha:()=>rodar(async()=>{await DB.trocarSenha(val('t-atual'),val('t-nova'),val('t-nova2'));fecharSheet();toast('Senha trocada ✓')}),
   salvarAluno:f=>rodar(async()=>{const id=f.dataset.id||null;const a=await DB.salvarAluno({id,novo_id:f.dataset.novo,nome:val('fa-nome'),objetivo:val('fa-obj'),treino_ate:val('fa-ate'),obs:val('fa-obs')});fecharSheet();if(!id){U.tab='alunos';U.aluno=a.id;U.sub='treinos'}await recarregar();toast(id?'Aluno salvo':'Aluno cadastrado! Código: '+a.codigo);if(!id&&!fichaDe(a.id))sheetFicha(a.id,true)}),
-  salvarFicha:f=>rodar(async()=>{const aid=f.dataset.id;const x=await DB.salvarFicha(aid,lerFicha());await recarregar();U.gerado={aid,ficha:x.dados,seed:1,plano:montarTreinos(aid,x.dados,1)};sheetGerado()}),
+  salvarFicha:f=>rodar(async()=>{const aid=f.dataset.id;const x=await DB.salvarFicha(aid,lerFicha());await recarregar();await montarIAouRegras(aid,x.dados)}),
   salvarItemGer:f=>{const it=U.gerado&&U.gerado.plano[+f.dataset.t].itens[+f.dataset.i];if(!it)return;
     const series=parseInt(val('gi-series'),10);if(!(series>=1&&series<=20))return showMsg('Séries: de 1 a 20.');
     const reps=val('gi-reps').trim();if(!reps||reps.length>20)return showMsg('Escreva as repetições (até 20 letras).');
@@ -3818,7 +3850,7 @@ document.addEventListener('submit',e=>{
   const f=e.target.closest('form[data-sub]');if(!f)return;e.preventDefault();
   const fn=SUB[f.dataset.sub];if(!fn||f.dataset.ocupado)return;
   const bts=[...f.querySelectorAll('button[type=submit]')],txts=bts.map(b=>b.textContent);
-  f.dataset.ocupado='1';bts.forEach(b=>{b.disabled=true;b.textContent='Aguarde…'});
+  f.dataset.ocupado='1';bts.forEach(b=>{b.disabled=true;b.textContent=b.dataset.aguarde||'Aguarde…'});
   Promise.resolve(fn(f)).finally(()=>{delete f.dataset.ocupado;bts.forEach((b,i)=>{b.disabled=false;b.textContent=txts[i]})});
 });
 /* exercício com uma foto só: a segunda (que não existe) some em vez de aparecer quebrada */

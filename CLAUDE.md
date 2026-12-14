@@ -147,4 +147,5 @@
 ## 8. Ideias para depois (não feitas)
 - (Feitos em 2026-12-12: modelos, avaliação física, sem internet, lembretes push — ver 5.2.)
 - Escolher o horário do lembrete por aluno (hoje é 7h para todos).
+- **IA de verdade na montagem do treino** (Danilo, 2026-12-14: "por enquanto grátis"): no futuro, uma Edge Function chamando o Claude (chave da Anthropic guardada como segredo no Supabase, nunca no app) que lê a ficha **e o texto "Informações importantes"** e devolve o plano só com exercícios da biblioteca; o app continua mostrando a prévia e o Personal ajusta. Custo de centavos por treino montado.
 - Apagar do Storage as fotos de avaliação enviadas e não salvas (hoje ficam esquecidas no bucket).

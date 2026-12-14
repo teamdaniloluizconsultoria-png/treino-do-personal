@@ -483,6 +483,45 @@ nav .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:
 .fin-nome{display:flex;align-items:center;gap:12px;flex:1 1 100%;min-width:0;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .fin-bts{display:flex;gap:6px;flex-wrap:wrap;padding-left:52px}
 /* Ícones próprios */
+.troca{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:6px 11px;min-height:32px;border-radius:999px;border:1px solid var(--ln);background:var(--ac-soft);color:var(--ac-ink);font-family:inherit;font-size:13px;font-weight:600;line-height:1.1;white-space:nowrap;cursor:pointer}
+.troca .svi{width:15px;height:15px}
+.card.hoje .big{font-size:24px}
+.anel{flex:0 0 64px;width:64px;height:64px;border-radius:50%;margin-left:auto;background:conic-gradient(#34D399 calc(var(--p)*1%),rgba(255,255,255,.14) 0);display:grid;place-items:center}
+.anel span{width:50px;height:50px;border-radius:50%;background:#14181F;display:grid;place-items:center;font:700 14px/1 var(--font-disp);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;text-align:left;border:1px solid var(--ln);background:var(--sf);border-radius:18px;padding:12px;color:var(--ink);font:inherit;cursor:pointer;min-height:104px}
+.tile .ico-c{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ac-soft);color:var(--ac-ink);margin-bottom:6px}
+.tile .ico-c .svi{width:19px;height:19px}
+.tile .ico-c.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.tile .ico-c.bad{background:var(--bad-bg);color:var(--bad-ink)}
+.tile b{font:700 24px/1 var(--font-disp);font-variant-numeric:tabular-nums}
+.tile span:last-child{font-size:12.5px;color:var(--mut);line-height:1.25}
+.tile.bad{border-color:rgba(220,38,38,.35)}
+.tile.warn{border-color:rgba(217,119,6,.35)}
+.atalhos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.atalhos .b{width:100%;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h[id]{scroll-margin-top:96px}
+.it .motivos{white-space:normal}
+.perfil{display:flex;align-items:center;gap:14px}
+.perfil .tx{display:flex;flex-direction:column;min-width:0}
+.perfil .tx b{font-size:18px}
+.perfil .tx>span:not(.tag){color:var(--mut);font-size:14px;word-break:break-all}
+.perfil .av{flex:0 0 60px;width:60px;height:60px;border-radius:50%;background:var(--ac-soft);color:var(--ac-ink);display:flex;align-items:center;justify-content:center;font:700 21px var(--font-disp)}
+.sec-t{font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:18px 6px 6px}
+.card.grp{padding:0;overflow:hidden}
+.rw{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:left}
+button.rw{cursor:pointer}
+.rw+.rw,.rw+.rw-n,.rw-n+.rw{border-top:1px solid var(--ln)}
+.rw .ico-c{flex:0 0 34px;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--ac-soft);color:var(--ac-ink)}
+.rw .ico-c .svi{width:19px;height:19px}
+.rw .tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.rw .tx span{font-size:13px;color:var(--mut);line-height:1.3}
+.rw .go{color:var(--mut);font-size:20px}
+.rw-n{padding:0 14px 12px 60px;font-size:14px}
+.seg-t{display:inline-flex;background:var(--ln);border-radius:999px;padding:3px;flex:0 0 auto}
+.seg-t button{border:0;background:none;color:var(--mut);font-family:inherit;font-size:13px;font-weight:600;line-height:1;padding:8px 11px;border-radius:999px;min-height:32px;cursor:pointer}
+.seg-t button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.b.sair{color:var(--bad-ink)}
 .mais-ex{display:block;width:100%;margin:10px 0 4px}
 .svi{width:1.2em;height:1.2em;flex:0 0 auto;vertical-align:-.22em;display:inline-block}
 nav button.tab-btn .i{display:flex;align-items:center;justify-content:center;height:24px}
@@ -689,6 +728,8 @@ const ICONES={
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.1 1.1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.1-1.1"/>',
   regua:'<path d="M3.8 16.3 16.3 3.8a1 1 0 0 1 1.4 0l2.5 2.5a1 1 0 0 1 0 1.4L7.7 20.2a1 1 0 0 1-1.4 0l-2.5-2.5a1 1 0 0 1 0-1.4Z"/><path d="M7.5 12.5l1.6 1.6M10.3 9.7l2 2M13.1 6.9l1.6 1.6"/>',
   medalha:'<path d="M8.5 3h7l-2.2 6.3h-2.6Z"/><circle cx="12" cy="15" r="5.8"/><path d="M12 12.2l.9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/>',
+  sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>',
+  trocar:'<path d="M4 8.5h13.5M14 4.5l4 4-4 4M20 15.5H6.5M10 11.5l-4 4 4 4"/>',
   dinheiro:'<circle cx="12" cy="12" r="8.6"/><path d="M14.8 9.3c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.5 5.8 4.4 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.5M12 6.3v1.6M12 16.6v1.3"/>'
 };
 function ic(n,extra){return'<svg class="svi'+(extra?' '+extra:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONES[n]||'')+'</svg>'}
@@ -1234,7 +1275,9 @@ const DBDemo={
     const descanso=parseInt(i.descanso,10)||0;if(descanso<0||descanso>900)throw new Error('Descanso: até 900 segundos (15 min).');
     if(METODOS.indexOf(i.metodo)<0)throw new Error('Escolha o método.');
     const dados={series,reps,carga,descanso,metodo:i.metodo,obs:txt(i.obs,300,'a observação')};
-    if(i.id){const x=B.itens.find(y=>y.id===i.id);if(!x)throw new Error('Exercício do treino não encontrado.');Object.assign(x,dados);Mock.salvar();return copia(x)}
+    if(i.id){const x=B.itens.find(y=>y.id===i.id);if(!x)throw new Error('Exercício do treino não encontrado.');
+      if(i.exercicio_id&&i.exercicio_id!==x.exercicio_id){if(!B.exercicios.find(e=>e.id===i.exercicio_id))throw new Error('Exercício não encontrado.');dados.exercicio_id=i.exercicio_id}
+      Object.assign(x,dados);Mock.salvar();return copia(x)}
     if(!B.treinos.find(t=>t.id===i.treino_id))throw new Error('Treino não encontrado.');
     if(!B.exercicios.find(e=>e.id===i.exercicio_id))throw new Error('Exercício não encontrado.');
     const doTreino=B.itens.filter(x=>x.treino_id===i.treino_id);
@@ -1642,7 +1685,7 @@ const DBSupa={
     const descanso=parseInt(i.descanso,10)||0;if(descanso<0||descanso>900)throw new Error('Descanso: até 900 segundos (15 min).');
     if(METODOS.indexOf(i.metodo)<0)throw new Error('Escolha o método.');
     const dados={series,reps,carga,descanso,metodo:i.metodo,obs:txt(i.obs,300,'a observação')};
-    if(i.id){ok(await sb.from('treino_itens').update(dados).eq('id',i.id));return Object.assign({id:i.id},dados)}
+    if(i.id){if(i.exercicio_id)dados.exercicio_id=i.exercicio_id;ok(await sb.from('treino_itens').update(dados).eq('id',i.id));return Object.assign({id:i.id},dados)}
     const doTreino=D.itens.filter(x=>x.treino_id===i.treino_id);
     if(doTreino.length>=30)throw new Error('Cada treino pode ter até 30 exercícios.');
     return await inserirUmaVez('treino_itens',Object.assign({id:i.novo_id||novoId(),treino_id:i.treino_id,exercicio_id:i.exercicio_id,ordem:doTreino.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados),'id');
@@ -2208,31 +2251,42 @@ function vPInicio(){
   const doDia=feitas.filter(s=>diaLocal(s.inicio)===hj);
   const agora=D.sessoes.filter(s=>s.status==='andamento'&&Date.now()-new Date(s.inicio)<3*3600e3);
   const semana=feitas.filter(s=>diasEntre(diaLocal(s.inicio),hj)<7);
-  const alunosSemana=new Set(semana.map(s=>s.aluno_id)).size;
   const alunosHoje=new Set(doDia.map(s=>s.aluno_id)).size;
-  const sumidos=ativos.filter(a=>treinosDe(a.id).length&&diasSemTreinar(a)>=7).sort((a,b)=>diasSemTreinar(b)-diasSemTreinar(a));
-  const vencendo=ativos.filter(a=>a.treino_ate&&diasEntre(hj,a.treino_ate)<=7).sort((a,b)=>a.treino_ate.localeCompare(b.treino_ate));
-  const semTreino=ativos.filter(a=>!treinosDe(a.id).length);
-  let h='<div class="greet"><h2>'+saudacao()+(D.personal.nome?', '+esc(primeiroNome(D.personal.nome)):'')+'!</h2></div>';
-  h+='<div class="card hl"><div class="lbl">Hoje</div><div class="big" style="margin-top:4px">'+alunosHoje+' de '+ativos.length+' alunos treinaram</div>'+
-     '<div class="mut" style="margin-top:4px">Nos últimos 7 dias: '+plural(alunosSemana,'aluno','alunos')+' · '+plural(semana.length,'treino','treinos')+'</div></div>';
-  const dores=D.sessoes.filter(s=>s.status==='feito'&&s.dor>0&&diasEntre(diaLocal(s.inicio),hj)<7).sort((a,b)=>b.inicio.localeCompare(a.inicio));
-  if(dores.length)h+='<h3 class="h">'+ic('alerta')+' Dor relatada (7 dias)</h3><div class="lst">'+dores.map(s=>linhaSessao(s,true)).join('')+'</div>';
+  const pct=ativos.length?Math.round(alunosHoje/ativos.length*100):0;
+  /* "precisa de atenção": um cartão por aluno, com todos os motivos juntos */
+  const at={},ordem=[];
+  const motivo=(a,nivel,icone,txt,sub)=>{if(!at[a.id]){at[a.id]={a,m:[],nivel:0,icone,sub};ordem.push(a.id)}const x=at[a.id];x.m.push(txt);if(nivel>x.nivel){x.nivel=nivel;x.icone=icone;x.sub=sub}};
+  ativos.filter(a=>{const an=anamneseDe(a.id);return an&&(an.parq||[]).some(Boolean)}).forEach(a=>motivo(a,3,'saude','Saúde: respondeu SIM','anamnese'));
+  ativos.filter(a=>a.treino_ate&&diasEntre(hj,a.treino_ate)<=7).forEach(a=>{const n=diasEntre(hj,a.treino_ate);motivo(a,n<0?2:1,'ampulheta',n<0?'Treino venceu em '+dm(a.treino_ate):n===0?'Treino vence hoje':'Treino vence em '+diasTxt(n))});
+  ativos.filter(a=>treinosDe(a.id).length&&diasSemTreinar(a)>=7).forEach(a=>motivo(a,1,'lua','Sem treinar há '+diasTxt(diasSemTreinar(a))));
+  ativos.filter(a=>!treinosDe(a.id).length).forEach(a=>motivo(a,0,'prancheta','Sem treino montado'));
+  const alertas=ordem.map(id=>at[id]).sort((x,y)=>y.nivel-x.nivel);
   const atrasos=[];ativos.forEach(a=>emAtraso(a.id,mesRef()).forEach(s=>atrasos.push(s)));
-  if(atrasos.length)h+='<button class="it" style="margin-top:12px;border-color:rgba(220,38,38,.3)" data-act="aba" data-tab="financeiro"><span class="ico-c bad" aria-hidden="true">'+ic('carteira')+'</span><span class="tx"><b>'+plural(atrasos.length,'mensalidade atrasada','mensalidades atrasadas')+'</b><span>'+moeda(atrasos.reduce((m,s)=>m+Number(s.c.valor),0))+' em aberto</span></span><span class="go">›</span></button>';
   const comRecado=D.alunos.filter(a=>naoLidas(a.id,'aluno'));
-  if(comRecado.length)h+='<h3 class="h">Recados novos</h3><div class="lst">'+comRecado.map(a=>{const ms=mensagensDe(a.id).filter(m=>m.de==='aluno'),ult=ms[ms.length-1];
+  const dores=D.sessoes.filter(s=>s.status==='feito'&&s.dor>0&&diasEntre(diaLocal(s.inicio),hj)<7).sort((a,b)=>b.inicio.localeCompare(a.inicio));
+  const dataTxt=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+
+  let h='<div class="greet"><div class="mut" style="font-weight:600;font-size:13.5px">'+esc(dataTxt.charAt(0).toUpperCase()+dataTxt.slice(1))+'</div><h2>'+saudacao()+(D.personal.nome?', '+esc(primeiroNome(D.personal.nome)):'')+'!</h2></div>';
+  h+='<div class="card hl hoje"><div class="row" style="flex-wrap:nowrap;align-items:center"><div style="min-width:0"><div class="lbl">Hoje</div><div class="big" style="margin-top:4px">'+alunosHoje+' de '+plural(ativos.length,'aluno','alunos')+'</div><div class="mut" style="margin-top:2px">já treinaram hoje</div></div>'+
+     '<div class="anel" style="--p:'+pct+'" role="img" aria-label="'+pct+'% dos alunos treinaram hoje"><span>'+pct+'%</span></div></div>'+
+     '<div class="stat3"><div><b>'+semana.length+'</b><span>treinos · 7 dias</span></div><div><b>'+new Set(semana.map(s=>s.aluno_id)).size+'</b><span>alunos · 7 dias</span></div><div><b>'+agora.length+'</b><span>treinando</span></div></div></div>';
+  /* atalhos com números */
+  const tile=(act,attrs,icone,n,txt,cls)=>'<button class="tile'+(n&&cls?' '+cls:'')+'" data-act="'+act+'" '+attrs+'><span class="ico-c'+(n&&cls?' '+cls:'')+'" aria-hidden="true">'+ic(icone)+'</span><b>'+n+'</b><span>'+txt+'</span></button>';
+  h+='<div class="tiles">'+
+    tile('irPara','data-v="ini-recados"','bolha',comRecado.reduce((m,a)=>m+naoLidas(a.id,'aluno'),0),'recados novos','')+
+    tile('irPara','data-v="ini-atencao"','alerta',alertas.length,alertas.length===1?'aluno precisa de atenção':'alunos precisam de atenção','warn')+
+    tile('aba','data-tab="financeiro"','carteira',atrasos.length,atrasos.length===1?'mensalidade atrasada':'mensalidades atrasadas','bad')+
+    tile('irPara','data-v="ini-dor"','saude',dores.length,dores.length===1?'relato de dor (7 dias)':'relatos de dor (7 dias)','bad')+'</div>';
+  h+='<div class="atalhos"><button class="b sm" data-act="novoAluno">+ Novo aluno</button><button class="b sm" data-act="lista" data-v="modelos">'+ic('prancheta')+' Modelos</button><button class="b sm" data-act="lista" data-v="frequencia">'+ic('grafico')+' Frequência</button><button class="b sm" data-act="cronometro">'+ic('cronometro')+' Cronômetro</button></div>';
+  if(agora.length)h+='<h3 class="h" id="ini-agora">Treinando agora</h3><div class="lst">'+agora.map(s=>linhaSessao(s,true)).join('')+'</div>';
+  if(comRecado.length)h+='<h3 class="h" id="ini-recados">Recados novos</h3><div class="lst">'+comRecado.map(a=>{const ms=mensagensDe(a.id).filter(m=>m.de==='aluno'),ult=ms[ms.length-1];
     return'<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'" data-sub="recados"><span class="av" aria-hidden="true">'+esc(iniciais(a.nome))+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+ic('bolha')+' '+esc(ult?(ult.texto||(ult.anexo_tipo==='video'?'🎥 Vídeo':'📷 Foto')):'')+'</span></span><span class="tag ac">'+naoLidas(a.id,'aluno')+'</span></button>'}).join('')+'</div>';
-  if(agora.length)h+='<h3 class="h">Treinando agora</h3><div class="lst">'+agora.map(s=>linhaSessao(s,true)).join('')+'</div>';
-  const alertas=[];
-  sumidos.forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="ico-c warn" aria-hidden="true">'+ic('lua')+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Sem treinar há '+diasTxt(diasSemTreinar(a))+'</span></span><span class="go">›</span></button>'));
-  vencendo.forEach(a=>{const n=diasEntre(hj,a.treino_ate);alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="ico-c warn" aria-hidden="true">'+ic('ampulheta')+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>'+(n<0?'Treino venceu em '+dm(a.treino_ate)+' — hora de trocar':n===0?'Treino vence hoje':'Treino vence em '+diasTxt(n))+'</span></span><span class="go">›</span></button>')});
-  ativos.filter(a=>{const an=anamneseDe(a.id);return an&&(an.parq||[]).some(Boolean)}).forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'" data-sub="anamnese"><span class="ico-c bad" aria-hidden="true">'+ic('saude')+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Respondeu SIM no questionário de saúde</span></span><span class="go">›</span></button>'));
-  semTreino.forEach(a=>alertas.push('<button class="it" data-act="abrirAluno" data-id="'+esc(a.id)+'"><span class="ico-c" aria-hidden="true">'+ic('prancheta')+'</span><span class="tx"><b>'+esc(a.nome)+'</b><span>Ainda sem treino montado</span></span><span class="go">›</span></button>'));
-  if(alertas.length)h+='<h3 class="h">Precisa de atenção</h3><div class="lst">'+alertas.join('')+'</div>';
+  if(alertas.length)h+='<h3 class="h" id="ini-atencao">Precisa de atenção</h3><div class="lst">'+alertas.map(x=>'<button class="it" data-act="abrirAluno" data-id="'+esc(x.a.id)+'"'+(x.sub?' data-sub="'+x.sub+'"':'')+'><span class="ico-c'+(x.nivel>=2?' bad':x.nivel===1?' warn':'')+'" aria-hidden="true">'+ic(x.icone)+'</span><span class="tx"><b>'+esc(x.a.nome)+'</b><span class="motivos">'+x.m.map(esc).join(' · ')+'</span></span><span class="go">›</span></button>').join('')+'</div>';
+  if(dores.length)h+='<h3 class="h" id="ini-dor">Dor relatada (7 dias)</h3><div class="lst">'+dores.map(s=>linhaSessao(s,true)).join('')+'</div>';
   h+='<h3 class="h">Últimos treinos feitos</h3>';
-  const ult=feitas.slice(0,10);
-  h+=ult.length?'<div class="lst">'+ult.map(s=>linhaSessao(s,true)).join('')+'</div>':'<div class="card empty"><span class="ic">'+ic('bandeira')+'</span>Quando os alunos terminarem um treino, ele aparece aqui.</div>';
+  const ult=feitas.slice(0,U.iniTodos?30:5);
+  h+=ult.length?'<div class="lst">'+ult.map(s=>linhaSessao(s,true)).join('')+'</div>'+(feitas.length>5?'<div style="text-align:center;margin-top:10px"><button class="link-b" data-act="iniTodos">'+(U.iniTodos?'Mostrar menos':'Ver mais treinos')+'</button></div>':'')
+    :'<div class="card empty"><span class="ic">'+ic('bandeira')+'</span>Quando os alunos terminarem um treino, ele aparece aqui.</div>';
   return h;
 }
 
@@ -2355,7 +2409,8 @@ function vPTreino(){
     const e=exDe(it.exercicio_id),g=G[it.id];
     return (g&&g.pos===0?grpLbl(g):'')+'<div class="ex'+(g?' grp':'')+'">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
       '<div style="min-width:0"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+
-      (it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+'</div>'+
+      (it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+
+      '<button class="troca" data-act="trocarItem" data-id="'+esc(it.id)+'">'+ic('trocar')+' Trocar exercício</button></div>'+
       '<div class="ac-col"><button class="b ic" data-act="editarItem" data-id="'+esc(it.id)+'" aria-label="Editar séries e carga">'+ic('lapis')+'</button><button class="b ic bad" data-act="apagarItem" data-id="'+esc(it.id)+'" aria-label="Tirar do treino">×</button>'+
       '<button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="-1" aria-label="Subir"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="1" aria-label="Descer"'+(i===its.length-1?' disabled':'')+'>↓</button></div></div>';
   }).join(''):'<div class="empty" style="padding:16px 4px">Nenhum exercício ainda. Toque em “+ Adicionar exercício”.</div>';
@@ -2706,27 +2761,35 @@ function ehIOS(){return/iphone|ipad|ipod/i.test(navigator.userAgent)}
 function instalado(){return(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 function pushLigado(){try{return localStorage.getItem(LS.push)==='1'&&'Notification'in window&&Notification.permission==='granted'}catch(e){return false}}
 function vAjustes(){
-  const P=SES.papel==='personal';
+  const P=SES.papel==='personal',nome=P?(D.personal.nome||'Personal'):((D.alunos[0]||{}).nome||'');
+  const linha=(icone,tit,sub,dir,attrs,cls)=>'<'+(attrs?'button':'div')+' class="rw"'+(attrs||'')+'><span class="ico-c'+(cls?' '+cls:'')+'" aria-hidden="true">'+ic(icone)+'</span><span class="tx"><b>'+tit+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</span>'+(dir||'')+'</'+(attrs?'button':'div')+'>';
+  const seta='<span class="go">›</span>';
   let h='<h2 class="h">Ajustes</h2>';
-  if(P)h+='<div class="card"><b>Seu nome</b><div class="mut sm-t">Aparece na saudação.</div><div class="f" style="margin-top:8px;grid-template-columns:minmax(0,1fr) auto"><input id="aj-nome" maxlength="60" placeholder="Ex.: Danilo" value="'+esc(D.personal.nome)+'" aria-label="Seu nome"><button class="b p" data-act="salvarNome">Salvar</button></div></div>';
-  h+='<div class="card"><b>'+ic('usuario')+' Minha conta</b><div class="mut" style="margin-top:4px;word-break:break-all">'+esc(SES.email||'')+'</div><div class="btns"><button class="b sm" data-act="trocarSenha">Trocar senha</button></div></div>';
-  const on=pushLigado();
-  h+='<div class="card"><div class="row"><b>'+ic('sino')+' Avisos no celular</b>'+(on?'<span class="tag ok">Ligados</span>':'')+'</div>'+
-    '<div class="mut" style="margin-top:4px">'+(P?'Receba um aviso quando um aluno terminar o treino (com o comentário dele) ou mandar um recado.':'Receba um lembrete às 7h nos dias de treino, um aviso quando o Personal mudar o seu treino e os recados dele.')+'</div>';
-  if(!pushSuportado())h+='<div class="cmt" style="margin-top:8px">'+(ehIOS()&&!instalado()?'No iPhone, primeiro adicione o app à Tela de Início: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”. Abra o app pelo ícone e volte aqui.':'Este navegador não aceita avisos. Use o Chrome (Android) ou o Safari com o app na Tela de Início (iPhone).')+'</div>';
-  else h+='<div class="btns">'+(on?'<button class="b sm" data-act="testarPush">Enviar teste</button><button class="b sm" data-act="desligarPush">Desligar</button>':'<button class="b sm p" data-act="ativarPush">Ativar avisos</button>')+'</div>';
-  if(DB.modo==='demo')h+='<div class="mut sm-t" style="margin-top:8px">Na demonstração o aviso de teste aparece só neste celular.</div>';
+  h+='<div class="card perfil"><span class="av av-g" aria-hidden="true">'+esc(iniciais(nome))+'</span><div class="tx"><b>'+esc(nome)+'</b><span>'+esc(SES.email||'')+'</span><span class="tag ac" style="margin-top:6px;align-self:flex-start">'+(P?'Personal':'Aluno')+'</span></div></div>';
+  h+='<div class="sec-t">Conta</div><div class="card grp">'+linha('usuario','Trocar senha','Pede a senha atual',seta,' data-act="trocarSenha"');
+  if(!P){const an=anamneseDe(SES.aluno_id);h+=linha('prancheta','Minha anamnese',an?'Respondida em '+dmy(an.atualizado_em)+'. Mudou algo? Atualize.':'Perguntas rápidas sobre a sua saúde',(an?'<span class="tag ok">Respondida</span>':'<span class="tag warn">Falta</span>'),' data-act="anamnese"')}
   h+='</div>';
-  if(!P){const an=anamneseDe(SES.aluno_id);h+='<div class="card"><div class="row"><b>'+ic('prancheta')+' Minha anamnese</b>'+(an?'<span class="tag ok">Respondida</span>':'<span class="tag warn">Falta responder</span>')+'</div><div class="mut" style="margin-top:4px">'+(an?'Respondida em '+dmy(an.atualizado_em)+'. Mudou algo na sua saúde? Atualize.':'Perguntas rápidas sobre a sua saúde para o seu Personal.')+'</div><div class="btns"><button class="b sm'+(an?'':' p')+'" data-act="anamnese">'+(an?'Atualizar':'Responder agora')+'</button></div></div>'}
-  if(P)h+='<div class="card"><b>'+ic('cronometro')+' Cronômetro de intervalos</b><div class="mut" style="margin-top:4px">HIIT, Tabata, circuito e EMOM, com som e vibração.</div><div class="btns"><button class="b sm" data-act="cronometro">Abrir cronômetro</button></div></div>';
-  if(!P)h+='<div class="card"><b>'+ic('semrede')+' Sem internet na academia?</b><div class="mut" style="margin-top:4px">Pode treinar assim mesmo: as séries ficam guardadas no celular e são enviadas sozinhas quando a internet voltar. Abra o app pelo menos uma vez com internet antes.</div></div>';
-  h+='<div class="card"><div class="row"><b>Tema</b><button class="b sm" data-act="tema">'+(temaAtual()==='dark'?'☀️ Usar claro':'🌙 Usar escuro')+'</button></div></div>';
-  if(!instalado())h+='<div class="card"><b>'+ic('celular')+' Instalar no celular</b><div class="mut" style="margin-top:4px">'+(ehIOS()?'No Safari: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”.':'No Chrome: toque nos três pontinhos (⋮) e depois em “Instalar app” ou “Adicionar à tela inicial”.')+'</div></div>';
-  if(DB.modo==='demo')h+='<div class="card"><b>'+ic('frasco')+' Modo demonstração</b><div class="mut" style="margin-top:4px">Todos os alunos e treinos são fictícios e ficam só neste aparelho.</div>'+(P?'<div class="btns"><button class="b sm" data-act="restaurarDemo">Restaurar dados de exemplo</button></div>':'')+'</div>';
-  h+='<button class="b w" style="margin-top:6px" data-act="sair">Sair da conta</button>';
+  const on=pushLigado();
+  h+='<div class="sec-t">Avisos</div><div class="card grp">';
+  const txtAv=P?'Quando um aluno terminar o treino ou mandar recado.':'Lembrete às 7h nos dias de treino, treino novo e recados.';
+  if(!pushSuportado())h+=linha('sino','Avisos no celular',txtAv)+'<div class="rw-n">'+(ehIOS()&&!instalado()?'No iPhone, primeiro adicione o app à Tela de Início: toque em Compartilhar (□↑) e depois em “Adicionar à Tela de Início”. Abra o app pelo ícone e volte aqui.':'Este navegador não aceita avisos. Use o Chrome (Android) ou o Safari com o app na Tela de Início (iPhone).')+'</div>';
+  else{h+=linha('sino','Avisos no celular',txtAv,on?'<span class="tag ok">Ligados</span>':'<button class="b sm p" data-act="ativarPush">Ativar</button>');
+    if(on)h+='<div class="rw-n"><button class="b sm" data-act="testarPush">Enviar teste</button> <button class="b sm" data-act="desligarPush">Desligar</button></div>'}
+  if(DB.modo==='demo')h+='<div class="rw-n mut sm-t">Na demonstração o aviso de teste aparece só neste celular.</div>';
+  h+='</div>';
+  h+='<div class="sec-t">App</div><div class="card grp">';
+  if(P)h+=linha('cronometro','Cronômetro de intervalos','HIIT, Tabata, circuito e EMOM',seta,' data-act="cronometro"');
+  const esc2=temaAtual()==='dark';
+  h+=linha(esc2?'lua':'sol','Tema',esc2?'Escuro':'Claro','<span class="seg-t"><button data-act="temaPara" data-v="light" class="'+(esc2?'':'on')+'" aria-pressed="'+!esc2+'">Claro</button><button data-act="temaPara" data-v="dark" class="'+(esc2?'on':'')+'" aria-pressed="'+esc2+'">Escuro</button></span>');
+  if(!instalado())h+=linha('celular','Instalar no celular',ehIOS()?'No Safari: Compartilhar (□↑) → “Adicionar à Tela de Início”.':'No Chrome: três pontinhos (⋮) → “Instalar app”.');
+  if(!P)h+=linha('semrede','Sem internet na academia?','Pode treinar: as séries ficam no celular e vão sozinhas quando a internet voltar.');
+  h+='</div>';
+  if(DB.modo==='demo')h+='<div class="sec-t">Demonstração</div><div class="card grp">'+linha('frasco','Modo demonstração','Alunos e treinos fictícios, só neste aparelho.',P?'<button class="b sm" data-act="restaurarDemo">Restaurar</button>':'')+'</div>';
+  h+='<button class="b w sair" style="margin-top:16px" data-act="sair">Sair da conta</button>';
   h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Dia · uso interno<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
   return h;
 }
+
 function pushSuportado(){return'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window}
 function ehIOS(){return/iphone|ipad|ipod/i.test(navigator.userAgent)}
 function instalado(){return(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
@@ -2883,10 +2946,12 @@ function sheetTreinoInfo(id,dono){
     '</div><button class="b p w" type="submit" style="margin-top:12px">'+(id?'Salvar':'Criar e adicionar exercícios')+'</button></form>');
 }
 function sheetItem(it,novoEx,treinoId){
-  const e=exDe(novoEx||it.exercicio_id),cardio=!!e&&e.grupo==='Cardio';
+  const e=exDe(novoEx||it.exercicio_id),cardio=!!e&&e.grupo==='Cardio',troca=!!(it&&it.id&&novoEx),ev=troca&&exDe(it.exercicio_id);
   it=it||(cardio?{series:1,reps:'20 min',carga:'',descanso:0,metodo:'Normal',obs:''}:{series:3,reps:'10-12',carga:'',descanso:60,metodo:'Normal',obs:''});
   abrirSheet(e?e.nome:'Exercício',
-    '<form data-sub="salvarItem" data-id="'+esc(it.id||'')+'" data-novo="'+novoId()+'" data-ex="'+esc(novoEx||'')+'" data-treino="'+esc(treinoId||'')+'"><div class="f f3">'+
+    '<form data-sub="salvarItem" data-id="'+esc(it.id||'')+'" data-novo="'+novoId()+'" data-ex="'+esc(novoEx||'')+'" data-treino="'+esc(treinoId||'')+'">'+
+    (troca?'<div class="cmt" style="margin:0 0 12px">'+ic('trocar')+' Trocando <b>'+esc(ev?ev.nome:'exercício')+'</b> por <b>'+esc(e?e.nome:'')+'</b>. Confira a carga.</div>':'')+
+    '<div class="f f3">'+
     '<label>'+(cardio?'Vezes':'Séries')+'<input id="fi-series" inputmode="numeric" maxlength="2" value="'+esc(it.series)+'"></label>'+
     '<label>'+(cardio?'Tempo':'Repetições')+'<input id="fi-reps" maxlength="20" value="'+esc(it.reps)+'" placeholder="'+(cardio?'20 min':'10-12')+'"></label>'+
     '<label>'+(cardio?'Distância (km)':'Carga (kg)')+'<input id="fi-carga" inputmode="decimal" maxlength="6" value="'+esc(it.carga==null?'':numBR(it.carga))+'" placeholder="—"></label>'+
@@ -2894,15 +2959,17 @@ function sheetItem(it,novoEx,treinoId){
     '<label style="grid-column:span 2">Método<select id="fi-metodo">'+METODOS.map(m=>'<option'+(m===it.metodo?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select></label>'+
     '<label class="w">Observação para o aluno<textarea id="fi-obs" maxlength="300" placeholder="'+(cardio?'Ex.: ritmo de caminhada rápida':'Ex.: segure 2 segundos lá embaixo')+'">'+esc(it.obs||'')+'</textarea></label>'+
     '</div><p class="mut sm-t">'+(cardio?'Cardio: o aluno anota os minutos e os km que fez. Distância em branco = livre.':'Repetições aceita faixa (10-12) ou tempo (30s). Carga em branco = peso do corpo ou à escolha do aluno. Bi-set/Tri-set: use o mesmo método nos exercícios seguidos.')+'</p>'+
-    '<button class="b p w" type="submit" style="margin-top:6px">'+(it.id?'Salvar':'Adicionar ao treino')+'</button></form>');
+    '<button class="b p w" type="submit" style="margin-top:6px">'+(troca?'Trocar exercício':it.id?'Salvar':'Adicionar ao treino')+'</button></form>');
 }
-function sheetPick(treinoId){
-  U.pickTreino=treinoId;
-  abrirSheet('Adicionar exercício',
+function sheetPick(treinoId,trocaId){
+  U.pickTreino=treinoId;U.pickTroca=trocaId||null;
+  const velho=trocaId&&D.itens.find(i=>i.id===trocaId),ev=velho&&exDe(velho.exercicio_id);
+  abrirSheet(trocaId?'Trocar exercício':'Adicionar exercício',
+    (ev?'<div class="cmt" style="margin:0 0 10px">'+ic('trocar')+' No lugar de <b>'+esc(ev.nome)+'</b>. Séries, repetições, descanso e método continuam; na próxima tela você confere a carga.</div>':'')+
     '<input class="busca" type="search" placeholder="Buscar (ex.: elástico, casa, rosca)" aria-label="Buscar exercício" data-inp="pickBusca" value="'+esc(U.pickBusca)+'">'+
     '<div id="pick-chips">'+chipsGrupo(U.pickGrupo,'pickGrupo')+'</div>'+
     '<div id="pick-lst">'+listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')+'</div>'+
-    '<button class="b w" style="margin-top:12px" data-act="novoExercicioPick">+ Criar exercício novo</button>');
+    (trocaId?'':'<button class="b w" style="margin-top:12px" data-act="novoExercicioPick">+ Criar exercício novo</button>'));
 }
 function sheetCopiar(destId){
   const outros=D.alunos.filter(a=>a.id!==destId&&treinosDe(a.id).length).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
@@ -3149,10 +3216,13 @@ function sheetFinalizar(sid){
 async function rodar(fn){try{await fn()}catch(e){erro(e);if(e&&e.rede&&SES&&D)setTimeout(recarregar,4000)}}
 const ACT={
   tema:()=>{alternarTema();if(SES&&U.tab==='ajustes')render()},
+  temaPara:el=>{if(temaAtual()!==el.dataset.v){alternarTema();render()}},
   msgFechar:()=>fecharMsg(),
   msgOk:()=>{const f=msgOk;fecharMsg();if(f)f()},
   fecharSheet:()=>fecharSheet(),
   aba:el=>{fecharSheet();irAba(el.dataset.tab)},
+  irPara:el=>{const d=document.getElementById(el.dataset.v);if(d)d.scrollIntoView({behavior:'smooth',block:'start'});else toast('Nada por aqui agora 👍')},
+  iniTodos:()=>{U.iniTodos=!U.iniTodos;render()},
   tela:el=>irTela(el.dataset.v),
   demoAluno:()=>rodar(()=>fazerEntrar('mariana@exemplo.com','treino123')),
   demoPersonal:()=>rodar(()=>fazerEntrar('personal@exemplo.com','treino123')),
@@ -3168,7 +3238,7 @@ const ACT={
   sair:()=>showMsg(SES&&SES.papel==='aluno'&&Fila.minhas().length?'Ainda tem coisa do treino esperando a internet para ser enviada. Se sair agora, ela se perde. Sair mesmo assim?':'Sair da conta neste celular?',async()=>{try{await DB.sair()}catch(e){}clearInterval(descT);desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.concluido=null;U.rasc={};U.tela='entrar';U.loginErr='';render();window.scrollTo(0,0)},'Sair'),
   /* personal */
   abrirAluno:el=>{U.tab='alunos';U.lista='alunos';U.modelo=null;U.aluno=el.dataset.id;U.treino=null;U.sub=el.dataset.sub||'treinos';U.evoEx=null;render();window.scrollTo(0,U.sub==='recados'?document.body.scrollHeight:0)},
-  lista:el=>{U.lista=el.dataset.v;U.aluno=null;U.modelo=null;U.treino=null;render()},
+  lista:el=>{U.lista=el.dataset.v;U.aluno=null;U.modelo=null;U.treino=null;if(U.tab!=='alunos')irAba('alunos');else render()},
   abrirModelo:el=>{U.modelo=el.dataset.id;U.aluno=null;U.treino=null;render();window.scrollTo(0,0)},
   voltarModelos:()=>{U.modelo=null;U.lista='modelos';render();window.scrollTo(0,0)},
   novoModelo:()=>sheetModelo(null),
@@ -3231,10 +3301,12 @@ const ACT={
   copiarDe:el=>sheetCopiar(el.dataset.id),
   copiarTreinos:el=>{const de=alunoDe(el.dataset.de),para=alunoDe(el.dataset.para),n=treinosDe(de.id).length;
     showMsg('Copiar '+plural(n,'treino','treinos')+' de '+de.nome+' para '+para.nome+'? Os treinos atuais de '+primeiroNome(para.nome)+' continuam.',()=>rodar(async()=>{await DB.copiarTreinos({aluno:de.id},{aluno:para.id});fecharSheet();await recarregar();toast(plural(n,'treino copiado','treinos copiados'))}),'Copiar')},
-  pickExercicio:el=>{limEx.addItem=0;U.pickBusca='';U.pickGrupo='';sheetPick(el.dataset.id)},
+  pickExercicio:el=>{limEx.addItem=0;U.pickTroca=null;U.pickBusca='';U.pickGrupo='';sheetPick(el.dataset.id)},
   maisEx:el=>{const a=el.dataset.v;limEx[a]=(limEx[a]||LIM_EX)+100;redesenharExercicios(a)},
   pickGrupo:el=>{limEx.addItem=0;U.pickGrupo=el.dataset.v;$('#pick-chips').innerHTML=chipsGrupo(U.pickGrupo,'pickGrupo');$('#pick-lst').innerHTML=listaExercicios(filtroExercicios(U.pickBusca,U.pickGrupo),'addItem')},
-  addItem:el=>{const tid=U.pickTreino;fecharSheet();sheetItem(null,el.dataset.id,tid)},
+  addItem:el=>{const tid=U.pickTreino,troca=U.pickTroca;fecharSheet();
+    if(troca){const it=D.itens.find(i=>i.id===troca);if(!it)return;if(el.dataset.id===it.exercicio_id){toast('É o mesmo exercício');return}sheetItem(it,el.dataset.id)}else sheetItem(null,el.dataset.id,tid)},
+  trocarItem:el=>{const it=D.itens.find(i=>i.id===el.dataset.id);if(!it)return;const e=exDe(it.exercicio_id);limEx.addItem=0;U.pickBusca='';U.pickGrupo=e?e.grupo:'';sheetPick(it.treino_id,it.id)},
   novoExercicioPick:()=>{const tid=U.pickTreino;fecharSheet();sheetExercicio(null,'pick:'+tid)},
   editarItem:el=>sheetItem(D.itens.find(i=>i.id===el.dataset.id)),
   apagarItem:el=>{const it=D.itens.find(i=>i.id===el.dataset.id),e=exDe(it.exercicio_id);showMsg('Tirar '+(e?e.nome:'este exercício')+' do treino?',()=>rodar(async()=>{await DB.apagarItem(it.id);await recarregar()}),'Tirar')},
@@ -3255,7 +3327,6 @@ const ACT={
   escolherFedb:el=>{const x=(FEDB||[]).find(y=>y.id===el.dataset.id);if(!x||!U.exRasc)return;
     const r=U.exRasc;U.exRascUsado=true;U.exRasc=null;r.midia_url='fedb:'+x.id;if(!r.nome.trim())r.nome=x.nome;if(!r.grupo)r.grupo=x.grupo;
     fecharSheet();sheetExercicio(r.id,r.depois,r);toast('Fotos escolhidas. Confira o nome e toque em Salvar.')},
-  salvarNome:()=>rodar(async()=>{await DB.salvarPerfil(val('aj-nome'));await recarregar();toast('Nome salvo')}),
   restaurarDemo:()=>showMsg('Voltar todos os dados fictícios para o começo? O que você mudou na demonstração será perdido.',()=>rodar(async()=>{await DB.restaurarDemo();await recarregar();toast('Dados de exemplo restaurados')}),'Restaurar'),
   ativarPush:()=>rodar(ativarPush),
   testarPush:()=>rodar(testarPush),
@@ -3378,7 +3449,8 @@ const SUB={
   salvarItem:f=>rodar(async()=>{
     const id=f.dataset.id||null,base=id?D.itens.find(i=>i.id===id):{};
     await DB.salvarItem(Object.assign({},base,{id,novo_id:f.dataset.novo,treino_id:f.dataset.treino||base.treino_id,exercicio_id:f.dataset.ex||base.exercicio_id,series:val('fi-series'),reps:val('fi-reps'),carga:val('fi-carga'),descanso:val('fi-desc'),metodo:val('fi-metodo'),obs:val('fi-obs')}));
-    fecharSheet();await recarregar();toast(id?'Exercício atualizado':'Exercício adicionado ao treino');
+    const trocou=id&&f.dataset.ex&&f.dataset.ex!==base.exercicio_id;
+    fecharSheet();await recarregar();toast(trocou?'Exercício trocado':id?'Exercício atualizado':'Exercício adicionado ao treino');
   })
 };
 const INP={

@@ -215,6 +215,18 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 .fit .ln{display:block;white-space:nowrap}
 .sobre img{width:var(--fs,300px)!important;height:var(--fs,300px)!important;max-width:none;justify-self:center;align-self:center;flex:none}
 @media(max-width:759px){.sobre img{--fs:min(56vw,230px)}}
+.deps{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:24px -20px 0;padding:6px 20px 16px;scrollbar-width:none}
+.deps::-webkit-scrollbar{display:none}
+.dep{flex:0 0 min(84%,380px);scroll-snap-align:center;margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 20px 18px;position:relative}
+.dep:before{content:"\201C";position:absolute;top:-6px;left:16px;font:800 italic 64px/1 "Barlow Condensed",serif;color:var(--lar)}
+.dep blockquote{margin:14px 0 0;font-size:15.5px;line-height:1.6;color:#e5e5e5}
+.dep figcaption{display:flex;align-items:center;gap:10px;font-size:14px}
+.dep figcaption .av{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,110,0,.14);color:var(--lar)}
+.dep figcaption .av svg{width:20px;height:20px}
+.dep figcaption b{display:block}
+.dep figcaption em{display:inline-block;margin-top:3px;font-style:normal;font-weight:700;font-size:12.5px;color:var(--ok);background:rgba(52,211,153,.12);padding:2px 9px;border-radius:999px}
+@media(min-width:900px){.deps{margin:24px 0 0;padding:6px 0 16px}}
+@media(max-width:759px){#depoimentos .w>.eyebrow{text-align:center}}
 </style>
 </head>
 <body>
@@ -248,6 +260,14 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
     <button class="seta" id="tProx" aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
   <div class="dica-giro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 013 0V11m0-1.5a1.5 1.5 0 013 0V12m0-1a1.5 1.5 0 013 0v4a6 6 0 01-6 6h-1a6 6 0 01-5-2.7L4.3 15a1.5 1.5 0 012.4-1.8L9 15"/></svg>Arraste para girar</div>
+</div></section>
+
+<!-- DEPOIMENTOS -->
+<section id="depoimentos" style="padding-top:8px"><div class="w">
+  <div class="eyebrow">Depoimentos</div>
+  <h2 class="fit"><span class="ln">O que os alunos</span><span class="ln"><em>falam</em> da consultoria</span></h2>
+  <div class="deps" id="deps"></div>
+  <div class="dica-giro" style="margin-top:4px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 013 0V11m0-1.5a1.5 1.5 0 013 0V12m0-1a1.5 1.5 0 013 0v4a6 6 0 01-6 6h-1a6 6 0 01-5-2.7L4.3 15a1.5 1.5 0 012.4-1.8L9 15"/></svg>Arraste para o lado</div>
 </div></section>
 
 <!-- COMO FUNCIONA -->
@@ -350,6 +370,15 @@ const ITENS=[
   ['prato','Opção com nutricionista','No plano Treino + Nutri: 1 consulta personalizada para ajustar a alimentação e queimar gordura rumo à sua meta.'],
   ['alvo','Feito para a sua rotina','Academia, em casa com alguns equipamentos ou sem nada: o treino se adapta ao que você tem.']
 ];
+/* depoimentos reais (prints que o Danilo mandou, 2026-12-15): sem nomes; trechos sobre dieta ficaram de fora */
+const DEPS=[
+  ['−13 kg em 80 dias','Aluno, 33 anos','Mudar é difícil! O processo é dolorido, você está mudando os hábitos. […] Voltei mais dessa vez com uma nova estratégia: optei por um personal (Danilo Luiz). Treino e faço cardio todos os dias, menos aos domingos, que tiro para descansar! Passo o feedback semanal e nesses 80 dias já eliminamos 13 kg. Mas ainda temos muito trabalho pela frente!'],
+  ['5 meses de consultoria','Aluno da consultoria','Conhecimento é tudo, não basta só treinar e comer de qualquer jeito. Eu tô muito feliz com os resultados e tô com o físico muito melhor do que já estive. Com sua ajuda, ter um profissional do lado é outra coisa. Em 5 meses eu evoluí demais.'],
+  ['','Aluno da consultoria','Até agora valeu a pena, mano! Perdi bastante gordura, a barriga já tá trincando, muito bom mesmo. Sem sua consultoria não ia chegar no resultado que cheguei.'],
+  ['','Aluno da consultoria','Cara, eu tô curtindo bastante, porque sempre há mudanças de acordo com as minhas necessidades, e também há várias novidades de exercícios que eu só tinha visto em vídeos e nunca coloquei em prática. Tô conseguindo evoluir bastante.'],
+  ['','Aluno da consultoria','Estou gostando, me sinto motivado e focado. Está fazendo bem até mentalmente: estou conseguindo acordar cedo. Antes praticamente trabalhava e dormia, agora sempre acordo, na marra, por querer chegar no meu objetivo.'],
+  ['','Aluna da consultoria','Sem você nada era possível. A melhor coisa que eu fiz foi entrar em contato com você para entrar para o time da consultoria ✅']
+];
 const FAQ=[
   ['Como eu recebo o treino?','Depois da avaliação eu monto o seu treino e você recebe o acesso ao app. Lá estão os treinos da semana, a foto e o movimento de cada exercício, as séries, as cargas e o descanso.'],
   ['Preciso treinar em academia?','Não. Eu monto para academia, para casa com alguns equipamentos (halteres, elástico, barra…) ou só com o peso do corpo.'],
@@ -370,6 +399,7 @@ const IC={
   alvo:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   okc:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',
+  usuario:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
   zap:'<path d="M20 12a8 8 0 01-11.6 7.1L4 20l1.1-4A8 8 0 1120 12z"/><path d="M9 9.5c.3 2 2.5 4.4 5 5l1-1.3-1.7-1-.8.7c-.9-.4-1.6-1.1-2-2l.7-.8-1-1.7z"/>'
 };
 const ic=(n,cls)=>'<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>';
@@ -389,6 +419,7 @@ function vitrine(){
   $('#planosBox').innerHTML=PLANOS.filter(p=>p.g===grupoVisto).map(cartaoPlano).join('');
 }
 vitrine();
+$('#deps').innerHTML=DEPS.map(d=>'<figure class="dep"><blockquote>'+esc(d[2])+'</blockquote><figcaption><span class="av">'+ic('usuario')+'</span><span><b>'+esc(d[1])+'</b>'+(d[0]?'<em>'+esc(d[0])+'</em>':'')+'</span></figcaption></figure>').join('');
 $('#faqBox').innerHTML=FAQ.map(f=>'<details><summary>'+esc(f[0])+'</summary><p>'+esc(f[1])+'</p></details>').join('');
 const info=[CFG.CREF&&esc(CFG.CREF),CFG.INSTAGRAM&&'<a href="https://instagram.com/'+encodeURIComponent(CFG.INSTAGRAM)+'" target="_blank" rel="noopener">@'+esc(CFG.INSTAGRAM)+'</a>'].filter(Boolean);
 $('#rodInfo').innerHTML='Danilo Luiz · Personal Trainer'+(info.length?'<br>'+info.join(' · '):'');

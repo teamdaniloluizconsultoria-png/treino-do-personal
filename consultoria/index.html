@@ -209,6 +209,9 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
   summary{font-size:15.5px;line-height:1.4}
   details p{font-size:14.5px;line-height:1.6}
 }
+.fit .ln{display:block;white-space:nowrap}
+.sobre img{width:var(--fs,300px)!important;height:var(--fs,300px)!important;max-width:none;justify-self:center;align-self:center;flex:none}
+@media(max-width:759px){.sobre img{--fs:min(56vw,230px)}}
 </style>
 </head>
 <body>
@@ -224,7 +227,7 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
   <div class="hero-foto"><img src="fotos/danilo-rosto.jpg" alt="Danilo Luiz, Personal Trainer" fetchpriority="high" width="300" height="300"><span class="sel">Personal Trainer</span></div>
   <div class="hero-tx">
     <div class="eyebrow">Consultoria online</div>
-    <h1>Seu treino feito <em>sob medida</em>, com acompanhamento <em>de perto</em></h1>
+    <h1 class="fit"><span class="ln">Seu treino feito</span><span class="ln"><em>sob medida</em>, com</span><span class="ln">acompanhamento <em>de perto</em></span></h1>
     <p>Avaliação, treino montado para o seu corpo e a sua rotina, app com a demonstração de cada exercício e suporte direto comigo e com o nutricionista. Onde você estiver.</p>
     <a class="btn hero-cta" href="#quiz" data-ir="quiz">Quero saber se serve para mim</a>
     <div class="selos"><span>App com demonstração dos exercícios</span><span>Suporte no WhatsApp</span><span>Treino novo todo mês</span><span>Consulta com nutricionista</span></div>
@@ -234,7 +237,7 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 <!-- RESULTADOS -->
 <section class="res" id="resultados"><div class="w">
   <div class="eyebrow">Resultados reais</div>
-  <h2>Alunos que <em>mudaram</em> com o meu acompanhamento</h2>
+  <h2 class="fit"><span class="ln">Alunos que <em>mudaram</em></span><span class="ln">com o meu acompanhamento</span></h2>
   <div class="tambor" id="tambor" aria-roledescription="carrossel" aria-label="Fotos de antes e depois"></div>
   <div class="tamb-ctl">
     <button class="seta" id="tAnt" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -247,14 +250,14 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 <!-- COMO FUNCIONA -->
 <section id="como"><div class="w">
   <div class="eyebrow">Como funciona</div>
-  <h2>Meu acompanhamento <em>VIP online</em></h2>
+  <h2 class="fit"><span class="ln">Meu acompanhamento</span><span class="ln"><em>VIP online</em></span></h2>
   <div class="grid g2" id="itens"></div>
 </div></section>
 
 <!-- APP -->
 <section id="app" style="padding-top:20px"><div class="w">
   <div class="eyebrow">O seu app de treino</div>
-  <h2>Tudo no <em>celular</em>, do aquecimento à última série</h2>
+  <h2 class="fit"><span class="ln">Tudo no <em>celular</em>, do</span><span class="ln">aquecimento à última série</span></h2>
   <p class="mut" style="max-width:620px;margin:12px 0 0">Você abre o app e o treino do dia já está lá, com a foto e o movimento de cada exercício. Marca as séries, o descanso conta sozinho e eu acompanho a sua evolução de carga, a frequência e os recados que você me manda.</p>
   <div class="fones">
     <div class="fone"><img src="img/app-treino.jpg" alt="Tela do treino do dia no app" loading="lazy"><p>Treino do dia</p></div>
@@ -284,7 +287,7 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 <!-- QUIZ -->
 <section class="quiz" id="quiz"><div class="w">
   <div class="eyebrow" style="text-align:center">Antes de tudo</div>
-  <h2 style="text-align:center">Descubra se a consultoria <em>serve para você</em></h2>
+  <h2 class="fit" style="text-align:center"><span class="ln">Descubra se a consultoria</span><span class="ln"><em>serve para você</em></span></h2>
   <p class="mut" style="text-align:center;margin:10px auto 0;max-width:520px">Algumas perguntas rápidas. Leva menos de 2 minutos.</p>
   <div class="qbox" id="qbox" aria-live="polite"></div>
 </div></section>
@@ -589,6 +592,11 @@ document.addEventListener('click',e=>{
 const cta=$('#ctaFixo');
 function ctaFixo(){const q=$('#quiz').getBoundingClientRect(),f=document.querySelector('footer').getBoundingClientRect();cta.classList.toggle('on',scrollY>innerHeight*.8&&!(q.top<innerHeight&&q.bottom>0)&&f.top>innerHeight)}
 addEventListener('scroll',ctaFixo,{passive:true});ctaFixo();
+/* títulos com linhas fixas: diminui a letra até a linha mais larga caber */
+function caberTitulos(){document.querySelectorAll('.fit').forEach(h=>{h.style.fontSize='';const lns=[...h.querySelectorAll('.ln')];
+  const larg=h.clientWidth,maior=Math.max(...lns.map(l=>{l.style.display='inline-block';const w=l.getBoundingClientRect().width;l.style.display='';return w}));
+  if(maior>larg){const fs=parseFloat(getComputedStyle(h).fontSize);h.style.fontSize=Math.floor(fs*larg/maior*0.98)+'px'}})}
+caberTitulos();addEventListener('resize',caberTitulos);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(caberTitulos);
 /* aparecer ao rolar */
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}}),{threshold:.12});document.querySelectorAll('.rev').forEach(x=>io.observe(x))}
 else document.querySelectorAll('.rev').forEach(x=>x.classList.add('on'));

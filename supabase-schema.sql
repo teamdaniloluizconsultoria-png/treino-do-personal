@@ -1112,7 +1112,7 @@ BEGIN
   IF coalesce(p->>'aceite','') <> 'true' THEN RETURN jsonb_build_object('erro','Marque a autorização de contato para enviar.'); END IF;
   -- campos do site da consultoria (todos opcionais)
   v_sexo := coalesce(p->>'sexo',''); v_plano := coalesce(p->>'plano','');
-  IF v_sexo NOT IN ('','f','m') OR v_plano NOT IN ('','mensal','trimestral') THEN RETURN jsonb_build_object('erro','Confira as escolhas.'); END IF;
+  IF v_sexo NOT IN ('','f','m') OR v_plano NOT IN ('','mensal','trimestral','treino_mensal','treino_trimestral') THEN RETURN jsonb_build_object('erro','Confira as escolhas.'); END IF;
   v_txt := replace(coalesce(p->>'peso',''), ',', '.');
   IF v_txt ~ '^[0-9]{2,3}(\.[0-9])?$' THEN v_peso := v_txt::numeric; IF v_peso < 30 OR v_peso > 300 THEN v_peso := NULL; END IF; END IF;
   v_txt := replace(coalesce(p->>'altura',''), ',', '.');
@@ -1132,7 +1132,7 @@ BEGIN
   PERFORM public._disparar_push(ARRAY(SELECT user_id FROM public.personal), 'Novo pré-cadastro 🙋',
     left(split_part(v_nome,' ',1) || ' quer treinar: ' || CASE v_obj WHEN 'hipertrofia' THEN 'hipertrofia' WHEN 'emagrecimento' THEN 'emagrecimento' WHEN 'forca' THEN 'força' ELSE 'saúde e condicionamento' END ||
       CASE v_mod WHEN 'presencial' THEN ' · presencial' WHEN 'online' THEN ' · consultoria online' ELSE '' END ||
-      CASE v_plano WHEN 'mensal' THEN ' · plano mensal' WHEN 'trimestral' THEN ' · plano trimestral' ELSE '' END, 200), './?aba=interessados', 'precadastro');
+      CASE v_plano WHEN 'mensal' THEN ' · treino + nutri mensal' WHEN 'trimestral' THEN ' · treino + nutri trimestral' WHEN 'treino_mensal' THEN ' · só treino mensal' WHEN 'treino_trimestral' THEN ' · só treino trimestral' ELSE '' END, 200), './?aba=interessados', 'precadastro');
   RETURN jsonb_build_object('ok', true);
 END $$;
 REVOKE EXECUTE ON FUNCTION public.enviar_pre_cadastro(jsonb) FROM PUBLIC;

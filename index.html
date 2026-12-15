@@ -2786,7 +2786,7 @@ function zapFmt(n){const s=String(n||'');return s.length===11?'('+s.slice(0,2)+'
 function zapLink(n,texto){const s=String(n||'').replace(/\D/g,'');return'https://wa.me/'+(s?(s.length<=11?'55'+s:s):'')+'?text='+encodeURIComponent(texto)}
 /* respostas do site da consultoria (opcionais; o banco confere igual em enviar_pre_cadastro) */
 const CORPO_TXT={m:['Bem definido','Atlético','Normal','Acima do peso','Sobrepeso','Obesidade'],f:['Bem definida','Atlética','Normal','Acima do peso','Sobrepeso','Obesidade']};
-const PLANO_TXT={mensal:'Mensal + consulta nutri',trimestral:'Trimestral + consulta nutri'};
+const PLANO_TXT={treino_mensal:'Somente treino · mensal (R$ 97,90)',treino_trimestral:'Somente treino · trimestral (R$ 239,70)',mensal:'Treino + nutri · mensal (R$ 250)',trimestral:'Treino + nutri · trimestral (R$ 497)'};
 function extrasPre(p){
   const o={},n=x=>parseFloat(String(x||'').replace(',','.'));
   if(['f','m'].includes(p.sexo))o.sexo=p.sexo;if(PLANO_TXT[p.plano])o.plano=p.plano;
@@ -2838,7 +2838,7 @@ function lerPre(){
 }
 /* ---------- Personal: Alunos → Interessados ---------- */
 const preNovos=()=>(D&&D.preCadastros||[]).filter(p=>p.status==='novo').length;
-function preResumo(p){const d=p.dados||{};return[PLANO_TXT[d.plano]?'Plano '+d.plano:'',opcTxt('objetivo',d.objetivo),opcPre('modalidade',d.modalidade),opcTxt('local',d.local),d.dias?d.dias+'×/semana':''].filter(Boolean).join(' · ')}
+function preResumo(p){const d=p.dados||{};return[PLANO_TXT[d.plano]?PLANO_TXT[d.plano].replace(/ \(.*\)$/,''):'',opcTxt('objetivo',d.objetivo),opcPre('modalidade',d.modalidade),opcTxt('local',d.local),d.dias?d.dias+'×/semana':''].filter(Boolean).join(' · ')}
 function vPInteressados(){
   const todos=(D.preCadastros||[]).slice().sort((a,b)=>b.criado_em.localeCompare(a.criado_em));
   const lst=todos.filter(p=>U.preArq?p.status==='arquivado':p.status!=='arquivado');

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Consultoria Online · Danilo Luiz Personal Trainer</title>
-<meta name="description" content="Consultoria online com o Danilo Luiz: treino feito para você no app, suporte direto no WhatsApp com Personal e nutricionista e treino novo todo mês.">
+<meta name="description" content="Consultoria online com o Danilo Luiz: treino feito para você no app, suporte direto no WhatsApp, treino novo todo mês e opção com nutricionista.">
 <meta name="theme-color" content="#121212">
 <meta property="og:title" content="Consultoria Online · Danilo Luiz Personal Trainer">
-<meta property="og:description" content="Treino feito para o seu corpo, app com demonstração dos exercícios, suporte com Personal e nutricionista.">
+<meta property="og:description" content="Treino feito para o seu corpo, app com demonstração dos exercícios, suporte direto e opção com nutricionista.">
 <meta property="og:image" content="img/logo.png">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src https://yzhuxcjvjoofonzehgog.supabase.co; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="../favicon.svg">
@@ -104,6 +104,9 @@ section{padding:64px 0}
 .plano.dest{border-color:var(--lar);background:linear-gradient(180deg,#2a1d13,#1f1a16 40%,var(--card))}
 .plano .tag{position:absolute;top:-13px;left:22px;background:var(--lar);color:#160800;font-weight:800;font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border-radius:999px}
 .plano .tt{font-size:30px}
+.seg{display:flex;gap:4px;max-width:420px;margin:22px auto 0;padding:4px;border-radius:999px;background:#1d1d1d;border:1px solid #333}
+.seg button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--mut);font:700 15px Inter,sans-serif;cursor:pointer}
+.seg button.on{background:var(--lar);color:#160800}
 .plano .de{color:var(--mut);text-decoration:line-through;font-size:15px;margin-top:10px}
 .plano .preco{font:800 italic 52px/1 "Barlow Condensed",sans-serif;margin:4px 0}
 .plano .preco small{font-size:22px}
@@ -228,9 +231,9 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
   <div class="hero-tx">
     <div class="eyebrow">Consultoria online</div>
     <h1 class="fit"><span class="ln">Seu treino feito</span><span class="ln"><em>sob medida</em>, com</span><span class="ln">acompanhamento <em>de perto</em></span></h1>
-    <p>Avaliação, treino montado para o seu corpo e a sua rotina, app com a demonstração de cada exercício e suporte direto comigo e com o nutricionista. Onde você estiver.</p>
+    <p>Avaliação, treino montado para o seu corpo e a sua rotina, app com a demonstração de cada exercício e suporte direto comigo. E, se quiser, acompanhamento com nutricionista. Onde você estiver.</p>
     <a class="btn hero-cta" href="#quiz" data-ir="quiz">Quero saber se serve para mim</a>
-    <div class="selos"><span>App com demonstração dos exercícios</span><span>Suporte no WhatsApp</span><span>Treino novo todo mês</span><span>Consulta com nutricionista</span></div>
+    <div class="selos"><span>App com demonstração dos exercícios</span><span>Suporte no WhatsApp</span><span>Treino novo todo mês</span><span>Opção com nutricionista</span></div>
   </div>
 </div></section>
 
@@ -281,6 +284,7 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 <section id="planos"><div class="w">
   <div class="eyebrow" style="text-align:center">Valores</div>
   <h2 style="text-align:center">Escolha o seu <em>plano</em></h2>
+  <div class="seg" id="planosSeg" role="group" aria-label="Tipo de plano"></div>
   <div class="planos" id="planosBox"></div>
 </div></section>
 
@@ -321,21 +325,29 @@ const CFG={
   CREF:'CREF 144851-G/SP',
   INSTAGRAM:'_daniloluizpersonal', // sem @
   WHATSAPP:'17996477607', // WhatsApp do Danilo (DDD + número), botão do fim do questionário
-  PAGAMENTO:{mensal:'',trimestral:''}, // links de pagamento (Mercado Pago, Asaas…); vazio = Danilo chama para pagar
+  PAGAMENTO:{treino_mensal:'',treino_trimestral:'',mensal:'',trimestral:''}, // links de pagamento (Mercado Pago, Asaas…); vazio = Danilo chama para pagar
   DEMO:/[?&]demo\b/.test(location.search)
 };
+/* planos (Danilo, 2026-12-15): "Somente treino" e "Treino + Nutri"; ids iguais aos aceitos pelo banco */
+const GRUPOS=[['treino','Somente treino'],['nutri','Treino + Nutri']];
 const PLANOS=[
-  {id:'mensal',nome:'Plano Mensal',preco:'250',cent:',00',parc:'por mês',
-   itens:['Avaliação física e anamnese','Treino montado para você no app','Treino novo todo mês','Suporte no WhatsApp comigo e com o nutricionista','1 consulta com o nutricionista 🎁']},
-  {id:'trimestral',nome:'Plano Trimestral',de:'R$ 750,00',preco:'397',cent:',00',parc:'à vista, ou 3× de R$ 142,31 no cartão',eco:'Economize R$ 353',dest:'Mais escolhido',
-   itens:['Tudo do plano mensal, por 3 meses','3 trocas de treino (uma por mês)','Suporte no WhatsApp comigo e com o nutricionista','1 consulta com o nutricionista 🎁']}
+  {id:'treino_mensal',g:'treino',nome:'Mensal',preco:'97',cent:',90',parc:'por mês',
+   itens:['Avaliação física e anamnese','Treino montado para você no app','Treino novo todo mês','Suporte no WhatsApp comigo']},
+  {id:'treino_trimestral',g:'treino',nome:'Trimestral',de:'R$ 293,70',pre:'3× ',preco:'79',cent:',90',parc:'no cartão, ou R$ 239,70 à vista',sub:'De R$ 293,70 por 3× de R$ 79,90, ou R$ 239,70 à vista',eco:'Economize R$ 54',dest:'Mais escolhido',
+   itens:['Tudo do mensal, por 3 meses','3 trocas de treino (uma por mês)','Suporte no WhatsApp comigo']},
+  {id:'mensal',g:'nutri',nome:'Mensal',preco:'250',cent:',00',parc:'por mês',
+   itens:['Avaliação física e anamnese','Treino montado para você no app','Treino novo todo mês','Grupo no WhatsApp: eu + nutricionista + você','1 consulta com o nutricionista 🎁']},
+  {id:'trimestral',g:'nutri',nome:'Trimestral',de:'R$ 750,00',preco:'497',cent:',00',parc:'à vista, ou em até 3× no cartão',eco:'Economize R$ 253',dest:'Mais completo',
+   itens:['Tudo do mensal, por 3 meses','3 trocas de treino (uma por mês)','Grupo no WhatsApp: eu + nutricionista + você','1 consulta com o nutricionista 🎁']}
 ];
+const nomePlano=p=>p?(p.g==='nutri'?'Treino + Nutri':'Somente treino')+' · '+p.nome:'';
+let grupoVisto='nutri';
 const ITENS=[
   ['grafico','Avaliação física aceleradora','Começo com uma avaliação para descobrir o melhor treino para acelerar os seus resultados.'],
   ['celular','App de treino exclusivo','Seu treino no celular, com a demonstração de cada exercício mostrando a forma correta de fazer.'],
-  ['bolha','Suporte VIP e ilimitado','Grupo particular: eu, o nutricionista e você, para tirar dúvidas sempre que precisar.'],
+  ['bolha','Suporte VIP e ilimitado','Fale comigo direto no WhatsApp para tirar dúvidas sempre que precisar. No plano com nutricionista, o grupo é eu + nutricionista + você.'],
   ['trocar','Treino novo todo mês','Mudança mensal do treino para o seu corpo não entrar no efeito platô.'],
-  ['prato','Consulta com o nutricionista','1 consulta personalizada para ajustar a alimentação e queimar gordura rumo à sua meta.'],
+  ['prato','Opção com nutricionista','No plano Treino + Nutri: 1 consulta personalizada para ajustar a alimentação e queimar gordura rumo à sua meta.'],
   ['alvo','Feito para a sua rotina','Academia, em casa com alguns equipamentos ou sem nada: o treino se adapta ao que você tem.']
 ];
 const FAQ=[
@@ -343,9 +355,10 @@ const FAQ=[
   ['Preciso treinar em academia?','Não. Eu monto para academia, para casa com alguns equipamentos (halteres, elástico, barra…) ou só com o peso do corpo.'],
   ['Sou iniciante. Serve para mim?','Serve. O treino começa no seu nível e vai evoluindo. Se tiver dúvida em algum exercício, é só me chamar no grupo.'],
   ['Tenho dor ou lesão. Posso fazer?','Pode, com cuidado. Na avaliação você me conta tudo e eu adapto os exercícios. Em caso de problema de saúde, é importante ter a liberação do seu médico.'],
-  ['Como funciona a consulta com o nutricionista?','Ela está incluída nos dois planos. O nutricionista avalia a sua rotina e monta as orientações de alimentação para o seu objetivo, e também está no grupo de suporte.'],
+  ['Qual a diferença entre os planos?','No Somente treino você tem a avaliação, o treino no app, a troca mensal e o suporte comigo. No Treino + Nutri, além disso, tem 1 consulta com o nutricionista e ele também fica no grupo de suporte.'],
+  ['Como funciona a consulta com o nutricionista?','Ela está incluída nos planos Treino + Nutri. O nutricionista avalia a sua rotina e monta as orientações de alimentação para o seu objetivo, e também está no grupo de suporte.'],
   ['De quanto em quanto tempo o treino muda?','Todo mês eu atualizo o treino para o seu corpo continuar evoluindo e não entrar no platô.'],
-  ['Como faço o pagamento?','Responda as perguntas aqui embaixo e escolha o plano. Pix, cartão à vista ou parcelado no plano trimestral.']
+  ['Como faço o pagamento?','Responda as perguntas aqui embaixo e escolha o plano. Pix, cartão à vista ou parcelado nos planos trimestrais.']
 ];
 /* ---------- ícones (traço, cor do texto) ---------- */
 const IC={
@@ -365,12 +378,17 @@ const $=s=>document.querySelector(s);
 
 /* ---------- conteúdo fixo ---------- */
 $('#itens').innerHTML=ITENS.map(i=>'<div class="card item rev"><span class="ic">'+ic(i[0])+'</span><div><h3>'+esc(i[1])+'</h3><p>'+esc(i[2])+'</p></div></div>').join('');
-$('#planosBox').innerHTML=PLANOS.map(p=>'<div class="plano rev'+(p.dest?' dest':'')+'">'+(p.dest?'<span class="tag">'+esc(p.dest)+'</span>':'')+
-  '<div class="tt">'+esc(p.nome)+'</div><div class="mut" style="font-size:14px">+ consulta com nutricionista 🎁</div>'+
-  (p.de?'<div class="de">De '+esc(p.de)+'</div>':'<div style="height:10px"></div>')+'<div class="preco"><small>R$ </small>'+esc(p.preco)+'<small>'+esc(p.cent)+'</small></div><div class="parc">'+esc(p.parc)+'</div>'+
+function cartaoPlano(p){return'<div class="plano'+(p.dest?' dest':'')+'">'+(p.dest?'<span class="tag">'+esc(p.dest)+'</span>':'')+
+  '<div class="tt">'+esc(p.nome)+'</div><div class="mut" style="font-size:14px">'+(p.g==='nutri'?'Treino + consulta com nutricionista 🎁':'Somente treino')+'</div>'+
+  (p.de?'<div class="de">De '+esc(p.de)+'</div>':'<div style="height:10px"></div>')+'<div class="preco"><small>'+(p.pre||'')+'R$ </small>'+esc(p.preco)+'<small>'+esc(p.cent)+'</small></div><div class="parc">'+esc(p.parc)+'</div>'+
   (p.eco?'<div><span class="eco">'+esc(p.eco)+'</span></div>':'')+
   '<ul>'+p.itens.map(t=>'<li>'+ic('check')+'<span>'+esc(t)+'</span></li>').join('')+'</ul>'+
-  '<button class="btn'+(p.dest?'':' sec')+' full" data-plano="'+p.id+'">Quero o '+esc(p.nome.replace('Plano ','plano '))+'</button></div>').join('');
+  '<button class="btn'+(p.dest?'':' sec')+' full" data-plano="'+p.id+'">Quero o '+esc(p.nome.toLowerCase())+(p.g==='nutri'?' com nutri':' só treino')+'</button></div>'}
+function vitrine(){
+  $('#planosSeg').innerHTML=GRUPOS.map(g=>'<button type="button" class="'+(grupoVisto===g[0]?'on':'')+'" data-grupo="'+g[0]+'" aria-pressed="'+(grupoVisto===g[0])+'">'+esc(g[1])+'</button>').join('');
+  $('#planosBox').innerHTML=PLANOS.filter(p=>p.g===grupoVisto).map(cartaoPlano).join('');
+}
+vitrine();
 $('#faqBox').innerHTML=FAQ.map(f=>'<details><summary>'+esc(f[0])+'</summary><p>'+esc(f[1])+'</p></details>').join('');
 const info=[CFG.CREF&&esc(CFG.CREF),CFG.INSTAGRAM&&'<a href="https://instagram.com/'+encodeURIComponent(CFG.INSTAGRAM)+'" target="_blank" rel="noopener">@'+esc(CFG.INSTAGRAM)+'</a>'].filter(Boolean);
 $('#rodInfo').innerHTML='Danilo Luiz · Personal Trainer'+(info.length?'<br>'+info.join(' · '):'');
@@ -489,8 +507,8 @@ function telaQuiz(){
   if(passo==='plano'){
     const nome=r.sexo==='f'?'você':'você';
     h+='<div class="serve">'+ic('okc')+'<div><b>A consultoria serve para '+nome+'!</b><div class="mut" style="font-size:14px">'+esc(resumoMeta())+'</div></div></div>'+
-      '<p class="qt">Qual plano é mais interessante para você?</p><div class="escolha">'+
-      PLANOS.map(p=>'<button type="button" class="op'+(r.plano===p.id?' on':'')+'" data-q="plano" data-v="'+p.id+'" aria-pressed="'+(r.plano===p.id)+'"><span>'+esc(p.nome)+' + consulta nutri 🎁</span><span class="v">R$ '+esc(p.preco)+'</span><small>'+esc(p.de?'De '+p.de+' por R$ '+p.preco+',00 '+p.parc:p.parc)+'</small></button>').join('')+'</div>';
+      '<p class="qt">Qual plano é mais interessante para você?</p>'+GRUPOS.map(g=>'<div class="qpasso" style="margin:14px 0 8px;font-weight:700;color:var(--tx)">'+esc(g[1])+'</div><div class="escolha">'+
+      PLANOS.filter(p=>p.g===g[0]).map(p=>'<button type="button" class="op'+(r.plano===p.id?' on':'')+'" data-q="plano" data-v="'+p.id+'" aria-pressed="'+(r.plano===p.id)+'"><span>'+esc(p.nome)+(p.g==='nutri'?' + consulta nutri 🎁':'')+'</span><span class="v">'+esc((p.pre||'')+'R$ '+p.preco+p.cent)+'</span><small>'+esc(p.sub||(p.de?'De '+p.de+' por R$ '+p.preco+p.cent+' '+p.parc:p.parc))+'</small></button>').join('')+'</div>').join('');
   }
   if(passo==='contato')h+='<p class="qt">Último passo: para onde eu te chamo?</p><div class="campos">'+
     '<label class="cp">Seu nome<input id="q-nome" maxlength="80" autocomplete="name" placeholder="Nome e sobrenome" value="'+esc(r.nome)+'"></label>'+
@@ -512,9 +530,9 @@ function resumoMeta(){
 function telaFim(){
   const r=Q.r,p=PLANOS.find(x=>x.id===r.plano),link=CFG.PAGAMENTO[r.plano];
   let h='<div class="fim">'+ic('okc','ok')+'<p class="qt" style="margin-bottom:6px">Recebido, '+esc(r.nome.split(' ')[0])+'! 🎉</p>';
-  h+=link?'<p class="mut">Agora é só finalizar o pagamento do <b>'+esc(p.nome)+'</b> para garantir a sua vaga. Logo depois eu te chamo no WhatsApp para a avaliação.</p><a class="btn full" href="'+esc(link)+'" target="_blank" rel="noopener">Ir para o pagamento</a>'
-    :'<p class="mut">Já recebi as suas respostas e o plano escolhido (<b>'+esc(p?p.nome:'')+'</b>). Vou te chamar no WhatsApp para combinar o pagamento e marcar a sua avaliação.</p>';
-  if(CFG.WHATSAPP)h+='<a class="btn sec full" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/55'+esc(CFG.WHATSAPP)+'?text='+encodeURIComponent('Oi, Danilo! Acabei de responder o questionário da consultoria online ('+(p?p.nome:'')+').')+'">'+ic('zap')+' Falar comigo no WhatsApp</a>';
+  h+=link?'<p class="mut">Agora é só finalizar o pagamento do plano <b>'+esc(nomePlano(p))+'</b> para garantir a sua vaga. Logo depois eu te chamo no WhatsApp para a avaliação.</p><a class="btn full" href="'+esc(link)+'" target="_blank" rel="noopener">Ir para o pagamento</a>'
+    :'<p class="mut">Já recebi as suas respostas e o plano escolhido (<b>'+esc(nomePlano(p))+'</b>). Vou te chamar no WhatsApp para combinar o pagamento e marcar a sua avaliação.</p>';
+  if(CFG.WHATSAPP)h+='<a class="btn sec full" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/55'+esc(CFG.WHATSAPP)+'?text='+encodeURIComponent('Oi, Danilo! Acabei de responder o questionário da consultoria online (plano '+nomePlano(p)+').')+'">'+ic('zap')+' Falar comigo no WhatsApp</a>';
   return h+'</div>';
 }
 function guardarCampos(){
@@ -586,6 +604,7 @@ telaQuiz();
 /* ---------- botões "Quero este plano" e atalhos ---------- */
 document.addEventListener('click',e=>{
   const pl=e.target.closest('[data-plano]');
+  const gr=e.target.closest('[data-grupo]');if(gr){grupoVisto=gr.dataset.grupo;vitrine();return}
   if(pl){Q.r.plano=pl.dataset.plano;$('#quiz').scrollIntoView({behavior:reduzir?'auto':'smooth'});return}
 });
 /* botão fixo no celular: aparece depois do topo e some perto do questionário */

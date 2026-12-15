@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Consultoria Online · Danilo Luiz Personal Trainer</title>
+<meta name="description" content="Consultoria online com o Danilo Luiz: treino feito para você no app, suporte direto no WhatsApp com Personal e nutricionista e treino novo todo mês.">
+<meta name="theme-color" content="#121212">
+<meta property="og:title" content="Consultoria Online · Danilo Luiz Personal Trainer">
+<meta property="og:description" content="Treino feito para o seu corpo, app com demonstração dos exercícios, suporte com Personal e nutricionista.">
+<meta property="og:image" content="img/logo.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src https://yzhuxcjvjoofonzehgog.supabase.co; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121212;--bg2:#1a1a1a;--card:#202020;--line:#2e2e2e;--tx:#f4f4f4;--mut:#a3a3a3;--lar:#FF6E00;--lar2:#FF8A2B;--ok:#34d399;--bad:#f87171;--r:18px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit}
+.w{max-width:1080px;margin:0 auto;padding:0 18px}
+h1,h2,.tt{font-family:"Barlow Condensed",Inter,sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.2px;line-height:1.02;margin:0}
+h2{font-size:clamp(32px,7vw,48px)}
+h2 em,h1 em{color:var(--lar);font-style:italic}
+.eyebrow{color:var(--lar);font-weight:700;font-size:13px;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.mut{color:var(--mut)}
+section{padding:64px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;border:0;background:var(--lar);color:#160800;font:700 17px Inter,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 10px 30px -10px rgba(255,110,0,.7);transition:transform .15s,background .15s}
+.btn:hover{background:var(--lar2)}.btn:active{transform:scale(.97)}
+.btn.sec{background:transparent;color:var(--tx);border:1.5px solid #444;box-shadow:none}
+.btn.full{width:100%}
+.btn[disabled]{opacity:.6;pointer-events:none}
+/* topo */
+.top{position:sticky;top:0;z-index:20;background:rgba(18,18,18,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid #222;padding-top:env(safe-area-inset-top,0px)}
+.top .w{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
+.top img{height:36px;width:auto}
+.top .btn{min-height:40px;padding:0 16px;font-size:14px}
+/* hero */
+.hero{position:relative;padding:0;overflow:hidden}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.hero-foto{position:relative;width:min(64vw,300px);aspect-ratio:1;margin:34px auto 0;border-radius:50%;padding:5px;background:conic-gradient(from 210deg,var(--lar),#FFB000,var(--lar),#ff3d00,var(--lar));box-shadow:0 0 60px -6px rgba(255,110,0,.55)}
+.hero-foto img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:5px solid var(--bg)}
+.hero-foto .sel{position:absolute;right:-4px;bottom:14px;background:var(--lar);color:#160800;font-weight:800;font-size:12.5px;letter-spacing:.5px;text-transform:uppercase;padding:7px 12px;border-radius:999px;box-shadow:0 6px 18px -4px rgba(0,0,0,.6)}
+.hero:before{content:"";position:absolute;left:50%;top:-120px;width:620px;height:620px;margin-left:-310px;background:radial-gradient(closest-side,rgba(255,110,0,.22),transparent);pointer-events:none}
+.hero-tx{position:relative;padding:26px 0 48px;text-align:center}
+.hero-tx p{margin-left:auto;margin-right:auto}
+.hero .selos{justify-content:center}
+.hero h1{font-size:clamp(40px,11vw,72px)}
+.hero p{font-size:18px;color:#d4d4d4;margin:14px 0 22px;max-width:560px}
+.selos{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.selos span{font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;background:#1f1f1f;border:1px solid #333}
+@media(min-width:900px){
+  .hero .w{grid-template-columns:.85fr 1.15fr;align-items:center;min-height:600px;gap:40px}
+  .hero-foto{order:2;width:400px;margin:0 auto}
+  .hero-tx{text-align:left;padding:40px 0}.hero-tx p{margin-left:0}.hero .selos{justify-content:flex-start}
+  .hero:before{left:72%;top:0}
+}
+/* tambor de resultados */
+.res{background:linear-gradient(180deg,var(--bg),#171513 60%,var(--bg));overflow:hidden}
+.tambor{position:relative;height:350px;margin-top:24px;perspective:900px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.tambor:active{cursor:grabbing}
+.tambor .fc{position:absolute;left:50%;top:10px;width:250px;height:310px;margin-left:-125px;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 30px 60px -20px rgba(0,0,0,.9);will-change:transform,opacity;backface-visibility:hidden}
+.tambor .fc img{width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.tambor .fc .lb{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:10px 12px;font:800 italic 15px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
+.tambor .fc .lb b:last-child{color:var(--lar)}
+.tambor .fc .sombra{position:absolute;inset:0;background:#000;pointer-events:none}
+.tamb-ctl{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:4px}
+.seta{width:48px;height:48px;border-radius:50%;border:1.5px solid #3a3a3a;background:#1c1c1c;color:var(--tx);display:grid;place-items:center;cursor:pointer}
+.seta svg{width:22px;height:22px}
+.pontos{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:220px}
+.pontos i{width:7px;height:7px;border-radius:50%;background:#444;transition:all .25s}
+.pontos i.on{background:var(--lar);width:20px;border-radius:4px}
+.aviso-res{font-size:13px;text-align:center;margin-top:16px}
+.dica-giro{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--mut);margin-top:10px}
+.dica-giro svg{width:18px;height:18px;animation:mao 1.6s ease-in-out infinite}
+@keyframes mao{0%,100%{transform:translateX(8px)}50%{transform:translateX(-8px)}}
+@media(min-width:700px){.tambor{height:500px}.tambor .fc{width:380px;height:430px;margin-left:-190px}}
+/* cartões */
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:28px}
+@media(min-width:760px){.grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.item{display:grid;grid-template-columns:48px minmax(0,1fr);gap:14px;align-items:start}
+.item .ic{width:48px;height:48px;border-radius:14px;background:rgba(255,110,0,.14);color:var(--lar);display:grid;place-items:center}
+.item .ic svg{width:26px;height:26px}
+.item h3{margin:0 0 4px;font-size:18px}
+.item p{margin:0;color:var(--mut);font-size:15px}
+/* app */
+.fones{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px;margin:24px -18px 0;padding-left:18px;scrollbar-width:none}
+.fones::-webkit-scrollbar{display:none}
+.fone{flex:0 0 210px;scroll-snap-align:center;border-radius:30px;padding:8px;background:#0a0a0a;border:1px solid #333;box-shadow:0 20px 40px -18px #000}
+.fone img{border-radius:23px;aspect-ratio:1/2;object-fit:cover;object-position:top}
+.fone p{text-align:center;font-size:13px;color:var(--mut);margin:8px 0 2px}
+@media(min-width:760px){.fones{justify-content:center;overflow:visible;margin:24px 0 0;padding-left:2px}.fone{flex-basis:240px}}
+/* sobre */
+.sobre .w{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:center}
+.sobre img{border-radius:50%;aspect-ratio:1;object-fit:cover;width:min(70vw,300px);margin:0 auto;border:5px solid var(--bg);box-shadow:0 0 0 4px var(--lar),0 0 50px -8px rgba(255,110,0,.5)}
+@media(min-width:800px){.sobre .w{grid-template-columns:340px minmax(0,1fr);gap:48px}}
+/* planos */
+.planos{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:28px;align-items:stretch}
+@media(min-width:760px){.planos{grid-template-columns:repeat(2,minmax(0,1fr));max-width:820px;margin-left:auto;margin-right:auto}}
+.plano{position:relative;display:flex;flex-direction:column;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:24px 22px}
+.plano.dest{border-color:var(--lar);background:linear-gradient(180deg,#2a1d13,#1f1a16 40%,var(--card))}
+.plano .tag{position:absolute;top:-13px;left:22px;background:var(--lar);color:#160800;font-weight:800;font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border-radius:999px}
+.plano .tt{font-size:30px}
+.plano .de{color:var(--mut);text-decoration:line-through;font-size:15px;margin-top:10px}
+.plano .preco{font:800 italic 52px/1 "Barlow Condensed",sans-serif;margin:4px 0}
+.plano .preco small{font-size:22px}
+.plano .parc{font-size:14px;color:var(--mut)}
+.plano ul{list-style:none;padding:0;margin:18px 0 22px;display:grid;gap:9px;flex:1}
+.plano li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:15px}
+.plano li svg{width:20px;height:20px;color:var(--ok);margin-top:2px}
+.eco{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;color:var(--ok);background:rgba(52,211,153,.12);padding:4px 10px;border-radius:999px}
+/* quiz */
+.quiz{background:#161616;border-top:1px solid #222;border-bottom:1px solid #222}
+.qbox{max-width:640px;margin:26px auto 0;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 18px 20px}
+.qbar{height:6px;border-radius:9px;background:#2d2d2d;overflow:hidden;margin-bottom:18px}
+.qbar i{display:block;height:100%;width:0;background:var(--lar);border-radius:9px;transition:width .35s}
+.qpasso{font-size:13px;color:var(--mut);margin-bottom:6px}
+.qt{font-size:22px;font-weight:700;line-height:1.25;margin:0 0 16px}
+.qsub{color:var(--mut);font-size:15px;margin:-8px 0 16px}
+.opcs{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.opcs.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opcs.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.op{display:flex;align-items:center;gap:10px;min-height:54px;padding:12px 14px;border-radius:14px;border:1.5px solid #383838;background:#1a1a1a;color:var(--tx);font:600 16px Inter,sans-serif;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.op:hover{border-color:#555}
+.op.on{border-color:var(--lar);background:rgba(255,110,0,.12)}
+.opcs.c3 .op,.opcs.num .op{justify-content:center;text-align:center}
+.corpos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.corpo{display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;border-radius:14px;border:1.5px solid #383838;background:#1a1a1a;color:var(--tx);cursor:pointer;font:600 12.5px/1.25 Inter,sans-serif;text-align:center}
+.corpo svg{width:100%;max-width:92px;height:auto}
+.corpo b{font-size:15px;color:var(--lar)}
+.corpo.on{border-color:var(--lar);background:rgba(255,110,0,.12)}
+.campos{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.campos.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+label.cp{display:grid;gap:6px;font-size:14px;font-weight:600;color:#d4d4d4}
+.cp input,.cp textarea{width:100%;min-height:50px;border-radius:12px;border:1.5px solid #3a3a3a;background:#161616;color:var(--tx);font:16px Inter,sans-serif;padding:12px 14px;outline:none}
+.cp textarea{min-height:84px;resize:vertical}
+.cp input:focus,.cp textarea:focus{border-color:var(--lar)}
+.aceite{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;color:#d4d4d4;margin-top:14px;cursor:pointer}
+.aceite input{width:22px;height:22px;accent-color:var(--lar);margin:1px 0 0}
+.qnav{display:flex;gap:10px;margin-top:20px}
+.qnav .btn{flex:1}
+.qnav .btn.sec{flex:0 0 auto;padding:0 18px}
+.erro{color:var(--bad);font-size:14px;font-weight:600;margin-top:12px;min-height:1px}
+.pc-site{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.serve{display:flex;gap:12px;align-items:center;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);border-radius:16px;padding:14px;margin-bottom:16px}
+.serve svg{flex:0 0 34px;width:34px;height:34px;color:var(--ok)}
+.escolha{display:grid;gap:10px}
+.escolha .op{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.escolha .op small{grid-column:1/-1;color:var(--mut);font-weight:500;font-size:13.5px}
+.escolha .op .v{font:800 italic 26px/1 "Barlow Condensed",sans-serif;color:var(--lar)}
+.fim{text-align:center;padding:8px 0}
+.fim svg.ok{width:64px;height:64px;color:var(--ok);margin:0 auto 10px}
+/* faq */
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 18px}
+details+details{margin-top:10px}
+summary{list-style:none;cursor:pointer;padding:17px 30px 17px 0;font-weight:600;position:relative}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";position:absolute;right:0;top:12px;font-size:26px;color:var(--lar);transition:transform .2s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{margin:0 0 17px;color:var(--mut)}
+/* rodapé */
+footer{border-top:1px solid #222;padding:36px 0 calc(110px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--mut);font-size:14px}
+footer img{height:54px;width:auto;margin:0 auto 12px}
+.cta-fixo{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateY(140%);transition:transform .3s}
+.cta-fixo.on{transform:none}
+@media(min-width:760px){.cta-fixo{display:none}footer{padding-bottom:40px}}
+.rev{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
+.rev.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rev{opacity:1;transform:none;transition:none}.dica-giro svg{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="w">
+  <a href="#topo" aria-label="Início"><img src="img/logo.png" alt="Danilo Luiz Personal Trainer" width="98" height="36"></a>
+  <a class="btn" href="#quiz" data-ir="quiz">Quero começar</a>
+</div></header>
+
+<main id="topo">
+<!-- HERO -->
+<section class="hero"><div class="w">
+  <div class="hero-foto"><img src="fotos/danilo-rosto.jpg" alt="Danilo Luiz, Personal Trainer" fetchpriority="high" width="300" height="300"><span class="sel">Personal Trainer</span></div>
+  <div class="hero-tx">
+    <div class="eyebrow">Consultoria online</div>
+    <h1>Seu treino feito <em>sob medida</em>, com acompanhamento <em>de perto</em></h1>
+    <p>Avaliação, treino montado para o seu corpo e a sua rotina, app com a demonstração de cada exercício e suporte direto comigo e com o nutricionista. Onde você estiver.</p>
+    <a class="btn" href="#quiz" data-ir="quiz">Ver se a consultoria serve para mim</a>
+    <div class="selos"><span>App com demonstração dos exercícios</span><span>Suporte no WhatsApp</span><span>Treino novo todo mês</span><span>Consulta com nutricionista</span></div>
+  </div>
+</div></section>
+
+<!-- RESULTADOS -->
+<section class="res" id="resultados"><div class="w">
+  <div class="eyebrow">Resultados reais</div>
+  <h2>Alunos que <em>mudaram</em> com o meu acompanhamento</h2>
+  <div class="tambor" id="tambor" aria-roledescription="carrossel" aria-label="Fotos de antes e depois"></div>
+  <div class="tamb-ctl">
+    <button class="seta" id="tAnt" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="pontos" id="tPontos"></div>
+    <button class="seta" id="tProx" aria-label="Próxima foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="dica-giro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 013 0V11m0-1.5a1.5 1.5 0 013 0V12m0-1a1.5 1.5 0 013 0v4a6 6 0 01-6 6h-1a6 6 0 01-5-2.7L4.3 15a1.5 1.5 0 012.4-1.8L9 15"/></svg>Arraste para girar</div>
+  <p class="aviso-res mut">Fotos publicadas com autorização dos alunos. Cada corpo responde de um jeito: o resultado depende da dedicação de cada um.</p>
+</div></section>
+
+<!-- COMO FUNCIONA -->
+<section id="como"><div class="w">
+  <div class="eyebrow">Como funciona</div>
+  <h2>Meu acompanhamento <em>VIP online</em></h2>
+  <div class="grid g2" id="itens"></div>
+</div></section>
+
+<!-- APP -->
+<section id="app" style="padding-top:20px"><div class="w">
+  <div class="eyebrow">O seu app de treino</div>
+  <h2>Tudo no <em>celular</em>, do aquecimento à última série</h2>
+  <p class="mut" style="max-width:620px;margin:12px 0 0">Você abre o app e o treino do dia já está lá, com a foto e o movimento de cada exercício. Marca as séries, o descanso conta sozinho e eu acompanho a sua evolução de carga, a frequência e os recados que você me manda.</p>
+  <div class="fones">
+    <div class="fone"><img src="img/app-treino.jpg" alt="Tela do treino do dia no app" loading="lazy"><p>Treino do dia</p></div>
+    <div class="fone"><img src="img/app-execucao.jpg" alt="Tela do treino em andamento, com séries e cargas" loading="lazy"><p>Séries e descanso</p></div>
+    <div class="fone"><img src="img/app-evolucao.jpg" alt="Tela de evolução das cargas" loading="lazy"><p>Sua evolução</p></div>
+  </div>
+</div></section>
+
+<!-- SOBRE -->
+<section class="sobre" id="sobre" style="background:#161616"><div class="w">
+  <img src="fotos/danilo-sobre.jpg" alt="Danilo Luiz de braços cruzados na academia" loading="lazy" width="300" height="300">
+  <div>
+    <div class="eyebrow">Quem vai te acompanhar</div>
+    <h2>Prazer, sou o <em>Danilo Luiz</em></h2>
+    <p class="mut" style="margin:14px 0 0" id="sobreTx">Sou Personal Trainer e acompanho alunos todos os dias, no presencial e no online. Monto cada treino pensando na pessoa: objetivo, rotina, onde treina, dores e limitações. E não te deixo sozinho: você fala comigo direto, eu acompanho o que você fez e ajusto o treino todo mês.</p>
+    <p class="mut" style="margin:10px 0 0" id="cref"></p>
+  </div>
+</div></section>
+
+<!-- PLANOS -->
+<section id="planos"><div class="w">
+  <div class="eyebrow" style="text-align:center">Valores</div>
+  <h2 style="text-align:center">Escolha o seu <em>plano</em></h2>
+  <div class="planos" id="planosBox"></div>
+</div></section>
+
+<!-- QUIZ -->
+<section class="quiz" id="quiz"><div class="w">
+  <div class="eyebrow" style="text-align:center">Antes de tudo</div>
+  <h2 style="text-align:center">Descubra se a consultoria <em>serve para você</em></h2>
+  <p class="mut" style="text-align:center;margin:10px auto 0;max-width:520px">Algumas perguntas rápidas. Leva menos de 2 minutos.</p>
+  <div class="qbox" id="qbox" aria-live="polite"></div>
+</div></section>
+
+<!-- FAQ -->
+<section id="faq"><div class="w" style="max-width:760px">
+  <div class="eyebrow">Dúvidas</div>
+  <h2 style="margin-bottom:24px">Perguntas <em>frequentes</em></h2>
+  <div id="faqBox"></div>
+</div></section>
+</main>
+
+<footer><div class="w">
+  <img src="img/logo.png" alt="Danilo Luiz Personal Trainer" width="146" height="54" loading="lazy">
+  <div id="rodInfo"></div>
+  <div style="margin-top:8px">Fotos de resultados publicadas com autorização dos alunos.</div>
+  <div style="margin-top:8px"><a href="../">Já é aluno? Entre no app</a></div>
+</div></footer>
+
+<div class="cta-fixo" id="ctaFixo"><a class="btn full" href="#quiz" data-ir="quiz">Quero começar agora</a></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   SITE DA CONSULTORIA ONLINE — Danilo Luiz (pedido de 2026-12-15)
+   O cadastro final vai para a mesma RPC do pré-cadastro do app (enviar_pre_cadastro),
+   com origem 'consultoria': aparece em Alunos → Interessados e o Danilo recebe o aviso.
+   ===================================================================== */
+const CFG={
+  SUPABASE_URL:'https://yzhuxcjvjoofonzehgog.supabase.co',
+  SUPABASE_KEY:'sb_publishable_JjWMkth-TBenAyQTntMLkA_SzYcWis_',
+  CREF:'',            // ex.: 'CREF 000000-G/SP' (preencher quando o Danilo mandar)
+  INSTAGRAM:'_daniloluizpersonal', // sem @
+  WHATSAPP:'',        // número do Danilo com DDD, só números (ex.: '11987654321'); vazio = sem botão
+  PAGAMENTO:{mensal:'',trimestral:''}, // links de pagamento (Mercado Pago, Asaas…); vazio = Danilo chama para pagar
+  DEMO:/[?&]demo\b/.test(location.search)
+};
+const PLANOS=[
+  {id:'mensal',nome:'Plano Mensal',preco:'250',cent:',00',parc:'por mês',
+   itens:['Avaliação física e anamnese','Treino montado para você no app','Treino novo todo mês','Suporte no WhatsApp comigo e com o nutricionista','1 consulta com o nutricionista 🎁']},
+  {id:'trimestral',nome:'Plano Trimestral',de:'R$ 750,00',preco:'397',cent:',00',parc:'à vista, ou 3× de R$ 142,31 no cartão',eco:'Economize R$ 353',dest:'Mais escolhido',
+   itens:['Tudo do plano mensal, por 3 meses','3 trocas de treino (uma por mês)','Suporte no WhatsApp comigo e com o nutricionista','1 consulta com o nutricionista 🎁']}
+];
+const ITENS=[
+  ['grafico','Avaliação física aceleradora','Começo com uma avaliação para descobrir o melhor treino para acelerar os seus resultados.'],
+  ['celular','App de treino exclusivo','Seu treino no celular, com a demonstração de cada exercício mostrando a forma correta de fazer.'],
+  ['bolha','Suporte VIP e ilimitado','Grupo particular: eu, o nutricionista e você, para tirar dúvidas sempre que precisar.'],
+  ['trocar','Treino novo todo mês','Mudança mensal do treino para o seu corpo não entrar no efeito platô.'],
+  ['prato','Consulta com o nutricionista','1 consulta personalizada para ajustar a alimentação e queimar gordura rumo à sua meta.'],
+  ['alvo','Feito para a sua rotina','Academia, em casa com alguns equipamentos ou sem nada: o treino se adapta ao que você tem.']
+];
+const FAQ=[
+  ['Como eu recebo o treino?','Depois da avaliação eu monto o seu treino e você recebe o acesso ao app. Lá estão os treinos da semana, a foto e o movimento de cada exercício, as séries, as cargas e o descanso.'],
+  ['Preciso treinar em academia?','Não. Eu monto para academia, para casa com alguns equipamentos (halteres, elástico, barra…) ou só com o peso do corpo.'],
+  ['Sou iniciante. Serve para mim?','Serve. O treino começa no seu nível e vai evoluindo. Se tiver dúvida em algum exercício, é só me chamar no grupo.'],
+  ['Tenho dor ou lesão. Posso fazer?','Pode, com cuidado. Na avaliação você me conta tudo e eu adapto os exercícios. Em caso de problema de saúde, é importante ter a liberação do seu médico.'],
+  ['Como funciona a consulta com o nutricionista?','Ela está incluída nos dois planos. O nutricionista avalia a sua rotina e monta as orientações de alimentação para o seu objetivo, e também está no grupo de suporte.'],
+  ['De quanto em quanto tempo o treino muda?','Todo mês eu atualizo o treino para o seu corpo continuar evoluindo e não entrar no platô.'],
+  ['Como faço o pagamento?','Responda as perguntas aqui embaixo e escolha o plano. Pix, cartão à vista ou parcelado no plano trimestral.']
+];
+/* ---------- ícones (traço, cor do texto) ---------- */
+const IC={
+  grafico:'<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>',
+  celular:'<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/>',
+  bolha:'<path d="M20 12a8 8 0 01-11.6 7.1L4 20l1.1-4A8 8 0 1120 12z"/>',
+  trocar:'<path d="M4 8h13l-3-3m6 11H7l3 3"/>',
+  prato:'<circle cx="12" cy="13" r="6.5"/><path d="M12 9.5v3.5l2 1.5M4 3v6m2-6v6M4 6h2"/>',
+  alvo:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  okc:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',
+  zap:'<path d="M20 12a8 8 0 01-11.6 7.1L4 20l1.1-4A8 8 0 1120 12z"/><path d="M9 9.5c.3 2 2.5 4.4 5 5l1-1.3-1.7-1-.8.7c-.9-.4-1.6-1.1-2-2l.7-.8-1-1.7z"/>'
+};
+const ic=(n,cls)=>'<svg'+(cls?' class="'+cls+'"':'')+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+
+/* ---------- conteúdo fixo ---------- */
+$('#itens').innerHTML=ITENS.map(i=>'<div class="card item rev"><span class="ic">'+ic(i[0])+'</span><div><h3>'+esc(i[1])+'</h3><p>'+esc(i[2])+'</p></div></div>').join('');
+$('#planosBox').innerHTML=PLANOS.map(p=>'<div class="plano rev'+(p.dest?' dest':'')+'">'+(p.dest?'<span class="tag">'+esc(p.dest)+'</span>':'')+
+  '<div class="tt">'+esc(p.nome)+'</div><div class="mut" style="font-size:14px">+ consulta com nutricionista 🎁</div>'+
+  (p.de?'<div class="de">De '+esc(p.de)+'</div>':'<div style="height:10px"></div>')+'<div class="preco"><small>R$ </small>'+esc(p.preco)+'<small>'+esc(p.cent)+'</small></div><div class="parc">'+esc(p.parc)+'</div>'+
+  (p.eco?'<div><span class="eco">'+esc(p.eco)+'</span></div>':'')+
+  '<ul>'+p.itens.map(t=>'<li>'+ic('check')+'<span>'+esc(t)+'</span></li>').join('')+'</ul>'+
+  '<button class="btn'+(p.dest?'':' sec')+' full" data-plano="'+p.id+'">Quero o '+esc(p.nome.replace('Plano ','plano '))+'</button></div>').join('');
+$('#faqBox').innerHTML=FAQ.map(f=>'<details><summary>'+esc(f[0])+'</summary><p>'+esc(f[1])+'</p></details>').join('');
+const info=[CFG.CREF&&esc(CFG.CREF),CFG.INSTAGRAM&&'<a href="https://instagram.com/'+encodeURIComponent(CFG.INSTAGRAM)+'" target="_blank" rel="noopener">@'+esc(CFG.INSTAGRAM)+'</a>'].filter(Boolean);
+$('#rodInfo').innerHTML='Danilo Luiz · Personal Trainer'+(info.length?' · '+info.join(' · '):'');
+$('#cref').innerHTML=[CFG.CREF&&esc(CFG.CREF),CFG.INSTAGRAM&&'Instagram: <a href="https://instagram.com/'+encodeURIComponent(CFG.INSTAGRAM)+'" target="_blank" rel="noopener" style="color:var(--lar);font-weight:700;text-decoration:none">@'+esc(CFG.INSTAGRAM)+'</a>'].filter(Boolean).join(' · ');
+
+/* ---------- tambor de antes e depois (gira como um tambor de revólver) ---------- */
+const FOTOS=Array.from({length:13},(_,i)=>'fotos/resultado-'+String(i+1).padStart(2,'0')+'.jpg');
+const T={pos:0,vel:0,arr:false,x0:0,p0:0,ult:0,tUlt:0,auto:true,alvo:null};
+(function montarTambor(){
+  const el=$('#tambor');
+  el.innerHTML=FOTOS.map((f,i)=>'<div class="fc" role="group" aria-roledescription="foto" aria-label="Resultado '+(i+1)+' de '+FOTOS.length+'"><img src="'+f+'" alt="Antes e depois de um aluno" loading="'+(i<3||i>FOTOS.length-3?'eager':'lazy')+'" draggable="false"><div class="lb"><b>Antes</b><b>Depois</b></div><div class="sombra"></div></div>').join('');
+  $('#tPontos').innerHTML=FOTOS.map(()=>'<i></i>').join('');
+})();
+const N=FOTOS.length,PASSO=360/N; // cada foto ocupa um "furo" do tambor
+function desenharTambor(){
+  const el=$('#tambor'),larg=el.querySelector('.fc').offsetWidth;
+  const R=larg*1.05; // raio menor que o real: mostra os vizinhos de lado
+  [...el.children].forEach((c,i)=>{
+    let d=((i-T.pos)%N+N)%N;if(d>N/2)d-=N;           // distância (em fotos) até a da frente
+    const a=d*42;                             // ângulo exagerado: a rotação fica bem visível
+    const vis=Math.abs(a)<130;
+    c.style.visibility=vis?'visible':'hidden';
+    if(!vis)return;
+    const rad=a*Math.PI/180;
+    c.style.transform='translateX('+(Math.sin(rad)*R).toFixed(1)+'px) translateZ('+((Math.cos(rad)-1)*R).toFixed(1)+'px) rotateY('+a.toFixed(2)+'deg)';
+    c.style.zIndex=String(100-Math.round(Math.abs(d)*10));
+    c.querySelector('.sombra').style.opacity=Math.min(.75,Math.abs(d)*.32).toFixed(2);
+  });
+  const atual=((Math.round(T.pos)%N)+N)%N;
+  [...$('#tPontos').children].forEach((p,i)=>p.classList.toggle('on',i===atual));
+}
+function animarTambor(t){
+  if(!T.arr){
+    if(T.alvo!==null){const d=T.alvo-T.pos;T.pos+=d*0.14;if(Math.abs(d)<0.002){T.pos=T.alvo;T.alvo=null}}
+    else if(Math.abs(T.vel)>0.0005){T.pos+=T.vel;T.vel*=0.93;if(Math.abs(T.vel)<0.02){T.alvo=Math.round(T.pos+T.vel*4);T.vel=0}}
+  }
+  desenharTambor();requestAnimationFrame(animarTambor);
+}
+function irFoto(n){T.alvo=n;T.vel=0}
+const parar=()=>{T.auto=false};
+const tb=$('#tambor');
+tb.addEventListener('pointerdown',e=>{T.arr=true;T.x0=e.clientX;T.p0=T.pos;T.ult=e.clientX;T.tUlt=performance.now();T.vel=0;T.alvo=null;parar();tb.setPointerCapture(e.pointerId)});
+tb.addEventListener('pointermove',e=>{if(!T.arr)return;const larg=tb.querySelector('.fc').offsetWidth;T.pos=T.p0-(e.clientX-T.x0)/(larg*0.75);
+  const agora=performance.now(),dt=Math.max(1,agora-T.tUlt);T.vel=-(e.clientX-T.ult)/(larg*0.75)*(16/dt);T.ult=e.clientX;T.tUlt=agora});
+const soltar=()=>{if(!T.arr)return;T.arr=false;if(Math.abs(T.vel)<0.02)T.alvo=Math.round(T.pos)};
+tb.addEventListener('pointerup',soltar);tb.addEventListener('pointercancel',soltar);
+$('#tAnt').onclick=()=>{parar();irFoto(Math.round(T.pos)-1)};
+$('#tProx').onclick=()=>{parar();irFoto(Math.round(T.pos)+1)};
+tb.tabIndex=0;tb.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){parar();irFoto(Math.round(T.pos)+1)}if(e.key==='ArrowLeft'){parar();irFoto(Math.round(T.pos)-1)}});
+const reduzir=matchMedia('(prefers-reduced-motion: reduce)').matches;
+setInterval(()=>{if(T.auto&&!reduzir&&!document.hidden&&T.alvo===null&&!T.arr)irFoto(Math.round(T.pos)+1)},3200);
+requestAnimationFrame(animarTambor);
+
+/* ---------- silhuetas de corpo (desenho próprio; 1 = mais definido, 6 = mais gordura) ---------- */
+function silhueta(sexo,n){
+  const f=(n-1)/5,m=sexo!=='f';
+  const S=m?28+f*4:23+f*5, C=m?25.5+f*6:21+f*9, W=m?18.5+f*14:16.5+f*14, B=W+f*(m?6:5);
+  const H=Math.max(m?21+f*10:26+f*10,B-1), T=m?10.5+f*5.5:11.5+f*6;
+  const dir=[[4.5,20],[5.5,26],[S-4,30],[S,35],[S-1,46],[C,54],[W,70],[B,83],[H,95],[H-1.5,108],[T+5,122],[T+2.5,138],[2.5,138],[1.2,106]];
+  const pts=dir.map(p=>[50+p[0],p[1]]).concat(dir.slice().reverse().map(p=>[50-p[0],p[1]]));
+  let d='M'+pts[0].join(',');
+  for(let i=0;i<pts.length;i++){const p0=pts[(i-1+pts.length)%pts.length],p1=pts[i],p2=pts[(i+1)%pts.length],p3=pts[(i+2)%pts.length];
+    d+=' C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+','+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+','+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1)}
+  const bw=6.5+f*4.5,mao=Math.max(B,H)+bw/2-0.5,cot=Math.max(C,W+2)+bw/2;
+  const braco=s=>'<path d="M'+(50+s*(S-2.5))+',36 C'+(50+s*(S+3))+',44 '+(50+s*(cot+1))+',58 '+(50+s*cot)+',70 S'+(50+s*mao)+',88 '+(50+s*(mao-1))+',100" stroke="url(#gb'+sexo+n+')" stroke-width="'+bw.toFixed(1)+'" stroke-linecap="round" fill="none"/>';
+  const id=sexo+n;
+  let roupa='<rect x="0" y="'+(m?93:94)+'" width="100" height="'+(m?19:15)+'" fill="#2a2a2a"/>';
+  if(!m)roupa+='<rect x="0" y="45" width="100" height="'+(11+f*3).toFixed(1)+'" fill="#2a2a2a"/>';
+  let det='';
+  if(m&&n<=2)det='<g stroke="#4a4a4a" stroke-width="1" opacity="'+(n===1?.8:.45)+'" fill="none" stroke-linecap="round"><path d="M50,60V89M44,67h12M44.5,75h11M45,83h10"/><path d="M37,52q13,7 26,0"/></g>';
+  if(!m&&n<=2)det='<g stroke="#4a4a4a" stroke-width="1" opacity="'+(n===1?.7:.4)+'" fill="none"><path d="M50,63V87"/></g>';
+  if(n>=4)det='<path d="M'+(50-B+4)+','+(86+f*3)+' Q50,'+(92+f*5)+' '+(50+B-4)+','+(86+f*3)+'" stroke="#4a4a4a" stroke-width="1" opacity=".55" fill="none"/>';
+  const cabelo=m?'<path d="M41.5,9.5q1-8.5 8.5-8.5t8.5,8.5q-2-4-8.5-4t-8.5,4z" fill="#3a3a3a"/>'
+    :'<path d="M40,13q-1-12 10-12t10,12q1,10 3,17q-6,2-6-8q-1-6-7-6t-7,6q0,10-6,8q2-7 3-17z" fill="#3a3a3a"/>';
+  return '<svg viewBox="0 0 100 142" aria-hidden="true"><defs><linearGradient id="gb'+id+'" x1="0" x2="1"><stop offset="0" stop-color="#5e5e5e"/><stop offset=".5" stop-color="#8c8c8c"/><stop offset="1" stop-color="#5e5e5e"/></linearGradient>'+
+    '<clipPath id="cl'+id+'"><path d="'+d+'"/></clipPath></defs>'+braco(1)+braco(-1)+
+    '<circle cx="50" cy="11" r="'+(8.5+f*1.2).toFixed(1)+'" fill="url(#gb'+id+')"/>'+cabelo+'<path d="'+d+'" fill="url(#gb'+id+')"/><g clip-path="url(#cl'+id+')">'+roupa+'</g>'+det+
+    '<circle cx="50" cy="'+(m?84:83)+'" r="1" fill="#454545"/></svg>';
+}
+const CORPO_TXT={m:['Bem definido','Atlético','Normal','Acima do peso','Sobrepeso','Obesidade'],f:['Bem definida','Atlética','Normal','Acima do peso','Sobrepeso','Obesidade']};
+const CORPO_GORD={m:['≈ 10%','≈ 15%','≈ 20%','≈ 25%','≈ 30%','35%+'],f:['≈ 18%','≈ 22%','≈ 27%','≈ 32%','≈ 38%','45%+']};
+
+/* ---------- questionário (o mesmo do WhatsApp do Danilo) ---------- */
+const Q={i:0,r:{sexo:'',peso:'',altura:'',idade:'',objetivo:'',dificuldade:'',difOutro:'',corpo_hoje:'',corpo_meta:'',nivel:'',local:'',dias:'',lesoes:[],plano:'',nome:'',whatsapp:'',email:'',saude:'',aceite:false},enviado:false,enviando:false,erro:''};
+const OBJ=[['emagrecimento','Emagrecer e perder gordura'],['hipertrofia','Ganhar massa muscular'],['forca','Ganhar força'],['saude','Saúde e condicionamento']];
+const DIF=['Falta de tempo','Falta de constância e motivação','Não sei treinar sozinho(a)','A alimentação','Já tentei e não tive resultado','Dor ou lesão','Outra'];
+const NIV=[['iniciante','Não treino ou estou parado(a)'],['intermediario','Treino há alguns meses'],['avancado','Treino há anos']];
+const LOC=[['academia','Academia'],['casa_eq','Em casa, com alguns equipamentos'],['casa','Em casa, sem equipamento']];
+const LES=[['ombro','Ombro'],['joelho','Joelho'],['lombar','Lombar'],['punho','Punho'],['quadril','Quadril'],['tornozelo','Tornozelo'],['pescoco','Pescoço']];
+const PASSOS=['sexo','medidas','objetivo','dificuldade','corpo_hoje','corpo_meta','rotina','plano','contato'];
+function op(campo,v,txt,on,extra){return'<button type="button" class="op'+(on?' on':'')+'" data-q="'+campo+'" data-v="'+esc(v)+'" aria-pressed="'+(on?'true':'false')+'">'+(extra||'')+esc(txt)+'</button>'}
+function telaQuiz(){
+  const r=Q.r,box=$('#qbox');
+  if(Q.enviado)return box.innerHTML=telaFim();
+  const passo=PASSOS[Q.i],n=Q.i+1,tot=PASSOS.length;
+  let h='<div class="qbar"><i style="width:'+Math.round(Q.i/tot*100)+'%"></i></div><div class="qpasso">Pergunta '+n+' de '+tot+'</div>';
+  if(passo==='sexo')h+='<p class="qt">Para começar: você é…</p><div class="opcs c2">'+op('sexo','f','Mulher',r.sexo==='f')+op('sexo','m','Homem',r.sexo==='m')+'</div>';
+  if(passo==='medidas')h+='<p class="qt">Qual o seu peso, altura e idade?</p><div class="campos c3">'+
+    '<label class="cp">Peso (kg)<input id="q-peso" inputmode="decimal" maxlength="5" placeholder="72" value="'+esc(r.peso)+'"></label>'+
+    '<label class="cp">Altura (m)<input id="q-altura" inputmode="decimal" maxlength="4" placeholder="1,70" value="'+esc(r.altura)+'"></label>'+
+    '<label class="cp">Idade<input id="q-idade" inputmode="numeric" maxlength="3" placeholder="32" value="'+esc(r.idade)+'"></label></div>';
+  if(passo==='objetivo')h+='<p class="qt">Qual o seu objetivo atual?</p><div class="opcs">'+OBJ.map(o=>op('objetivo',o[0],o[1],r.objetivo===o[0])).join('')+'</div>';
+  if(passo==='dificuldade')h+='<p class="qt">Qual a sua maior dificuldade para chegar nesse objetivo?</p><div class="opcs">'+DIF.map(o=>op('dificuldade',o,o,r.dificuldade===o)).join('')+'</div>'+
+    (r.dificuldade==='Outra'?'<label class="cp" style="margin-top:12px">Conte em poucas palavras<input id="q-dif" maxlength="200" value="'+esc(r.difOutro)+'" placeholder="Ex.: trabalho em turnos"></label>':'');
+  if(passo==='corpo_hoje'||passo==='corpo_meta'){
+    const s=r.sexo||'m',k=passo;
+    h+='<p class="qt">'+(k==='corpo_hoje'?'Qual destes representa o seu corpo <u>hoje</u>?':'E qual corpo você <u>deseja ter</u>?')+'</p><p class="qsub">Escolha o mais parecido. Os números são só uma ideia da gordura do corpo.</p><div class="corpos">'+
+      [1,2,3,4,5,6].map(i=>'<button type="button" class="corpo'+(String(r[k])===String(i)?' on':'')+'" data-q="'+k+'" data-v="'+i+'" aria-pressed="'+(String(r[k])===String(i))+'">'+silhueta(s,i)+'<b>'+i+'</b>'+esc(CORPO_TXT[s][i-1])+'<span class="mut">'+CORPO_GORD[s][i-1]+'</span></button>').join('')+'</div>';
+  }
+  if(passo==='rotina')h+='<p class="qt">Sobre a sua rotina de treino</p>'+
+    '<div class="qpasso" style="margin-top:4px">Você já treina?</div><div class="opcs">'+NIV.map(o=>op('nivel',o[0],o[1],r.nivel===o[0])).join('')+'</div>'+
+    '<div class="qpasso" style="margin-top:16px">Onde vai treinar?</div><div class="opcs">'+LOC.map(o=>op('local',o[0],o[1],r.local===o[0])).join('')+'</div>'+
+    '<div class="qpasso" style="margin-top:16px">Quantos dias por semana consegue treinar?</div><div class="opcs c3 num">'+['2','3','4','5','6'].map(d=>op('dias',d,d+' dias',r.dias===d)).join('')+'</div>'+
+    '<div class="qpasso" style="margin-top:16px">Tem dor ou lesão em algum lugar? (pode marcar mais de um)</div><div class="opcs c3">'+LES.map(o=>op('lesoes',o[0],o[1],r.lesoes.includes(o[0]))).join('')+'</div>';
+  if(passo==='plano'){
+    const nome=r.sexo==='f'?'você':'você';
+    h+='<div class="serve">'+ic('okc')+'<div><b>A consultoria serve para '+nome+'!</b><div class="mut" style="font-size:14px">'+esc(resumoMeta())+'</div></div></div>'+
+      '<p class="qt">Qual plano é mais interessante para você?</p><div class="escolha">'+
+      PLANOS.map(p=>'<button type="button" class="op'+(r.plano===p.id?' on':'')+'" data-q="plano" data-v="'+p.id+'" aria-pressed="'+(r.plano===p.id)+'"><span>'+esc(p.nome)+' + consulta nutri 🎁</span><span class="v">R$ '+esc(p.preco)+'</span><small>'+esc(p.de?'De '+p.de+' por R$ '+p.preco+',00 '+p.parc:p.parc)+'</small></button>').join('')+'</div>';
+  }
+  if(passo==='contato')h+='<p class="qt">Último passo: para onde eu te chamo?</p><div class="campos">'+
+    '<label class="cp">Seu nome<input id="q-nome" maxlength="80" autocomplete="name" placeholder="Nome e sobrenome" value="'+esc(r.nome)+'"></label>'+
+    '<label class="cp">WhatsApp com DDD<input id="q-zap" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="11 98765-4321" value="'+esc(r.whatsapp)+'"></label>'+
+    '<label class="cp">E-mail (opcional)<input id="q-email" type="email" maxlength="120" autocomplete="email" placeholder="voce@email.com" value="'+esc(r.email)+'"></label>'+
+    '<label class="cp">Algum problema de saúde ou remédio que eu precise saber? (opcional)<textarea id="q-saude" maxlength="300" placeholder="Ex.: pressão alta controlada">'+esc(r.saude)+'</textarea></label></div>'+
+    '<input class="pc-site" id="q-site" tabindex="-1" autocomplete="off" aria-hidden="true">'+
+    '<label class="aceite"><input type="checkbox" id="q-aceite"'+(r.aceite?' checked':'')+'><span>Autorizo o Danilo a falar comigo pelo WhatsApp e a usar estes dados só para a consultoria.</span></label>';
+  h+='<div class="erro" id="qErro" role="alert">'+esc(Q.erro)+'</div><div class="qnav">'+(Q.i>0?'<button type="button" class="btn sec" data-nav="voltar" aria-label="Voltar">‹</button>':'')+
+    '<button type="button" class="btn" data-nav="seguir"'+(Q.enviando?' disabled':'')+'>'+(passo==='contato'?(Q.enviando?'Enviando…':'Enviar e garantir minha vaga'):'Continuar')+'</button></div>';
+  box.innerHTML=h;
+}
+function resumoMeta(){
+  const r=Q.r,o=(OBJ.find(x=>x[0]===r.objetivo)||['',''])[1].toLowerCase(),s=r.sexo||'m';
+  let t='Objetivo: '+o+'.';
+  if(r.corpo_hoje&&r.corpo_meta&&r.corpo_hoje!==r.corpo_meta)t+=' Do corpo '+r.corpo_hoje+' ('+CORPO_TXT[s][r.corpo_hoje-1].toLowerCase()+') para o '+r.corpo_meta+' ('+CORPO_TXT[s][r.corpo_meta-1].toLowerCase()+'), com treino '+r.dias+'× por semana.';
+  return t;
+}
+function telaFim(){
+  const r=Q.r,p=PLANOS.find(x=>x.id===r.plano),link=CFG.PAGAMENTO[r.plano];
+  let h='<div class="fim">'+ic('okc','ok')+'<p class="qt" style="margin-bottom:6px">Recebido, '+esc(r.nome.split(' ')[0])+'! 🎉</p>';
+  h+=link?'<p class="mut">Agora é só finalizar o pagamento do <b>'+esc(p.nome)+'</b> para garantir a sua vaga. Logo depois eu te chamo no WhatsApp para a avaliação.</p><a class="btn full" href="'+esc(link)+'" target="_blank" rel="noopener">Ir para o pagamento</a>'
+    :'<p class="mut">Já recebi as suas respostas e o plano escolhido (<b>'+esc(p?p.nome:'')+'</b>). Vou te chamar no WhatsApp para combinar o pagamento e marcar a sua avaliação.</p>';
+  if(CFG.WHATSAPP)h+='<a class="btn sec full" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/55'+esc(CFG.WHATSAPP)+'?text='+encodeURIComponent('Oi, Danilo! Acabei de responder o questionário da consultoria online ('+(p?p.nome:'')+').')+'">'+ic('zap')+' Falar comigo no WhatsApp</a>';
+  return h+'</div>';
+}
+function guardarCampos(){
+  const r=Q.r,v=id=>{const e=$('#'+id);return e?e.value.trim():null};
+  [['q-peso','peso'],['q-altura','altura'],['q-idade','idade'],['q-dif','difOutro'],['q-nome','nome'],['q-zap','whatsapp'],['q-email','email'],['q-saude','saude']].forEach(([id,k])=>{const x=v(id);if(x!==null)r[k]=x});
+  const a=$('#q-aceite');if(a)r.aceite=a.checked;
+}
+const num=s=>parseFloat(String(s).replace(',','.'));
+function conferir(){
+  const r=Q.r,p=PASSOS[Q.i];
+  if(p==='sexo'&&!r.sexo)return'Escolha uma opção.';
+  if(p==='medidas'){
+    if(!(num(r.peso)>=30&&num(r.peso)<=300))return'Escreva o seu peso em kg (ex.: 72).';
+    let a=num(r.altura);if(a>3)a=a/100;if(!(a>=1.2&&a<=2.3))return'Escreva a sua altura em metros (ex.: 1,70).';
+    r.altura=String(a.toFixed(2)).replace('.',',');
+    if(!(+r.idade>=12&&+r.idade<=100))return'Escreva a sua idade.';
+  }
+  if(p==='objetivo'&&!r.objetivo)return'Escolha o seu objetivo.';
+  if(p==='dificuldade'&&!r.dificuldade)return'Escolha a sua maior dificuldade.';
+  if(p==='corpo_hoje'&&!r.corpo_hoje)return'Escolha o corpo mais parecido com o seu hoje.';
+  if(p==='corpo_meta'&&!r.corpo_meta)return'Escolha o corpo que você deseja ter.';
+  if(p==='rotina'){if(!r.nivel)return'Conte se você já treina.';if(!r.local)return'Escolha onde vai treinar.';if(!r.dias)return'Escolha quantos dias por semana.'}
+  if(p==='plano'&&!r.plano)return'Escolha um plano.';
+  if(p==='contato'){
+    if(r.nome.replace(/\s+/g,' ').length<2)return'Escreva o seu nome.';
+    let z=r.whatsapp.replace(/\D/g,'');if(/^55\d{10,11}$/.test(z))z=z.slice(2);if(!/^\d{10,11}$/.test(z))return'WhatsApp com DDD, só números (ex.: 11 98765-4321).';
+    if(r.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email))return'Confira o e-mail.';
+    if(!r.aceite)return'Marque a autorização de contato para enviar.';
+  }
+  return'';
+}
+async function enviar(){
+  const r=Q.r;
+  const p={nome:r.nome,whatsapp:r.whatsapp,email:r.email,idade:r.idade,site:($('#q-site')||{}).value||'',objetivo:r.objetivo,nivel:r.nivel,local:r.local,dias:r.dias,
+    modalidade:'online',horario:'',lesoes:r.lesoes,saude:r.saude,mensagem:'',aceite:'true',sexo:r.sexo,plano:r.plano,peso:r.peso,altura:r.altura,
+    corpo_hoje:r.corpo_hoje,corpo_meta:r.corpo_meta,dificuldade:r.dificuldade==='Outra'?(r.difOutro||'Outra'):r.dificuldade,origem:'consultoria'};
+  if(CFG.DEMO){await new Promise(ok=>setTimeout(ok,500));window.__enviado=p;return{ok:true}}
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+  try{
+    const res=await fetch(CFG.SUPABASE_URL+'/rest/v1/rpc/enviar_pre_cadastro',{method:'POST',signal:ctl.signal,
+      headers:{'Content-Type':'application/json',apikey:CFG.SUPABASE_KEY,Authorization:'Bearer '+CFG.SUPABASE_KEY},body:JSON.stringify({p})});
+    const j=await res.json().catch(()=>null);
+    if(!res.ok||!j)return{erro:'Não deu para enviar agora. Confira a internet e tente de novo.'};
+    return j;
+  }catch(e){return{erro:'A internet oscilou e não deu para enviar. Tente de novo.'}}
+  finally{clearTimeout(t)}
+}
+$('#qbox').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-q],[data-nav]');if(!b)return;
+  guardarCampos();Q.erro='';
+  if(b.dataset.q){
+    const k=b.dataset.q,v=b.dataset.v;
+    if(k==='lesoes'){const l=Q.r.lesoes;Q.r.lesoes=l.includes(v)?l.filter(x=>x!==v):l.concat(v)}else Q.r[k]=v;
+    telaQuiz();
+    // escolha única que fecha a pergunta: segue sozinho
+    if(['sexo','objetivo','corpo_hoje','corpo_meta'].includes(k)||(k==='dificuldade'&&v!=='Outra'))setTimeout(()=>{if(!conferir()){Q.i++;telaQuiz();rolarQuiz()}},260);
+    return;
+  }
+  if(b.dataset.nav==='voltar'){Q.i=Math.max(0,Q.i-1);telaQuiz();return}
+  const err=conferir();if(err){Q.erro=err;telaQuiz();return}
+  if(PASSOS[Q.i]!=='contato'){Q.i++;telaQuiz();rolarQuiz();return}
+  if(Q.enviando)return;Q.enviando=true;telaQuiz();
+  const res=await enviar();Q.enviando=false;
+  if(res&&res.ok){Q.enviado=true;telaQuiz();rolarQuiz()}else{Q.erro=(res&&res.erro)||'Não deu para enviar. Tente de novo.';telaQuiz()}
+});
+function rolarQuiz(){const q=$('#qbox'),top=q.getBoundingClientRect().top;if(top<70||top>innerHeight*.5)window.scrollTo({top:scrollY+top-76,behavior:reduzir?'auto':'smooth'})}
+telaQuiz();
+
+/* ---------- botões "Quero este plano" e atalhos ---------- */
+document.addEventListener('click',e=>{
+  const pl=e.target.closest('[data-plano]');
+  if(pl){Q.r.plano=pl.dataset.plano;$('#quiz').scrollIntoView({behavior:reduzir?'auto':'smooth'});return}
+});
+/* botão fixo no celular: aparece depois do topo e some perto do questionário */
+const cta=$('#ctaFixo');
+function ctaFixo(){const q=$('#quiz').getBoundingClientRect(),f=document.querySelector('footer').getBoundingClientRect();cta.classList.toggle('on',scrollY>innerHeight*.8&&!(q.top<innerHeight&&q.bottom>0)&&f.top>innerHeight)}
+addEventListener('scroll',ctaFixo,{passive:true});ctaFixo();
+/* aparecer ao rolar */
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}}),{threshold:.12});document.querySelectorAll('.rev').forEach(x=>io.observe(x))}
+else document.querySelectorAll('.rev').forEach(x=>x.classList.add('on'));
+</script>
+</body>
+</html>

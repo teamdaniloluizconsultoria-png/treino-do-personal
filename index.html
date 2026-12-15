@@ -1427,7 +1427,7 @@ const DBDemo={
     try{validarPre(p)}catch(e){return{erro:e.message}}
     const B=Mock.base();B.pre=B.pre||[];let zap=String(p.whatsapp).replace(/\D/g,'');if(/^55\d{10,11}$/.test(zap))zap=zap.slice(2);
     B.pre.push({id:novoId(),criado_em:new Date().toISOString(),nome:p.nome.replace(/\s+/g,' ').trim(),whatsapp:zap,email:String(p.email||'').trim().toLowerCase(),idade:/^\d{1,3}$/.test(p.idade)&&+p.idade>=10&&+p.idade<=100?+p.idade:null,
-      dados:{objetivo:p.objetivo,nivel:p.nivel,local:p.local,dias:p.dias,modalidade:p.modalidade||'',horario:p.horario||'',lesoes:(p.lesoes||[]).filter(l=>FICHA_OPC.lesoes.some(o=>o[0]===l)),saude:String(p.saude||'').slice(0,300),mensagem:String(p.mensagem||'').slice(0,500)},status:'novo',aluno_id:null});
+      dados:{objetivo:p.objetivo,nivel:p.nivel,local:p.local,dias:p.dias,modalidade:p.modalidade||'',horario:p.horario||'',lesoes:(p.lesoes||[]).filter(l=>FICHA_OPC.lesoes.some(o=>o[0]===l)),saude:String(p.saude||'').slice(0,300),mensagem:String(p.mensagem||'').slice(0,500),...extrasPre(p)},status:'novo',aluno_id:null});
     Mock.salvar();return{ok:true};
   },
   async marcarPre(id,dados){exigePersonal();const B=Mock.base(),x=(B.pre||[]).find(y=>y.id===id);if(!x)throw new Error('Pré-cadastro não encontrado.');if(dados.status&&!PRE_OPC.status[dados.status])throw new Error('Situação inválida.');Object.assign(x,dados);Mock.salvar()},
@@ -2784,6 +2784,19 @@ const PRE_OPC={
 function opcPre(k,v){const o=(PRE_OPC[k]||FICHA_OPC[k]||[]).find(x=>x[0]===v);return o?o[1]:''}
 function zapFmt(n){const s=String(n||'');return s.length===11?'('+s.slice(0,2)+') '+s.slice(2,7)+'-'+s.slice(7):s.length===10?'('+s.slice(0,2)+') '+s.slice(2,6)+'-'+s.slice(6):s}
 function zapLink(n,texto){const s=String(n||'').replace(/\D/g,'');return'https://wa.me/'+(s?(s.length<=11?'55'+s:s):'')+'?text='+encodeURIComponent(texto)}
+/* respostas do site da consultoria (opcionais; o banco confere igual em enviar_pre_cadastro) */
+const CORPO_TXT={m:['Bem definido','Atlético','Normal','Acima do peso','Sobrepeso','Obesidade'],f:['Bem definida','Atlética','Normal','Acima do peso','Sobrepeso','Obesidade']};
+const PLANO_TXT={mensal:'Mensal + consulta nutri',trimestral:'Trimestral + consulta nutri'};
+function extrasPre(p){
+  const o={},n=x=>parseFloat(String(x||'').replace(',','.'));
+  if(['f','m'].includes(p.sexo))o.sexo=p.sexo;if(PLANO_TXT[p.plano])o.plano=p.plano;
+  const pe=n(p.peso);if(/^\d{2,3}([.,]\d)?$/.test(String(p.peso||''))&&pe>=30&&pe<=300)o.peso=pe;
+  const al=String(p.altura||'');let cm=/^\d([.,]\d{1,2})?$/.test(al)?Math.round(n(al)*100):/^\d{3}$/.test(al)?+al:0;if(cm>=120&&cm<=230)o.altura=cm;
+  for(const k of['corpo_hoje','corpo_meta'])if(/^[1-6]$/.test(String(p[k]||'')))o[k]=+p[k];
+  const d=String(p.dificuldade||'').trim().slice(0,300);if(d)o.dificuldade=d;if(p.origem==='consultoria')o.origem='consultoria';
+  return o;
+}
+const corpoTxt=(d,k)=>d[k]?d[k]+' de 6 · '+CORPO_TXT[d.sexo==='f'?'f':'m'][d[k]-1]:'';
 function validarPre(p){
   const nome=String(p.nome||'').replace(/\s+/g,' ').trim();if(nome.length<2||nome.length>80)throw new Error('Escreva seu nome.');
   let zap=String(p.whatsapp||'').replace(/\D/g,'');if(/^55\d{10,11}$/.test(zap))zap=zap.slice(2);
@@ -2825,7 +2838,7 @@ function lerPre(){
 }
 /* ---------- Personal: Alunos → Interessados ---------- */
 const preNovos=()=>(D&&D.preCadastros||[]).filter(p=>p.status==='novo').length;
-function preResumo(p){const d=p.dados||{};return[opcTxt('objetivo',d.objetivo),opcPre('modalidade',d.modalidade),opcTxt('local',d.local),d.dias?d.dias+'×/semana':''].filter(Boolean).join(' · ')}
+function preResumo(p){const d=p.dados||{};return[PLANO_TXT[d.plano]?'Plano '+d.plano:'',opcTxt('objetivo',d.objetivo),opcPre('modalidade',d.modalidade),opcTxt('local',d.local),d.dias?d.dias+'×/semana':''].filter(Boolean).join(' · ')}
 function vPInteressados(){
   const todos=(D.preCadastros||[]).slice().sort((a,b)=>b.criado_em.localeCompare(a.criado_em));
   const lst=todos.filter(p=>U.preArq?p.status==='arquivado':p.status!=='arquivado');
@@ -2842,7 +2855,8 @@ function textoContatoPre(p){return'Oi, '+primeiroNome(p.nome)+'! Aqui é o '+CFG
 function sheetPre(id){
   const p=(D.preCadastros||[]).find(x=>x.id===id);if(!p)return;const d=p.dados||{},a=p.aluno_id&&alunoDe(p.aluno_id);
   const linha=(t,v)=>v?'<div class="pre-l"><span>'+esc(t)+'</span><b>'+esc(v)+'</b></div>':'';
-  let h='<div class="pre-det">'+linha('WhatsApp',zapFmt(p.whatsapp))+linha('E-mail',p.email)+linha('Idade',p.idade?p.idade+' anos':'')+linha('Objetivo',opcTxt('objetivo',d.objetivo))+
+  let h='<div class="pre-det">'+linha('WhatsApp',zapFmt(p.whatsapp))+linha('E-mail',p.email)+linha('Idade',p.idade?p.idade+' anos':'')+linha('Veio de',d.origem==='consultoria'?'Site da consultoria online':'')+linha('Plano escolhido',PLANO_TXT[d.plano]||'')+linha('Peso',d.peso?numBR(d.peso)+' kg':'')+linha('Altura',d.altura?numBR(d.altura/100)+' m':'')+
+    linha('Objetivo',opcTxt('objetivo',d.objetivo))+linha('Maior dificuldade',d.dificuldade)+linha('Corpo hoje',corpoTxt(d,'corpo_hoje'))+linha('Corpo que deseja',corpoTxt(d,'corpo_meta'))+
     linha('Já treina?',{iniciante:'Não treina ou está parado(a)',intermediario:'Treina há alguns meses',avancado:'Treina há anos'}[d.nivel]||'')+linha('Onde',opcTxt('local',d.local))+linha('Dias por semana',d.dias)+
     linha('Prefere',opcPre('modalidade',d.modalidade))+linha('Horário',opcPre('horario',d.horario))+linha('Dor ou lesão',(d.lesoes||[]).map(l=>opcTxt('lesoes',l)).join(', '))+
     linha('Saúde',d.saude)+linha('Mensagem',d.mensagem)+linha('Enviado em',dmy(p.criado_em))+'</div>';
@@ -2855,7 +2869,7 @@ function sheetPre(id){
 }
 /* ficha de treino criada a partir do pré-cadastro (o Personal ajusta depois) */
 function fichaDoPre(p){const d=p.dados||{};return{objetivo:d.objetivo,nivel:d.nivel,dias:d.dias,tempo:'60',local:d.local,equip:[],lesoes:d.lesoes||[],impacto:false,foco:'equilibrado',cardio:d.objetivo==='emagrecimento',obs:String(d.saude||'').slice(0,300)}}
-function obsDoPre(p){const d=p.dados||{};return('Pré-cadastro: WhatsApp '+zapFmt(p.whatsapp)+(p.email?' · '+p.email:'')+(p.idade?' · '+p.idade+' anos':'')+(d.modalidade?' · '+opcPre('modalidade',d.modalidade):'')+(d.horario?' · '+opcPre('horario',d.horario):'')+(d.mensagem?' · '+d.mensagem:'')).slice(0,300)}
+function obsDoPre(p){const d=p.dados||{};return('Pré-cadastro: WhatsApp '+zapFmt(p.whatsapp)+(p.email?' · '+p.email:'')+(p.idade?' · '+p.idade+' anos':'')+(PLANO_TXT[d.plano]?' · Plano '+PLANO_TXT[d.plano]:'')+(d.peso?' · '+numBR(d.peso)+' kg':'')+(d.altura?' · '+numBR(d.altura/100)+' m':'')+(d.dificuldade?' · Dificuldade: '+d.dificuldade:'')+(d.modalidade?' · '+opcPre('modalidade',d.modalidade):'')+(d.horario?' · '+opcPre('horario',d.horario):'')+(d.mensagem?' · '+d.mensagem:'')).slice(0,300)}
 const telDoAluno=aid=>{const p=(D.preCadastros||[]).find(x=>x.aluno_id===aid);if(p)return p.whatsapp;const c=cobrancaDe(aid);return c&&c.telefone||''};
 
 /* =====================================================================

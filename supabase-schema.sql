@@ -1082,6 +1082,7 @@ CREATE OR REPLACE FUNCTION public.enviar_pre_cadastro(p jsonb) RETURNS jsonb
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
 DECLARE v_h json; v_ip text; v_nome text; v_zap text; v_email text; v_idade int; v_dados jsonb; v_lesoes jsonb;
   v_obj text; v_niv text; v_loc text; v_dias text; v_mod text; v_hor text;
+  v_sexo text; v_plano text; v_peso numeric; v_alt numeric; v_ch int; v_cm int; v_txt text;
 BEGIN
   IF p IS NULL OR jsonb_typeof(p) <> 'object' THEN RETURN jsonb_build_object('erro','Preencha o formulário.'); END IF;
   IF coalesce(p->>'site','') <> '' THEN RETURN jsonb_build_object('ok', true); END IF;   -- armadilha para robôs
@@ -1109,15 +1110,29 @@ BEGIN
   IF v_dias NOT IN ('1','2','3','4','5','6') THEN RETURN jsonb_build_object('erro','Escolha quantos dias por semana.'); END IF;
   IF v_mod NOT IN ('','presencial','online','tanto_faz') OR v_hor NOT IN ('','manha','tarde','noite') THEN RETURN jsonb_build_object('erro','Confira as escolhas.'); END IF;
   IF coalesce(p->>'aceite','') <> 'true' THEN RETURN jsonb_build_object('erro','Marque a autorização de contato para enviar.'); END IF;
+  -- campos do site da consultoria (todos opcionais)
+  v_sexo := coalesce(p->>'sexo',''); v_plano := coalesce(p->>'plano','');
+  IF v_sexo NOT IN ('','f','m') OR v_plano NOT IN ('','mensal','trimestral') THEN RETURN jsonb_build_object('erro','Confira as escolhas.'); END IF;
+  v_txt := replace(coalesce(p->>'peso',''), ',', '.');
+  IF v_txt ~ '^[0-9]{2,3}(\.[0-9])?$' THEN v_peso := v_txt::numeric; IF v_peso < 30 OR v_peso > 300 THEN v_peso := NULL; END IF; END IF;
+  v_txt := replace(coalesce(p->>'altura',''), ',', '.');
+  IF v_txt ~ '^[0-9](\.[0-9]{1,2})?$' THEN v_alt := round(v_txt::numeric * 100); ELSIF v_txt ~ '^[0-9]{3}$' THEN v_alt := v_txt::numeric; END IF;
+  IF v_alt < 120 OR v_alt > 230 THEN v_alt := NULL; END IF;
+  IF coalesce(p->>'corpo_hoje','') ~ '^[1-6]$' THEN v_ch := (p->>'corpo_hoje')::int; END IF;
+  IF coalesce(p->>'corpo_meta','') ~ '^[1-6]$' THEN v_cm := (p->>'corpo_meta')::int; END IF;
   SELECT coalesce(jsonb_agg(x), '[]') INTO v_lesoes FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p->'lesoes') = 'array' THEN p->'lesoes' ELSE '[]' END) x
    WHERE x IN ('ombro','joelho','lombar','punho','quadril','tornozelo','pescoco');
   v_dados := jsonb_build_object('objetivo', v_obj, 'nivel', v_niv, 'local', v_loc, 'dias', v_dias, 'modalidade', v_mod, 'horario', v_hor, 'lesoes', v_lesoes,
-    'saude', left(btrim(coalesce(p->>'saude','')), 300), 'mensagem', left(btrim(coalesce(p->>'mensagem','')), 500));
+    'saude', left(btrim(coalesce(p->>'saude','')), 300), 'mensagem', left(btrim(coalesce(p->>'mensagem','')), 500))
+    || jsonb_strip_nulls(jsonb_build_object('sexo', nullif(v_sexo,''), 'plano', nullif(v_plano,''), 'peso', v_peso, 'altura', v_alt,
+         'corpo_hoje', v_ch, 'corpo_meta', v_cm, 'dificuldade', nullif(left(btrim(coalesce(p->>'dificuldade','')), 300), ''),
+         'origem', CASE WHEN p->>'origem' = 'consultoria' THEN 'consultoria' END));
   INSERT INTO public.tentativas(chave) VALUES ('preip:' || v_ip);
   INSERT INTO public.pre_cadastros(nome, whatsapp, email, idade, dados) VALUES (v_nome, v_zap, v_email, v_idade, v_dados);
   PERFORM public._disparar_push(ARRAY(SELECT user_id FROM public.personal), 'Novo pré-cadastro 🙋',
     left(split_part(v_nome,' ',1) || ' quer treinar: ' || CASE v_obj WHEN 'hipertrofia' THEN 'hipertrofia' WHEN 'emagrecimento' THEN 'emagrecimento' WHEN 'forca' THEN 'força' ELSE 'saúde e condicionamento' END ||
-      CASE v_mod WHEN 'presencial' THEN ' · presencial' WHEN 'online' THEN ' · consultoria online' ELSE '' END, 200), './?aba=interessados', 'precadastro');
+      CASE v_mod WHEN 'presencial' THEN ' · presencial' WHEN 'online' THEN ' · consultoria online' ELSE '' END ||
+      CASE v_plano WHEN 'mensal' THEN ' · plano mensal' WHEN 'trimestral' THEN ' · plano trimestral' ELSE '' END, 200), './?aba=interessados', 'precadastro');
   RETURN jsonb_build_object('ok', true);
 END $$;
 REVOKE EXECUTE ON FUNCTION public.enviar_pre_cadastro(jsonb) FROM PUBLIC;

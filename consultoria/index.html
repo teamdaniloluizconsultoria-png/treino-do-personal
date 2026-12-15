@@ -165,7 +165,7 @@ summary:after{content:"+";position:absolute;right:0;top:12px;font-size:26px;colo
 details[open] summary:after{transform:rotate(45deg)}
 details p{margin:0 0 17px;color:var(--mut)}
 /* rodapé */
-footer{border-top:1px solid #222;padding:36px 0 calc(110px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--mut);font-size:14px}
+footer{border-top:1px solid #222;padding:36px 0 calc(40px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--mut);font-size:14px}
 footer img{height:54px;width:auto;margin:0 auto 12px}
 .cta-fixo{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateY(140%);transition:transform .3s}
 .cta-fixo.on{transform:none}
@@ -640,8 +640,8 @@ document.addEventListener('click',e=>{
 });
 /* botão fixo no celular: aparece depois do topo e some perto do questionário */
 const cta=$('#ctaFixo');
-function ctaFixo(){const q=$('#quiz').getBoundingClientRect(),f=document.querySelector('footer').getBoundingClientRect();cta.classList.toggle('on',scrollY>innerHeight*.8&&!(q.top<innerHeight&&q.bottom>0)&&f.top>innerHeight)}
-addEventListener('scroll',ctaFixo,{passive:true});ctaFixo();
+function ctaFixo(){const h=document.documentElement.clientHeight||innerHeight,q=$('#quiz').getBoundingClientRect(),f=$('#faq').getBoundingClientRect();cta.classList.toggle('on',scrollY>h*.8&&!(q.top<h&&q.bottom>0)&&f.top>h)}
+addEventListener('scroll',ctaFixo,{passive:true});addEventListener('resize',ctaFixo);ctaFixo();
 /* títulos com linhas fixas: diminui a letra até a linha mais larga caber */
 function caberTitulos(){document.querySelectorAll('.fit').forEach(h=>{h.style.fontSize='';const lns=[...h.querySelectorAll('.ln')];
   const larg=h.clientWidth,maior=Math.max(...lns.map(l=>{l.style.display='inline-block';const w=l.getBoundingClientRect().width;l.style.display='';return w}));

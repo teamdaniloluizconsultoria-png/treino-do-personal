@@ -1053,3 +1053,72 @@ CREATE TABLE public.alarmes_descanso (
 );
 ALTER TABLE public.alarmes_descanso ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.alarmes_descanso FROM anon, authenticated;
+-- =====================================================================
+-- Pré-cadastro pelo link da bio (pedido do Danilo, 2026-12-15)
+-- Qualquer pessoa (anon) envia pelo formulário público ?cadastro, só pela RPC enviar_pre_cadastro
+-- (limite por IP, campos conferidos, armadilha para robôs). Só o Personal lê, muda o status e apaga.
+-- Ao chegar um novo, o Personal recebe um aviso push. "Aprovar" no app cria o aluno com a ficha de treino.
+-- =====================================================================
+CREATE TABLE public.pre_cadastros (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  criado_em  timestamptz NOT NULL DEFAULT now(),
+  nome       text NOT NULL CHECK (char_length(nome) BETWEEN 2 AND 80),
+  whatsapp   text NOT NULL CHECK (whatsapp ~ '^[0-9]{10,13}$'),
+  email      text NOT NULL DEFAULT '' CHECK (char_length(email) <= 120),
+  idade      smallint CHECK (idade IS NULL OR idade BETWEEN 10 AND 100),
+  dados      jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(dados) = 'object' AND pg_column_size(dados) <= 4000),
+  status     text NOT NULL DEFAULT 'novo' CHECK (status IN ('novo','contatado','aprovado','arquivado')),
+  aluno_id   uuid REFERENCES public.alunos(id) ON DELETE SET NULL
+);
+CREATE INDEX pre_cadastros_status ON public.pre_cadastros(status, criado_em DESC);
+ALTER TABLE public.pre_cadastros ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.pre_cadastros FROM anon;
+REVOKE INSERT, TRUNCATE, TRIGGER, REFERENCES ON public.pre_cadastros FROM authenticated;
+CREATE POLICY pre_sel ON public.pre_cadastros FOR SELECT TO authenticated USING ((SELECT public.eh_personal()));
+CREATE POLICY pre_upd ON public.pre_cadastros FOR UPDATE TO authenticated USING ((SELECT public.eh_personal())) WITH CHECK ((SELECT public.eh_personal()));
+CREATE POLICY pre_del ON public.pre_cadastros FOR DELETE TO authenticated USING ((SELECT public.eh_personal()));
+
+CREATE OR REPLACE FUNCTION public.enviar_pre_cadastro(p jsonb) RETURNS jsonb
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_h json; v_ip text; v_nome text; v_zap text; v_email text; v_idade int; v_dados jsonb; v_lesoes jsonb;
+  v_obj text; v_niv text; v_loc text; v_dias text; v_mod text; v_hor text;
+BEGIN
+  IF p IS NULL OR jsonb_typeof(p) <> 'object' THEN RETURN jsonb_build_object('erro','Preencha o formulário.'); END IF;
+  IF coalesce(p->>'site','') <> '' THEN RETURN jsonb_build_object('ok', true); END IF;   -- armadilha para robôs
+  BEGIN v_h := current_setting('request.headers', true)::json; EXCEPTION WHEN others THEN v_h := NULL; END;
+  v_ip := coalesce(v_h->>'cf-connecting-ip', split_part(coalesce(v_h->>'x-forwarded-for',''), ',', 1), 'sem-ip');
+  DELETE FROM public.tentativas WHERE em < now() - interval '1 day';
+  IF (SELECT count(*) FROM public.tentativas WHERE chave = 'preip:' || v_ip AND em > now() - interval '1 hour') >= 3 THEN
+    RETURN jsonb_build_object('erro','Você já enviou alguns cadastros agora. Espere um pouco ou chame no WhatsApp.');
+  END IF;
+  IF (SELECT count(*) FROM public.pre_cadastros WHERE status = 'novo') >= 300 THEN
+    RETURN jsonb_build_object('erro','Não foi possível enviar agora. Tente mais tarde.');
+  END IF;
+  v_nome := btrim(regexp_replace(coalesce(p->>'nome',''), '\s+', ' ', 'g'));
+  v_zap := regexp_replace(coalesce(p->>'whatsapp',''), '\D', '', 'g');
+  IF v_zap ~ '^55[0-9]{10,11}$' THEN v_zap := substr(v_zap, 3); END IF;
+  v_email := lower(btrim(coalesce(p->>'email','')));
+  IF char_length(v_nome) < 2 OR char_length(v_nome) > 80 THEN RETURN jsonb_build_object('erro','Escreva seu nome.'); END IF;
+  IF v_zap !~ '^[0-9]{10,11}$' THEN RETURN jsonb_build_object('erro','WhatsApp com DDD, só números (ex.: 11 98765-4321).'); END IF;
+  IF v_email <> '' AND (char_length(v_email) > 120 OR v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$') THEN RETURN jsonb_build_object('erro','Confira o e-mail.'); END IF;
+  IF coalesce(p->>'idade','') ~ '^[0-9]{1,3}$' THEN v_idade := (p->>'idade')::int; IF v_idade < 10 OR v_idade > 100 THEN v_idade := NULL; END IF; END IF;
+  v_obj := p->>'objetivo'; v_niv := p->>'nivel'; v_loc := p->>'local'; v_dias := p->>'dias'; v_mod := coalesce(p->>'modalidade',''); v_hor := coalesce(p->>'horario','');
+  IF v_obj NOT IN ('hipertrofia','emagrecimento','forca','saude') THEN RETURN jsonb_build_object('erro','Escolha o seu objetivo.'); END IF;
+  IF v_niv NOT IN ('iniciante','intermediario','avancado') THEN RETURN jsonb_build_object('erro','Conte se você já treina.'); END IF;
+  IF v_loc NOT IN ('academia','casa_eq','casa') THEN RETURN jsonb_build_object('erro','Escolha onde quer treinar.'); END IF;
+  IF v_dias NOT IN ('1','2','3','4','5','6') THEN RETURN jsonb_build_object('erro','Escolha quantos dias por semana.'); END IF;
+  IF v_mod NOT IN ('','presencial','online','tanto_faz') OR v_hor NOT IN ('','manha','tarde','noite') THEN RETURN jsonb_build_object('erro','Confira as escolhas.'); END IF;
+  IF coalesce(p->>'aceite','') <> 'true' THEN RETURN jsonb_build_object('erro','Marque a autorização de contato para enviar.'); END IF;
+  SELECT coalesce(jsonb_agg(x), '[]') INTO v_lesoes FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p->'lesoes') = 'array' THEN p->'lesoes' ELSE '[]' END) x
+   WHERE x IN ('ombro','joelho','lombar','punho','quadril','tornozelo','pescoco');
+  v_dados := jsonb_build_object('objetivo', v_obj, 'nivel', v_niv, 'local', v_loc, 'dias', v_dias, 'modalidade', v_mod, 'horario', v_hor, 'lesoes', v_lesoes,
+    'saude', left(btrim(coalesce(p->>'saude','')), 300), 'mensagem', left(btrim(coalesce(p->>'mensagem','')), 500));
+  INSERT INTO public.tentativas(chave) VALUES ('preip:' || v_ip);
+  INSERT INTO public.pre_cadastros(nome, whatsapp, email, idade, dados) VALUES (v_nome, v_zap, v_email, v_idade, v_dados);
+  PERFORM public._disparar_push(ARRAY(SELECT user_id FROM public.personal), 'Novo pré-cadastro 🙋',
+    left(split_part(v_nome,' ',1) || ' quer treinar: ' || CASE v_obj WHEN 'hipertrofia' THEN 'hipertrofia' WHEN 'emagrecimento' THEN 'emagrecimento' WHEN 'forca' THEN 'força' ELSE 'saúde e condicionamento' END ||
+      CASE v_mod WHEN 'presencial' THEN ' · presencial' WHEN 'online' THEN ' · consultoria online' ELSE '' END, 200), './?aba=interessados', 'precadastro');
+  RETURN jsonb_build_object('ok', true);
+END $$;
+REVOKE EXECUTE ON FUNCTION public.enviar_pre_cadastro(jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.enviar_pre_cadastro(jsonb) TO anon, authenticated;

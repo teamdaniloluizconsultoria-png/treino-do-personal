@@ -119,7 +119,7 @@
 - Planos (do funil dele): Mensal + consulta nutri R$ 250; Trimestral + consulta nutri de R$ 750 por R$ 397 à vista ou 3× R$ 142,31. "Últimas 2 vagas" ficou fora (escassez permanente = propaganda enganosa). O app mostra "demonstração" dos exercícios (fotos), não "vídeos".
 - `CFG` no topo do script: `CREF`, `INSTAGRAM` (`_daniloluizpersonal`), `WHATSAPP` (botão), `PAGAMENTO.mensal/trimestral` (links de pagamento; vazio = "vou te chamar no WhatsApp para o pagamento"). `?demo=1` simula o envio.
 - **Fotos de antes e depois:** os alunos autorizaram divulgação na anamnese do MFIT (Danilo, 2026-12-15). Ficam em `consultoria/fotos/resultado-01..13.jpg` **fora do git** (`.git/info/exclude`) até o lançamento; sem nomes no site. Se alguém pedir, tirar na hora.
-- **Para lançar:** CREF, WhatsApp, links de pagamento, domínio; tirar a exclusão das fotos, commitar e incluir `consultoria` no `publicar.sh`. Prévia no Claude (artefato com as fotos embutidas, envio simulado).
+- CREF 144851-G/SP e WhatsApp do Danilo já no `CFG` (botão no rodapé e no fim do questionário). **Para lançar:** links de pagamento, domínio; tirar a exclusão das fotos, commitar e incluir `consultoria` no `publicar.sh`. Prévia no Claude (artefato com as fotos embutidas, envio simulado).
 - Testado em 2026-12-15 (`t27`, 360 px): sem rolagem horizontal, tambor gira arrastando, questionário inteiro com erros e envio simulado; RPC no banco real (transação desfeita) grava os campos novos e recusa plano inválido.
 
 **Aluno** (menu: Treino · Histórico · Evolução · Recados · Ajustes)

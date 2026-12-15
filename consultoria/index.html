@@ -278,9 +278,9 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 const CFG={
   SUPABASE_URL:'https://yzhuxcjvjoofonzehgog.supabase.co',
   SUPABASE_KEY:'sb_publishable_JjWMkth-TBenAyQTntMLkA_SzYcWis_',
-  CREF:'',            // ex.: 'CREF 000000-G/SP' (preencher quando o Danilo mandar)
+  CREF:'CREF 144851-G/SP',
   INSTAGRAM:'_daniloluizpersonal', // sem @
-  WHATSAPP:'',        // número do Danilo com DDD, só números (ex.: '11987654321'); vazio = sem botão
+  WHATSAPP:'17996477607', // WhatsApp do Danilo (DDD + número), botão do fim do questionário
   PAGAMENTO:{mensal:'',trimestral:''}, // links de pagamento (Mercado Pago, Asaas…); vazio = Danilo chama para pagar
   DEMO:/[?&]demo\b/.test(location.search)
 };
@@ -334,6 +334,7 @@ $('#planosBox').innerHTML=PLANOS.map(p=>'<div class="plano rev'+(p.dest?' dest':
 $('#faqBox').innerHTML=FAQ.map(f=>'<details><summary>'+esc(f[0])+'</summary><p>'+esc(f[1])+'</p></details>').join('');
 const info=[CFG.CREF&&esc(CFG.CREF),CFG.INSTAGRAM&&'<a href="https://instagram.com/'+encodeURIComponent(CFG.INSTAGRAM)+'" target="_blank" rel="noopener">@'+esc(CFG.INSTAGRAM)+'</a>'].filter(Boolean);
 $('#rodInfo').innerHTML='Danilo Luiz · Personal Trainer'+(info.length?' · '+info.join(' · '):'');
+if(CFG.WHATSAPP)$('#rodInfo').insertAdjacentHTML('afterend','<a class="btn sec" style="margin-top:16px" target="_blank" rel="noopener" href="https://wa.me/55'+esc(CFG.WHATSAPP)+'?text='+encodeURIComponent('Oi, Danilo! Vi o site da consultoria online e quero saber mais.')+'">'+ic('zap')+' Falar no WhatsApp</a>');
 $('#cref').innerHTML=[CFG.CREF&&esc(CFG.CREF),CFG.INSTAGRAM&&'Instagram: <a href="https://instagram.com/'+encodeURIComponent(CFG.INSTAGRAM)+'" target="_blank" rel="noopener" style="color:var(--lar);font-weight:700;text-decoration:none">@'+esc(CFG.INSTAGRAM)+'</a>'].filter(Boolean).join(' · ');
 
 /* ---------- tambor de antes e depois (gira como um tambor de revólver) ---------- */

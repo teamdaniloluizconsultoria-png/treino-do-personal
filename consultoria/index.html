@@ -170,8 +170,8 @@ details p{margin:0 0 17px;color:var(--mut)}
 /* rodapé */
 footer{border-top:1px solid #222;padding:36px 0 calc(40px + env(safe-area-inset-bottom,0px));text-align:center;color:var(--mut);font-size:14px}
 footer img{height:54px;width:auto;margin:0 auto 12px}
-.cta-fixo{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateY(140%);transition:transform .3s}
-.cta-fixo.on{transform:none}
+.cta-fixo{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;transform:translateY(calc(100% + 40px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .3s,opacity .3s,visibility 0s .3s}
+.cta-fixo.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .3s,opacity .3s}
 @media(min-width:760px){.cta-fixo{display:none}footer{padding-bottom:40px}}
 .rev{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
 .rev.on{opacity:1;transform:none}

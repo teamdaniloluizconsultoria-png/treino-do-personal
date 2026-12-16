@@ -2794,6 +2794,7 @@ function extrasPre(p){
   const al=String(p.altura||'');let cm=/^\d([.,]\d{1,2})?$/.test(al)?Math.round(n(al)*100):/^\d{3}$/.test(al)?+al:0;if(cm>=120&&cm<=230)o.altura=cm;
   for(const k of['corpo_hoje','corpo_meta'])if(/^[1-6]$/.test(String(p[k]||'')))o[k]=+p[k];
   const d=String(p.dificuldade||'').trim().slice(0,300);if(d)o.dificuldade=d;if(p.origem==='consultoria')o.origem='consultoria';
+  const dg=String(p.diagnostico||'').trim().slice(0,3000);if(dg)o.diagnostico=dg;
   return o;
 }
 const corpoTxt=(d,k)=>d[k]?d[k]+' de 6 · '+CORPO_TXT[d.sexo==='f'?'f':'m'][d[k]-1]:'';
@@ -2855,11 +2856,12 @@ function textoContatoPre(p){return'Oi, '+primeiroNome(p.nome)+'! Aqui é o '+CFG
 function sheetPre(id){
   const p=(D.preCadastros||[]).find(x=>x.id===id);if(!p)return;const d=p.dados||{},a=p.aluno_id&&alunoDe(p.aluno_id);
   const linha=(t,v)=>v?'<div class="pre-l"><span>'+esc(t)+'</span><b>'+esc(v)+'</b></div>':'';
-  let h='<div class="pre-det">'+linha('WhatsApp',zapFmt(p.whatsapp))+linha('E-mail',p.email)+linha('Idade',p.idade?p.idade+' anos':'')+linha('Veio de',d.origem==='consultoria'?'Site da consultoria online':'')+linha('Plano escolhido',PLANO_TXT[d.plano]||'')+linha('Peso',d.peso?numBR(d.peso)+' kg':'')+linha('Altura',d.altura?numBR(d.altura/100)+' m':'')+
+  let h='<div class="pre-det">'+linha('WhatsApp',zapFmt(p.whatsapp))+linha('E-mail',p.email)+linha('Idade',p.idade?p.idade+' anos':'')+linha('Veio de',d.origem==='consultoria'?'Site da consultoria online':'')+linha('Plano escolhido',PLANO_TXT[d.plano]||'')+linha('Peso',d.peso?numBR(d.peso)+' kg':'')+linha('Altura',d.altura?numBR(d.altura/100)+' m':'')+linha('IMC',d.peso&&d.altura?numBR(Math.round(d.peso/((d.altura/100)**2)*10)/10):'')+
     linha('Objetivo',opcTxt('objetivo',d.objetivo))+linha('Maior dificuldade',d.dificuldade)+linha('Corpo hoje',corpoTxt(d,'corpo_hoje'))+linha('Corpo que deseja',corpoTxt(d,'corpo_meta'))+
     linha('Já treina?',{iniciante:'Não treina ou está parado(a)',intermediario:'Treina há alguns meses',avancado:'Treina há anos'}[d.nivel]||'')+linha('Onde',opcTxt('local',d.local))+linha('Dias por semana',d.dias)+
     linha('Prefere',opcPre('modalidade',d.modalidade))+linha('Horário',opcPre('horario',d.horario))+linha('Dor ou lesão',(d.lesoes||[]).map(l=>opcTxt('lesoes',l)).join(', '))+
-    linha('Saúde',d.saude)+linha('Mensagem',d.mensagem)+linha('Enviado em',dmy(p.criado_em))+'</div>';
+    linha('Saúde',d.saude)+linha('Mensagem',d.mensagem)+linha('Enviado em',dmy(p.criado_em))+'</div>'+
+    (d.diagnostico?'<div class="card" style="margin-top:12px"><div class="lbl">Relatório do site</div><div class="mut sm-t" style="white-space:pre-line;line-height:1.5">'+esc(d.diagnostico)+'</div></div>':'')+'';
   h+='<div class="btns" style="flex-direction:column;align-items:stretch">';
   if(a)h+='<div class="cmt" style="margin:0">'+ic('usuario')+' Já é aluno: '+esc(a.nome)+'</div><button class="b p" data-act="convitePre" data-id="'+esc(p.id)+'">Enviar convite com o código no WhatsApp</button><button class="b" data-act="abrirAluno" data-id="'+esc(a.id)+'">Abrir aluno</button>';
   else h+='<button class="b wa" data-act="zapPre" data-id="'+esc(p.id)+'">Chamar no WhatsApp</button><button class="b p" data-act="aprovarPre" data-id="'+esc(p.id)+'" data-novo="'+novoId()+'">Aprovar e criar aluno</button>';

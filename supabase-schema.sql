@@ -1066,7 +1066,7 @@ CREATE TABLE public.pre_cadastros (
   whatsapp   text NOT NULL CHECK (whatsapp ~ '^[0-9]{10,13}$'),
   email      text NOT NULL DEFAULT '' CHECK (char_length(email) <= 120),
   idade      smallint CHECK (idade IS NULL OR idade BETWEEN 10 AND 100),
-  dados      jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(dados) = 'object' AND pg_column_size(dados) <= 4000),
+  dados      jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(dados) = 'object' AND pg_column_size(dados) <= 9000),  -- 9000 desde 2026-12-16 (relatório da consultoria)
   status     text NOT NULL DEFAULT 'novo' CHECK (status IN ('novo','contatado','aprovado','arquivado')),
   aluno_id   uuid REFERENCES public.alunos(id) ON DELETE SET NULL
 );
@@ -1126,7 +1126,8 @@ BEGIN
     'saude', left(btrim(coalesce(p->>'saude','')), 300), 'mensagem', left(btrim(coalesce(p->>'mensagem','')), 500))
     || jsonb_strip_nulls(jsonb_build_object('sexo', nullif(v_sexo,''), 'plano', nullif(v_plano,''), 'peso', v_peso, 'altura', v_alt,
          'corpo_hoje', v_ch, 'corpo_meta', v_cm, 'dificuldade', nullif(left(btrim(coalesce(p->>'dificuldade','')), 300), ''),
-         'origem', CASE WHEN p->>'origem' = 'consultoria' THEN 'consultoria' END));
+         'origem', CASE WHEN p->>'origem' = 'consultoria' THEN 'consultoria' END,
+         'diagnostico', nullif(left(btrim(coalesce(p->>'diagnostico','')), 3000), '')));
   INSERT INTO public.tentativas(chave) VALUES ('preip:' || v_ip);
   INSERT INTO public.pre_cadastros(nome, whatsapp, email, idade, dados) VALUES (v_nome, v_zap, v_email, v_idade, v_dados);
   PERFORM public._disparar_push(ARRAY(SELECT user_id FROM public.personal), 'Novo pré-cadastro 🙋',

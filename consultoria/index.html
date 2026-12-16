@@ -234,6 +234,19 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 .marcos span{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;font-size:12px;line-height:1.3;color:var(--mut);text-align:center}
 .marcos b{display:block;font:800 italic 22px/1.1 "Barlow Condensed",sans-serif;color:var(--lar);text-transform:uppercase;margin-bottom:3px}
 @media(min-width:760px){.marcos span{font-size:13px}}
+.diag-top{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.diag-top>svg{flex:0 0 40px;width:40px;height:40px;color:var(--ok)}
+.diag-dados{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.diag-dados span{background:#191919;border:1px solid #333;border-radius:12px;padding:8px 4px;text-align:center;font-size:11.5px;color:var(--mut);line-height:1.25}
+.diag-dados b{display:block;font:800 italic 22px/1.1 "Barlow Condensed",sans-serif;color:var(--lar)}
+.diag h4{margin:16px 0 8px;font-size:15px;color:var(--tx)}
+.diag-l{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.diag-l li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:14.5px;line-height:1.55;color:#ddd}
+.diag-l svg{width:18px;height:18px;color:var(--ok);margin-top:3px}
+.diag-o{list-style:none;counter-reset:c;padding:0;margin:0;display:grid;gap:10px}
+.diag-o li{counter-increment:c;display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;font-size:14.5px;line-height:1.55;color:#ddd}
+.diag-o li:before{content:counter(c);width:24px;height:24px;border-radius:50%;background:var(--lar);color:#160800;font-weight:800;font-size:13px;display:grid;place-items:center;margin-top:1px}
+.rec{display:inline-block;margin-left:6px;background:var(--lar);color:#160800;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -487,29 +500,70 @@ requestAnimationFrame(animarTambor);
 
 /* ---------- silhuetas de corpo (desenho próprio; 1 = mais definido, 6 = mais gordura) ---------- */
 function silhueta(sexo,n){
-  const f=(n-1)/5,m=sexo!=='f';
-  const S=m?28+f*4:23+f*5, C=m?25.5+f*6:21+f*9, W=m?18.5+f*14:16.5+f*14, B=W+f*(m?6:5);
-  const H=Math.max(m?21+f*10:26+f*10,B-1), T=m?10.5+f*5.5:11.5+f*6;
-  const dir=[[4.5,20],[5.5,26],[S-4,30],[S,35],[S-1,46],[C,54],[W,70],[B,83],[H,95],[H-1.5,108],[T+5,122],[T+2.5,138],[2.5,138],[1.2,106]];
-  const pts=dir.map(p=>[50+p[0],p[1]]).concat(dir.slice().reverse().map(p=>[50-p[0],p[1]]));
-  let d='M'+pts[0].join(',');
-  for(let i=0;i<pts.length;i++){const p0=pts[(i-1+pts.length)%pts.length],p1=pts[i],p2=pts[(i+1)%pts.length],p3=pts[(i+2)%pts.length];
-    d+=' C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+','+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+','+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1)}
-  const bw=6.5+f*4.5,mao=Math.max(B,H)+bw/2-0.5,cot=Math.max(C,W+2)+bw/2;
-  const braco=s=>'<path d="M'+(50+s*(S-2.5))+',36 C'+(50+s*(S+3))+',44 '+(50+s*(cot+1))+',58 '+(50+s*cot)+',70 S'+(50+s*mao)+',88 '+(50+s*(mao-1))+',100" stroke="url(#gb'+sexo+n+')" stroke-width="'+bw.toFixed(1)+'" stroke-linecap="round" fill="none"/>';
-  const id=sexo+n;
-  let roupa='<rect x="0" y="'+(m?93:94)+'" width="100" height="'+(m?19:15)+'" fill="#2a2a2a"/>';
-  if(!m)roupa+='<rect x="0" y="45" width="100" height="'+(11+f*3).toFixed(1)+'" fill="#2a2a2a"/>';
-  let det='';
-  if(m&&n<=2)det='<g stroke="#4a4a4a" stroke-width="1" opacity="'+(n===1?.8:.45)+'" fill="none" stroke-linecap="round"><path d="M50,60V89M44,67h12M44.5,75h11M45,83h10"/><path d="M37,52q13,7 26,0"/></g>';
-  if(!m&&n<=2)det='<g stroke="#4a4a4a" stroke-width="1" opacity="'+(n===1?.7:.4)+'" fill="none"><path d="M50,63V87"/></g>';
-  if(n>=4)det='<path d="M'+(50-B+4)+','+(86+f*3)+' Q50,'+(92+f*5)+' '+(50+B-4)+','+(86+f*3)+'" stroke="#4a4a4a" stroke-width="1" opacity=".55" fill="none"/>';
-  const cabelo=m?'<path d="M41.5,9.5q1-8.5 8.5-8.5t8.5,8.5q-2-4-8.5-4t-8.5,4z" fill="#3a3a3a"/>'
-    :'<path d="M40,13q-1-12 10-12t10,12q1,10 3,17q-6,2-6-8q-1-6-7-6t-7,6q0,10-6,8q2-7 3-17z" fill="#3a3a3a"/>';
-  return '<svg viewBox="0 0 100 142" aria-hidden="true"><defs><linearGradient id="gb'+id+'" x1="0" x2="1"><stop offset="0" stop-color="#5e5e5e"/><stop offset=".5" stop-color="#8c8c8c"/><stop offset="1" stop-color="#5e5e5e"/></linearGradient>'+
-    '<clipPath id="cl'+id+'"><path d="'+d+'"/></clipPath></defs>'+braco(1)+braco(-1)+
-    '<circle cx="50" cy="11" r="'+(8.5+f*1.2).toFixed(1)+'" fill="url(#gb'+id+')"/>'+cabelo+'<path d="'+d+'" fill="url(#gb'+id+')"/><g clip-path="url(#cl'+id+')">'+roupa+'</g>'+det+
-    '<circle cx="50" cy="'+(m?84:83)+'" r="1" fill="#454545"/></svg>';
+  const f=(n-1)/5,m=sexo!=='f',id=sexo+n,cx=60;
+  const sm=pts=>{let d='M'+pts[0].map(v=>v.toFixed(1)).join(',');for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+    d+=' C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+','+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+','+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1)}return d};
+  const esp=(lado,pts)=>pts.map(p=>[cx+lado*p[0],p[1]]);
+  // medidas (meia largura) por altura
+  const S=m?31+f*3:25.5+f*4.5;          // ombro
+  const Ax=m?27+f*4:22+f*6;              // axila
+  const C=m?26+f*6:22.5+f*8;             // peito / busto
+  const W=m?19.5+f*12:16+f*14;           // cintura
+  const B=W+(m?f*9:f*6);                 // barriga
+  const H=Math.max(m?22+f*10:27.5+f*10,B-2); // quadril
+  const T=m?20+f*9:24.5+f*9;             // coxa em cima
+  const K=m?11+f*4:11.5+f*4.5;           // joelho
+  const yB=m?118+f*4:116+f*4;
+  const lado=s=>esp(s,[[6.5,40],[S-6,47],[S,54],[S-1,64],[Ax,74],[C,84],[W+1,100],[B,yB],[H,140],[T,152],[T-4,175],[K+2,200]]);
+  const tronco=pts=>sm(pts);
+  const dir=lado(1),esq=lado(-1).reverse();
+  // contorno fechado: lado direito desce, faz o vão das pernas, lado esquerdo sobe
+  const vao=[[cx+3,200],[cx+1.5,165],[cx,156],[cx-1.5,165],[cx-3,200]];
+  const corpo=sm(dir)+' L'+vao.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' L')+' '+sm(esq).replace(/^M/,'L')+' Z';
+  // braços (desenhados atrás do tronco)
+  const bw=(m?8.5:7)+f*5;
+  const braco=s=>{const ox=Math.max(S,C,B,H)+bw*0.55;const pts=[[S-3,52],[S+bw*0.45,62],[ox-1,86],[ox+0.5,110],[ox-1,134],[ox-2.5,146]].map(p=>[cx+s*p[0],p[1]]);
+    return '<path d="'+sm(pts)+'" stroke="url(#pl'+id+')" stroke-width="'+bw.toFixed(1)+'" stroke-linecap="round" fill="none"/><path d="'+sm(pts)+'" stroke="#000" stroke-opacity=".18" stroke-width="'+(bw+1.4).toFixed(1)+'" stroke-linecap="round" fill="none" style="mix-blend-mode:multiply"/>'};
+  const pele=m?['#7a4a32','#c88d68','#e0aa84']:['#7c4a34','#cf9572','#e8b791'];
+  let s='<svg viewBox="0 0 120 200" aria-hidden="true"><defs>'+
+    '<linearGradient id="pl'+id+'" x1="0" x2="1"><stop offset="0" stop-color="'+pele[0]+'"/><stop offset=".28" stop-color="'+pele[1]+'"/><stop offset=".5" stop-color="'+pele[2]+'"/><stop offset=".72" stop-color="'+pele[1]+'"/><stop offset="1" stop-color="'+pele[0]+'"/></linearGradient>'+
+    '<radialGradient id="bx'+id+'" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
+    '<clipPath id="cp'+id+'"><path d="'+corpo+'"/></clipPath></defs>';
+  s+=braco(1)+braco(-1);
+  // pescoço e cabeça
+  s+='<path d="M'+(cx-6.5)+',28 L'+(cx-7-f*2)+',44 Q'+cx+',48 '+(cx+7+f*2)+',44 L'+(cx+6.5)+',28 Z" fill="url(#pl'+id+')"/>';
+  if(!m)s+='<path d="M'+(cx-12.5)+',16 Q'+(cx-14)+',40 '+(cx-16)+',50 Q'+cx+',46 '+(cx+16)+',50 Q'+(cx+14)+',40 '+(cx+12.5)+',16 Z" fill="#1c1410"/>';
+  s+='<ellipse cx="'+cx+'" cy="18" rx="'+(10.5+f*1.5)+'" ry="'+(13+f*0.8)+'" fill="url(#pl'+id+')"/>';
+  s+=m?'<path d="M'+(cx-10.8)+',16 Q'+(cx-11)+',3 '+cx+',3.5 Q'+(cx+11)+',3 '+(cx+10.8)+',16 Q'+(cx+8)+',9 '+cx+',9 Q'+(cx-8)+',9 '+(cx-10.8)+',16Z" fill="#1c1410"/>'
+      :'<path d="M'+(cx-11.5)+',20 Q'+(cx-13)+',2 '+cx+',3 Q'+(cx+13)+',2 '+(cx+11.5)+',20 Q'+(cx+9)+',9 '+cx+',10 Q'+(cx-9)+',9 '+(cx-11.5)+',20Z" fill="#1c1410"/><path d="M'+(cx+9)+',8 Q'+(cx+20)+',14 '+(cx+15)+',36 Q'+(cx+12)+',22 '+(cx+7)+',12Z" fill="#1c1410"/>';
+  // tronco
+  s+='<path d="'+corpo+'" fill="url(#pl'+id+')" stroke="#000" stroke-opacity=".22" stroke-width=".8"/>';
+  s+='<g clip-path="url(#cp'+id+')">';
+  // volume da barriga
+  if(f>0.45)s+='<ellipse cx="'+cx+'" cy="'+(yB-4)+'" rx="'+(B*0.85)+'" ry="'+(16+f*8)+'" fill="url(#bx'+id+')"/><path d="M'+(cx-B+3)+','+(yB+10+f*6)+' Q'+cx+','+(yB+20+f*10)+' '+(cx+B-3)+','+(yB+10+f*6)+'" stroke="#3a2015" stroke-opacity="'+(0.15+f*0.3)+'" stroke-width="2.2" fill="none"/>';
+  // músculos (aparecem mais nos magros)
+  const def=Math.max(0,1-f*2.2);
+  if(m){
+    s+='<g fill="none" stroke="#5a3322" stroke-linecap="round">';
+    s+='<path d="M'+(cx-C+3)+',80 Q'+(cx-C/2)+','+(88+f*5)+' '+(cx-1)+',84 M'+(cx+C-3)+',80 Q'+(cx+C/2)+','+(88+f*5)+' '+(cx+1)+',84" stroke-opacity="'+(0.25+def*0.3)+'" stroke-width="1.6"/>';
+    if(def>0){s+='<path d="M'+cx+',90 V'+(125)+'" stroke-opacity="'+(def*0.5)+'" stroke-width="1.1"/>';
+      for(const y of[98,107,116])s+='<path d="M'+(cx-9)+','+y+' Q'+(cx-4.5)+','+(y+1.5)+' '+(cx-1)+','+y+' M'+(cx+1)+','+y+' Q'+(cx+4.5)+','+(y+1.5)+' '+(cx+9)+','+y+'" stroke-opacity="'+(def*0.45)+'" stroke-width="1.1"/>';
+      s+='<path d="M'+(cx-W+2)+',104 Q'+(cx-12)+',128 '+(cx-4)+',142 M'+(cx+W-2)+',104 Q'+(cx+12)+',128 '+(cx+4)+',142" stroke-opacity="'+(def*0.4)+'" stroke-width="1.2"/>';
+      s+='<path d="M'+(cx-S+3)+',58 Q'+(cx-S+6)+',68 '+(cx-Ax+1)+',74 M'+(cx+S-3)+',58 Q'+(cx+S-6)+',68 '+(cx+Ax-1)+',74" stroke-opacity="'+(def*0.35)+'" stroke-width="1.1"/>'}
+    s+='</g>';
+  }else{
+    s+='<path d="M'+(cx-C+2)+',86 Q'+(cx-C/2)+','+(96+f*4)+' '+(cx-2)+',88 M'+(cx+C-2)+',86 Q'+(cx+C/2)+','+(96+f*4)+' '+(cx+2)+',88" stroke="#5a3322" stroke-opacity=".3" stroke-width="1.4" fill="none"/>';
+    if(def>0)s+='<path d="M'+cx+',100 V124 M'+(cx-W+2)+',106 Q'+(cx-10)+',126 '+(cx-4)+',140 M'+(cx+W-2)+',106 Q'+(cx+10)+',126 '+(cx+4)+',140" stroke="#5a3322" stroke-opacity="'+(def*0.35)+'" stroke-width="1.1" fill="none"/>';
+  }
+  // roupa: sunga/short e top
+  const yS=m?134+f*2:136+f*2;
+  s+='<path d="M0,'+yS+' Q'+cx+','+(yS+3)+' 120,'+yS+' V'+(m?168:160)+' H0Z" fill="#141414"/><path d="M0,'+yS+' Q'+cx+','+(yS+3)+' 120,'+yS+'" stroke="#333" stroke-width="1.6" fill="none"/>';
+  if(!m)s+='<path d="M0,'+(76+f*2)+' H120 V'+(93+f*5)+' Q'+cx+','+(97+f*5)+' 0,'+(93+f*5)+'Z" fill="#141414"/><path d="M'+(cx-15)+',76 L'+(cx-S+6)+',56 M'+(cx+15)+',76 L'+(cx+S-6)+',56" stroke="#141414" stroke-width="2.4"/>';
+  s+='<rect x="0" y="0" width="120" height="200" fill="url(#bx'+id+')" opacity=".5"/>';
+  s+='</g>';
+  // umbigo
+  if(m||f>0)s+='<ellipse cx="'+cx+'" cy="'+(yB+(m?2:0)+f*2)+'" rx="1.1" ry="'+(1.3+f*0.6)+'" fill="#4a2a1c" opacity=".7"/>';
+  return s+'</svg>';
 }
 const CORPO_TXT={m:['Bem definido','Atlético','Normal','Acima do peso','Sobrepeso','Obesidade'],f:['Bem definida','Atlética','Normal','Acima do peso','Sobrepeso','Obesidade']};
 const CORPO_GORD={m:['≈ 10%','≈ 15%','≈ 20%','≈ 25%','≈ 30%','35%+'],f:['≈ 18%','≈ 22%','≈ 27%','≈ 32%','≈ 38%','45%+']};
@@ -521,7 +575,7 @@ const DIF=['Falta de tempo','Falta de constância e motivação','Não sei trein
 const NIV=[['iniciante','Não treino ou estou parado(a)'],['intermediario','Treino há alguns meses'],['avancado','Treino há anos']];
 const LOC=[['academia','Academia'],['casa_eq','Em casa, com alguns equipamentos'],['casa','Em casa, sem equipamento']];
 const LES=[['ombro','Ombro'],['joelho','Joelho'],['lombar','Lombar'],['punho','Punho'],['quadril','Quadril'],['tornozelo','Tornozelo'],['pescoco','Pescoço']];
-const PASSOS=['sexo','medidas','objetivo','dificuldade','corpo_hoje','corpo_meta','rotina','plano','contato'];
+const PASSOS=['sexo','medidas','objetivo','dificuldade','corpo_hoje','corpo_meta','rotina','resultado','plano','contato'];
 function op(campo,v,txt,on,extra){return'<button type="button" class="op'+(on?' on':'')+'" data-q="'+campo+'" data-v="'+esc(v)+'" aria-pressed="'+(on?'true':'false')+'">'+(extra||'')+esc(txt)+'</button>'}
 function telaQuiz(){
   const r=Q.r,box=$('#qbox');
@@ -546,10 +600,17 @@ function telaQuiz(){
     '<div class="qpasso" style="margin-top:16px">Onde vai treinar?</div><div class="opcs">'+LOC.map(o=>op('local',o[0],o[1],r.local===o[0])).join('')+'</div>'+
     '<div class="qpasso" style="margin-top:16px">Quantos dias por semana consegue treinar?</div><div class="opcs c3 num">'+['2','3','4','5','6'].map(d=>op('dias',d,d+' dias',r.dias===d)).join('')+'</div>'+
     '<div class="qpasso" style="margin-top:16px">Tem dor ou lesão em algum lugar? (pode marcar mais de um)</div><div class="opcs c3">'+LES.map(o=>op('lesoes',o[0],o[1],r.lesoes.includes(o[0]))).join('')+'</div>';
+  if(passo==='resultado'){
+    const dg=diagnostico(r);
+    h+='<div class="diag"><div class="diag-top">'+ic('okc')+'<div><div class="eyebrow" style="margin:0 0 2px">Sua análise</div><p class="qt" style="margin:0">'+esc(dg.titulo)+'</p></div></div>'+
+      (dg.dados.length?'<div class="diag-dados">'+dg.dados.map(d=>'<span><b>'+esc(d[1])+'</b>'+esc(d[0])+'</span>').join('')+'</div>':'')+
+      '<h4>Por que a consultoria vai funcionar para você</h4><ul class="diag-l">'+dg.porque.map(t=>'<li>'+ic('check')+'<span>'+esc(t)+'</span></li>').join('')+'</ul>'+
+      '<h4>Como vamos trabalhar</h4><ol class="diag-o">'+dg.como.map(t=>'<li><span>'+esc(t)+'</span></li>').join('')+'</ol>'+
+      '<p class="mut" style="font-size:13px;margin:12px 0 0">'+esc(dg.aviso)+'</p></div>';
+  }
   if(passo==='plano'){
-    const nome=r.sexo==='f'?'você':'você';
-    h+='<div class="serve">'+ic('okc')+'<div><b>A consultoria serve para '+nome+'!</b><div class="mut" style="font-size:14px">'+esc(resumoMeta())+'</div></div></div>'+
-      '<p class="qt">Qual plano é mais interessante para você?</p>'+GRUPOS.map(g=>'<div class="qpasso" style="margin:14px 0 8px;font-weight:700;color:var(--tx)">'+esc(g[1])+'</div><div class="escolha">'+
+    const rec=diagnostico(r).recomendado;
+    h+='<p class="qt">Qual plano é mais interessante para você?</p>'+GRUPOS.map(g=>'<div class="qpasso" style="margin:14px 0 8px;font-weight:700;color:var(--tx)">'+esc(g[1])+(g[0]===rec?' <span class="rec">Recomendado para você</span>':'')+'</div><div class="escolha">'+
       PLANOS.filter(p=>p.g===g[0]).map(p=>'<button type="button" class="op'+(r.plano===p.id?' on':'')+'" data-q="plano" data-v="'+p.id+'" aria-pressed="'+(r.plano===p.id)+'"><span>'+esc(p.nome)+(p.g==='nutri'?' + consulta nutri 🎁':'')+'</span><span class="v">'+esc((p.pre||'')+'R$ '+p.preco+p.cent)+'</span><small>'+esc(p.sub||(p.de?'De '+p.de+' por R$ '+p.preco+p.cent+' '+p.parc:p.parc))+'</small></button>').join('')+'</div>').join('');
   }
   if(passo==='contato')h+='<p class="qt">Último passo: para onde eu te chamo?</p><div class="campos">'+
@@ -563,11 +624,72 @@ function telaQuiz(){
     '<button type="button" class="btn" data-nav="seguir"'+(Q.enviando?' disabled':'')+'>'+(passo==='contato'?(Q.enviando?'Enviando…':'Enviar e garantir minha vaga'):'Continuar')+'</button></div>';
   box.innerHTML=h;
 }
-function resumoMeta(){
-  const r=Q.r,o=(OBJ.find(x=>x[0]===r.objetivo)||['',''])[1].toLowerCase(),s=r.sexo||'m';
-  let t='Objetivo: '+o+'.';
-  if(r.corpo_hoje&&r.corpo_meta&&r.corpo_hoje!==r.corpo_meta)t+=' Do corpo '+r.corpo_hoje+' ('+CORPO_TXT[s][r.corpo_hoje-1].toLowerCase()+') para o '+r.corpo_meta+' ('+CORPO_TXT[s][r.corpo_meta-1].toLowerCase()+'), com treino '+r.dias+'× por semana.';
-  return t;
+/* análise personalizada mostrada antes dos planos (e enviada ao Danilo no relatório) */
+const OBJ_TXT={emagrecimento:'emagrecer e perder gordura',hipertrofia:'ganhar massa muscular',forca:'ganhar força',saude:'ter mais saúde e condicionamento'};
+const LES_TXT={ombro:'ombro',joelho:'joelho',lombar:'lombar',punho:'punho',quadril:'quadril',tornozelo:'tornozelo',pescoco:'pescoço'};
+function divisaoTxt(dias,nivel){const d=+dias;
+  if(d<=2)return'2 treinos de corpo inteiro por semana';
+  if(d===3)return nivel==='iniciante'?'3 treinos de corpo inteiro por semana, alternando os estímulos':'3 treinos por semana divididos em A, B e C (cada dia um grupo de músculos)';
+  if(d===4)return'4 treinos por semana: 2 de parte de cima e 2 de parte de baixo do corpo';
+  if(d===5)return'5 treinos por semana, divididos por grupos musculares';
+  return'6 treinos por semana: A, B e C duas vezes, com um dia de descanso';}
+function listaTxt(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1]}
+function diagnostico(r){
+  const s=r.sexo==='f'?'f':'m',o=r.objetivo,ch=+r.corpo_hoje||0,cm=+r.corpo_meta||0,gap=ch-cm,idade=+r.idade||0;
+  let alt=num(r.altura);if(alt>3)alt/=100;const peso=num(r.peso),imc=alt?peso/(alt*alt):0;
+  const imcTxt=!imc?'':imc<18.5?'abaixo do peso':imc<25?'peso adequado':imc<30?'sobrepeso':'obesidade';
+  const corpo=n=>n?n+' ('+CORPO_TXT[s][n-1].toLowerCase()+')':'';
+  const porque=[],como=[];let titulo;
+  // objetivo + corpo
+  if(o==='emagrecimento'||gap>=2){
+    titulo=gap>0?'Do corpo '+ch+' para o corpo '+cm+': dá para chegar lá':'Perder gordura com estratégia';
+    porque.push(gap>=3?'Você quer uma mudança grande, do corpo '+corpo(ch)+' para o '+corpo(cm)+'. Isso pede um plano por etapas: primeiro tirar gordura com consistência, depois definir. É assim que eu conduzo.'
+      :'Para sair do corpo '+corpo(ch)+' e chegar no '+corpo(cm)+', o segredo é perder gordura sem perder músculo: musculação com carga certa + cardio na medida, não horas de esteira.');
+  }else if(o==='hipertrofia'){
+    titulo='Ganhar massa muscular com método';
+    porque.push('Para ganhar massa o músculo precisa de estímulo maior a cada semana. No app você registra a carga de cada série e eu acompanho a sua progressão de perto.');
+    if(cm&&cm<ch)porque.push('Você também quer ficar mais definido(a) (corpo '+cm+'): vamos ganhar músculo e controlar a gordura ao mesmo tempo.');
+  }else if(o==='forca'){
+    titulo='Ficar mais forte, com segurança';
+    porque.push('Ganho de força vem de exercícios básicos bem executados e progressão planejada de carga. Eu monto essa progressão e acompanho cada treino seu.');
+  }else{
+    titulo='Mais saúde, disposição e um corpo mais forte';
+    porque.push('Treino de força é o que mais protege a saúde: melhora disposição, sono, postura e protege as articulações. Vamos construir isso no seu ritmo.');
+  }
+  // maior dificuldade
+  const dif=r.dificuldade;
+  if(dif==='Falta de tempo')porque.push('Falta de tempo: o treino é objetivo, sem enrolação, encaixado nos '+r.dias+' dias que você tem. Treino curto e bem feito dá resultado.');
+  if(dif==='Falta de constância e motivação')porque.push('Constância: você não fica sozinho(a). Eu acompanho sua frequência pelo app e te chamo quando você sumir. A sequência de semanas e as conquistas no app também ajudam a manter o ritmo.');
+  if(dif==='Não sei treinar sozinho(a)')porque.push('Não saber treinar sozinho(a) deixa de ser problema: cada exercício tem a demonstração no app, com séries, repetições e descanso certinhos. Ficou com dúvida? É só me chamar.');
+  if(dif==='A alimentação')porque.push('Alimentação é metade do resultado. No plano Treino + Nutri, o nutricionista monta um plano possível de seguir na sua rotina, sem dieta impossível.');
+  if(dif==='Já tentei e não tive resultado')porque.push('Já tentou antes? O que costuma faltar é estratégia e ajuste. Eu acompanho seus números e mudo o treino todo mês para o corpo não estagnar.');
+  if(dif==='Dor ou lesão')porque.push('Dor ou lesão: adapto os exercícios ao que você sente e acompanho o seu retorno depois de cada treino (o app pergunta se doeu algo).');
+  if(dif==='Outra'&&r.difOutro)porque.push('Você contou: "'+r.difOutro+'". Vamos falar disso logo na avaliação e montar o plano em volta disso.');
+  // nível, local, lesões, idade, imc
+  if(r.nivel==='iniciante')porque.push('Como você está começando (ou voltando), a base vem primeiro: técnica, carga progressiva e nada de exagero, para evoluir sem se machucar.');
+  if(r.nivel==='avancado')porque.push('Você já treina há anos: o desafio agora é sair do platô, com variação de estímulos e ajustes que só um acompanhamento de perto enxerga.');
+  if(r.local==='casa')porque.push('Dá para evoluir em casa, sem equipamento: monto o treino com o peso do corpo e aumento a dificuldade aos poucos.');
+  if(r.local==='casa_eq')porque.push('Treinando em casa, uso só os equipamentos que você tem. Nada de exercício impossível de fazer.');
+  if(r.lesoes&&r.lesoes.length)porque.push('Cuidado com '+listaTxt(r.lesoes.map(l=>LES_TXT[l]))+': escolho exercícios seguros para essa região e evito o que pode piorar.');
+  if(imc>=30&&r.nivel==='iniciante')porque.push('No começo vamos com exercícios de baixo impacto, para proteger joelhos e coluna enquanto o corpo se adapta.');
+  if(idade>=45)porque.push('Depois dos 40, manter músculo é questão de saúde e independência. O treino de força é o melhor remédio para isso.');
+  // como vamos trabalhar
+  como.push('Avaliação: começo pela sua anamnese e pelas respostas que você deu aqui'+(imc?' (IMC '+imc.toFixed(1).replace('.',',')+', '+imcTxt+')':'')+'.');
+  como.push('Treino: '+divisaoTxt(r.dias,r.nivel)+(r.local==='academia'?', na academia':r.local==='casa_eq'?', em casa com o que você tem':', em casa só com o peso do corpo')+'. '+
+    ({emagrecimento:'Musculação para manter o músculo + cardio no fim para acelerar a queima de gordura.',hipertrofia:'Foco em volume e progressão de carga para o músculo crescer.',forca:'Exercícios básicos, cargas mais altas e menos repetições.',saude:'Força e condicionamento, com exercícios seguros e funcionais.'}[o]||''));
+  como.push('Acompanhamento: você marca as séries e cargas no app, eu vejo tudo, respondo suas dúvidas e ajusto o que for preciso.');
+  como.push('Todo mês: treino novo, para o corpo continuar evoluindo e não entrar no platô.');
+  const recNutri=o==='emagrecimento'||dif==='A alimentação'||gap>=2||imc>=30;
+  como.push(recNutri?'Alimentação: para o seu caso eu recomendo o plano Treino + Nutri. Com o nutricionista ajustando a alimentação, o resultado vem bem mais rápido.'
+    :'Alimentação: se quiser acelerar, o plano Treino + Nutri inclui uma consulta com o nutricionista.');
+  const dados=[];
+  if(imc)dados.push(['IMC',imc.toFixed(1).replace('.',',')]);
+  if(ch)dados.push(['corpo hoje',String(ch)]);
+  if(cm)dados.push(['sua meta',String(cm)]);
+  dados.push(['treinos/semana',String(r.dias||'')]);
+  const aviso='Com constância, as primeiras mudanças (mais disposição, roupa mais folgada, mais força) costumam aparecer nas primeiras semanas. O tempo para chegar na meta depende de cada corpo e da sua dedicação.';
+  const texto=titulo+'\n\nPor que funciona:\n- '+porque.join('\n- ')+'\n\nComo vamos trabalhar:\n- '+como.join('\n- ');
+  return{titulo,porque,como,aviso,dados,recomendado:recNutri?'nutri':'treino',texto};
 }
 function telaFim(){
   const r=Q.r,p=PLANOS.find(x=>x.id===r.plano),link=CFG.PAGAMENTO[r.plano];
@@ -610,7 +732,7 @@ async function enviar(){
   const r=Q.r;
   const p={nome:r.nome,whatsapp:r.whatsapp,email:r.email,idade:r.idade,site:($('#q-site')||{}).value||'',objetivo:r.objetivo,nivel:r.nivel,local:r.local,dias:r.dias,
     modalidade:'online',horario:'',lesoes:r.lesoes,saude:r.saude,mensagem:'',aceite:'true',sexo:r.sexo,plano:r.plano,peso:r.peso,altura:r.altura,
-    corpo_hoje:r.corpo_hoje,corpo_meta:r.corpo_meta,dificuldade:r.dificuldade==='Outra'?(r.difOutro||'Outra'):r.dificuldade,origem:'consultoria'};
+    corpo_hoje:r.corpo_hoje,corpo_meta:r.corpo_meta,dificuldade:r.dificuldade==='Outra'?(r.difOutro||'Outra'):r.dificuldade,origem:'consultoria',diagnostico:diagnostico(r).texto.slice(0,3000)};
   if(CFG.DEMO){await new Promise(ok=>setTimeout(ok,500));window.__enviado=p;return{ok:true}}
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
   try{

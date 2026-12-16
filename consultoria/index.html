@@ -245,10 +245,11 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 .diag-o li{counter-increment:c;display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;font-size:14.5px;line-height:1.55;color:#ddd}
 .diag-o li:before{content:counter(c);width:24px;height:24px;border-radius:50%;background:var(--lar);color:#160800;font-weight:800;font-size:13px;display:grid;place-items:center;margin-top:1px}
 .rec{display:inline-block;margin-left:6px;background:var(--lar);color:#160800;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;vertical-align:1px}
-.cookies{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;max-width:520px;margin:0 auto;background:#1d1d1d;border:1px solid #3a3a3a;border-radius:18px;padding:14px 16px;box-shadow:0 20px 50px -10px #000}
-.cookies p{margin:0 0 12px;font-size:14px;line-height:1.5;color:#ddd}
+.cookies{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40;max-width:520px;margin:0 auto;background:#1d1d1d;border:1px solid #3a3a3a;border-radius:16px;padding:10px 12px;box-shadow:0 20px 50px -10px #000;display:flex;align-items:center;gap:10px}
+.cookies p{margin:0;flex:1;font-size:12.5px;line-height:1.4;color:#ddd}
 .cookies a{color:var(--lar)}
-.cookies-b{display:flex;gap:8px}.cookies-b .btn{flex:1;min-height:44px;font-size:15px}
+.cookies-b{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}.cookies-b .btn{min-height:36px;padding:0 14px;font-size:13.5px;box-shadow:none}
+.cookies[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -358,8 +359,8 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 </div></footer>
 
 <div class="cookies" id="cookies" role="dialog" aria-label="Aviso de cookies" hidden>
-  <p>Uso cookies para medir as visitas e melhorar os anúncios. Suas respostas do questionário <b>não</b> são compartilhadas. <a href="privacidade.html">Saiba mais</a></p>
-  <div class="cookies-b"><button type="button" class="btn sec" data-cookie="nao">Recusar</button><button type="button" class="btn" data-cookie="sim">Aceitar</button></div>
+  <p>Uso cookies para medir as visitas. Suas respostas <b>não</b> são compartilhadas. <a href="privacidade.html">Saiba mais</a></p>
+  <div class="cookies-b"><button type="button" class="btn" data-cookie="sim">Aceitar</button><button type="button" class="btn sec" data-cookie="nao">Recusar</button></div>
 </div>
 
 <script>
@@ -541,7 +542,7 @@ function telaQuiz(){
     '<div class="qpasso" style="margin-top:4px">Você já treina?</div><div class="opcs">'+NIV.map(o=>op('nivel',o[0],o[1],r.nivel===o[0])).join('')+'</div>'+
     '<div class="qpasso" style="margin-top:16px">Onde vai treinar?</div><div class="opcs">'+LOC.map(o=>op('local',o[0],o[1],r.local===o[0])).join('')+'</div>'+
     '<div class="qpasso" style="margin-top:16px">Quantos dias por semana consegue treinar?</div><div class="opcs c3 num">'+['2','3','4','5','6'].map(d=>op('dias',d,d+' dias',r.dias===d)).join('')+'</div>'+
-    '<div class="qpasso" style="margin-top:16px">Tem dor ou lesão em algum lugar? (pode marcar mais de um)</div><div class="opcs c3">'+LES.map(o=>op('lesoes',o[0],o[1],r.lesoes.includes(o[0]))).join('')+'</div>';
+    '<div class="qpasso" style="margin-top:16px">Tem dor ou lesão em algum lugar? (pode marcar mais de um)</div><div class="opcs c3">'+op('lesoes','nenhuma','Nenhuma',r.semLesao)+LES.map(o=>op('lesoes',o[0],o[1],r.lesoes.includes(o[0]))).join('')+'</div>';
   if(passo==='resultado'){
     const dg=diagnostico(r);
     h+='<div class="diag"><div class="diag-top">'+ic('okc')+'<div><div class="eyebrow" style="margin:0 0 2px">Sua análise</div><p class="qt" style="margin:0">'+esc(dg.titulo)+'</p></div></div>'+
@@ -694,7 +695,8 @@ $('#qbox').addEventListener('click',async e=>{
     if(k==='sexo')for(let i=1;i<=6;i++)new Image().src='img/corpos/'+v+i+'.jpg'; // já baixa as fotos dos corpos
     if(k==='sexo'&&!Q.comecou){Q.comecou=true;evento('IniciouQuestionario',{},true)}
     if(k==='plano')evento('InitiateCheckout',{content_name:v,value:precoPlano(v),currency:'BRL'});
-    if(k==='lesoes'){const l=Q.r.lesoes;Q.r.lesoes=l.includes(v)?l.filter(x=>x!==v):l.concat(v)}else Q.r[k]=v;
+    if(k==='lesoes'&&v==='nenhuma'){Q.r.semLesao=!Q.r.semLesao;if(Q.r.semLesao)Q.r.lesoes=[]}
+    else if(k==='lesoes'){const l=Q.r.lesoes;Q.r.lesoes=l.includes(v)?l.filter(x=>x!==v):l.concat(v);if(Q.r.lesoes.length)Q.r.semLesao=false}else Q.r[k]=v;
     telaQuiz();
     // escolha única que fecha a pergunta: segue sozinho
     if(['sexo','objetivo','corpo_hoje','corpo_meta'].includes(k)||(k==='dificuldade'&&v!=='Outra'))setTimeout(()=>{if(!conferir()){Q.i++;telaQuiz();rolarQuiz()}},260);

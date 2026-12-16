@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://treino.diariodopersonal.com.br/consultoria/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src https://yzhuxcjvjoofonzehgog.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://www.facebook.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://connect.facebook.net; connect-src https://yzhuxcjvjoofonzehgog.supabase.co https://www.facebook.com https://connect.facebook.net; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="../favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -247,6 +247,10 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
 .diag-o li{counter-increment:c;display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;font-size:14.5px;line-height:1.55;color:#ddd}
 .diag-o li:before{content:counter(c);width:24px;height:24px;border-radius:50%;background:var(--lar);color:#160800;font-weight:800;font-size:13px;display:grid;place-items:center;margin-top:1px}
 .rec{display:inline-block;margin-left:6px;background:var(--lar);color:#160800;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;vertical-align:1px}
+.cookies{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;max-width:520px;margin:0 auto;background:#1d1d1d;border:1px solid #3a3a3a;border-radius:18px;padding:14px 16px;box-shadow:0 20px 50px -10px #000}
+.cookies p{margin:0 0 12px;font-size:14px;line-height:1.5;color:#ddd}
+.cookies a{color:var(--lar)}
+.cookies-b{display:flex;gap:8px}.cookies-b .btn{flex:1;min-height:44px;font-size:15px}
 </style>
 </head>
 <body>
@@ -352,8 +356,13 @@ footer img{height:54px;width:auto;margin:0 auto 12px}
   <img src="img/logo.png" alt="Danilo Luiz Personal Trainer" width="146" height="54" loading="lazy">
   <div id="rodInfo"></div>
   <div style="margin-top:8px"><a href="../">Já é aluno? Entre no app</a></div>
+  <div style="margin-top:8px;font-size:13px"><a href="privacidade.html">Privacidade</a> · <a href="#" id="abrirCookies">Cookies</a></div>
 </div></footer>
 
+<div class="cookies" id="cookies" role="dialog" aria-label="Aviso de cookies" hidden>
+  <p>Uso cookies para medir as visitas e melhorar os anúncios. Suas respostas do questionário <b>não</b> são compartilhadas. <a href="privacidade.html">Saiba mais</a></p>
+  <div class="cookies-b"><button type="button" class="btn sec" data-cookie="nao">Recusar</button><button type="button" class="btn" data-cookie="sim">Aceitar</button></div>
+</div>
 <div class="cta-fixo" id="ctaFixo"><a class="btn full" href="#quiz" data-ir="quiz">Quero começar agora</a></div>
 
 <script>
@@ -368,6 +377,7 @@ const CFG={
   SUPABASE_KEY:'sb_publishable_JjWMkth-TBenAyQTntMLkA_SzYcWis_',
   CREF:'CREF 144851-G/SP',
   INSTAGRAM:'_daniloluizpersonal', // sem @
+  PIXEL:'501149030369616', // pixel da Meta (o mesmo do Diário; eventos marcados com content_category 'consultoria')
   WHATSAPP:'17996477607', // WhatsApp do Danilo (DDD + número), botão do fim do questionário
   PAGAMENTO:{treino_mensal:'',treino_trimestral:'',mensal:'',trimestral:''}, // links de pagamento (Mercado Pago, Asaas…); vazio = Danilo chama para pagar
   DEMO:/[?&]demo\b/.test(location.search)
@@ -685,6 +695,8 @@ $('#qbox').addEventListener('click',async e=>{
   if(b.dataset.q){
     const k=b.dataset.q,v=b.dataset.v;
     if(k==='sexo')for(let i=1;i<=6;i++)new Image().src='img/corpos/'+v+i+'.jpg'; // já baixa as fotos dos corpos
+    if(k==='sexo'&&!Q.comecou){Q.comecou=true;evento('IniciouQuestionario',{},true)}
+    if(k==='plano')evento('InitiateCheckout',{content_name:v,value:precoPlano(v),currency:'BRL'});
     if(k==='lesoes'){const l=Q.r.lesoes;Q.r.lesoes=l.includes(v)?l.filter(x=>x!==v):l.concat(v)}else Q.r[k]=v;
     telaQuiz();
     // escolha única que fecha a pergunta: segue sozinho
@@ -696,7 +708,7 @@ $('#qbox').addEventListener('click',async e=>{
   if(PASSOS[Q.i]!=='contato'){Q.i++;telaQuiz();rolarQuiz();return}
   if(Q.enviando)return;Q.enviando=true;telaQuiz();
   const res=await enviar();Q.enviando=false;
-  if(res&&res.ok){Q.enviado=true;telaQuiz();rolarQuiz()}else{Q.erro=(res&&res.erro)||'Não deu para enviar. Tente de novo.';telaQuiz()}
+  if(res&&res.ok){evento('Lead',{content_name:Q.r.plano,value:precoPlano(Q.r.plano),currency:'BRL'});Q.enviado=true;telaQuiz();rolarQuiz()}else{Q.erro=(res&&res.erro)||'Não deu para enviar. Tente de novo.';telaQuiz()}
 });
 function rolarQuiz(){const q=$('#qbox'),top=q.getBoundingClientRect().top;if(top<70||top>innerHeight*.5)window.scrollTo({top:scrollY+top-76,behavior:reduzir?'auto':'smooth'})}
 telaQuiz();
@@ -707,6 +719,27 @@ document.addEventListener('click',e=>{
   const gr=e.target.closest('[data-grupo]');if(gr){grupoVisto=gr.dataset.grupo;vitrine();return}
   if(pl){Q.r.plano=pl.dataset.plano;$('#quiz').scrollIntoView({behavior:reduzir?'auto':'smooth'});return}
 });
+/* ---------- pixel da Meta (só com aceite; nunca envia nome, contato, peso, corpo, lesões ou respostas) ---------- */
+const COOKIE='dl_cookies_v1';let pixelOn=false;
+function lerCookie(){try{return localStorage.getItem(COOKIE)}catch(e){return null}}
+function gravarCookie(v){try{localStorage.setItem(COOKIE,v)}catch(e){}}
+function ligarPixel(){
+  if(pixelOn||!CFG.PIXEL||CFG.DEMO)return;pixelOn=true;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('set','autoConfig',false,CFG.PIXEL); // não lê campos nem cliques sozinho
+  fbq('init',CFG.PIXEL);
+  fbq('track','PageView');
+  fbq('track','ViewContent',{content_category:'consultoria',content_name:'Site da consultoria online'});
+}
+function evento(nome,dados,custom){if(!pixelOn||!window.fbq)return;try{fbq(custom?'trackCustom':'track',nome,Object.assign({content_category:'consultoria'},dados||{}))}catch(e){}}
+const precoPlano=id=>({treino_mensal:97.9,treino_trimestral:239.7,mensal:250,trimestral:497})[id]||0;
+function avisoCookies(mostrar){$('#cookies').hidden=!mostrar}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-cookie]');if(c){gravarCookie(c.dataset.cookie);avisoCookies(false);if(c.dataset.cookie==='sim')ligarPixel();return}
+  if(e.target.closest('#abrirCookies')){e.preventDefault();avisoCookies(true)}
+});
+if(!CFG.DEMO){const c=lerCookie();if(c==='sim')ligarPixel();else if(!c)setTimeout(()=>avisoCookies(true),1200)}
+
 /* botão fixo no celular: aparece depois do topo e some perto do questionário */
 const cta=$('#ctaFixo');
 function ctaFixo(){const h=document.documentElement.clientHeight||innerHeight,q=$('#quiz').getBoundingClientRect(),f=$('#faq').getBoundingClientRect();cta.classList.toggle('on',scrollY>h*.8&&!(q.top<h&&q.bottom>0)&&f.top>h)}

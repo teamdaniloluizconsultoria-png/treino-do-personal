@@ -134,8 +134,8 @@ section{padding:64px 0}
 .op.on{border-color:var(--lar);background:rgba(255,110,0,.12)}
 .opcs.c3 .op,.opcs.num .op{justify-content:center;text-align:center}
 .corpos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.corpo{display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;border-radius:14px;border:1.5px solid #383838;background:#1a1a1a;color:var(--tx);cursor:pointer;font:600 12.5px/1.25 Inter,sans-serif;text-align:center}
-.corpo svg{width:100%;max-width:92px;height:auto}
+.corpo{display:flex;flex-direction:column;align-items:center;padding:6px 6px 8px;border-radius:14px;border:1.5px solid #383838;background:#1a1a1a;color:var(--tx);cursor:pointer;font:600 12.5px/1.25 Inter,sans-serif;text-align:center}
+.corpo img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:10px;margin-bottom:6px;background:#1e1e1e}
 .corpo b{font-size:15px;color:var(--lar)}
 .corpo.on{border-color:var(--lar);background:rgba(255,110,0,.12)}
 .campos{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
@@ -498,73 +498,8 @@ const reduzir=matchMedia('(prefers-reduced-motion: reduce)').matches;
 setInterval(()=>{if(T.auto&&!reduzir&&!document.hidden&&T.alvo===null&&!T.arr)irFoto(Math.round(T.pos)+1)},3200);
 requestAnimationFrame(animarTambor);
 
-/* ---------- silhuetas de corpo (desenho próprio; 1 = mais definido, 6 = mais gordura) ---------- */
-function silhueta(sexo,n){
-  const f=(n-1)/5,m=sexo!=='f',id=sexo+n,cx=60;
-  const sm=pts=>{let d='M'+pts[0].map(v=>v.toFixed(1)).join(',');for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
-    d+=' C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+','+(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+','+(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+' '+p2[0].toFixed(1)+','+p2[1].toFixed(1)}return d};
-  const esp=(lado,pts)=>pts.map(p=>[cx+lado*p[0],p[1]]);
-  // medidas (meia largura) por altura
-  const S=m?31+f*3:25.5+f*4.5;          // ombro
-  const Ax=m?27+f*4:22+f*6;              // axila
-  const C=m?26+f*6:22.5+f*8;             // peito / busto
-  const W=m?19.5+f*12:16+f*14;           // cintura
-  const B=W+(m?f*9:f*6);                 // barriga
-  const H=Math.max(m?22+f*10:27.5+f*10,B-2); // quadril
-  const T=m?20+f*9:24.5+f*9;             // coxa em cima
-  const K=m?11+f*4:11.5+f*4.5;           // joelho
-  const yB=m?118+f*4:116+f*4;
-  const lado=s=>esp(s,[[6.5,40],[S-6,47],[S,54],[S-1,64],[Ax,74],[C,84],[W+1,100],[B,yB],[H,140],[T,152],[T-4,175],[K+2,200]]);
-  const tronco=pts=>sm(pts);
-  const dir=lado(1),esq=lado(-1).reverse();
-  // contorno fechado: lado direito desce, faz o vão das pernas, lado esquerdo sobe
-  const vao=[[cx+3,200],[cx+1.5,165],[cx,156],[cx-1.5,165],[cx-3,200]];
-  const corpo=sm(dir)+' L'+vao.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' L')+' '+sm(esq).replace(/^M/,'L')+' Z';
-  // braços (desenhados atrás do tronco)
-  const bw=(m?8.5:7)+f*5;
-  const braco=s=>{const ox=Math.max(S,C,B,H)+bw*0.55;const pts=[[S-3,52],[S+bw*0.45,62],[ox-1,86],[ox+0.5,110],[ox-1,134],[ox-2.5,146]].map(p=>[cx+s*p[0],p[1]]);
-    return '<path d="'+sm(pts)+'" stroke="url(#pl'+id+')" stroke-width="'+bw.toFixed(1)+'" stroke-linecap="round" fill="none"/><path d="'+sm(pts)+'" stroke="#000" stroke-opacity=".18" stroke-width="'+(bw+1.4).toFixed(1)+'" stroke-linecap="round" fill="none" style="mix-blend-mode:multiply"/>'};
-  const pele=m?['#7a4a32','#c88d68','#e0aa84']:['#7c4a34','#cf9572','#e8b791'];
-  let s='<svg viewBox="0 0 120 200" aria-hidden="true"><defs>'+
-    '<linearGradient id="pl'+id+'" x1="0" x2="1"><stop offset="0" stop-color="'+pele[0]+'"/><stop offset=".28" stop-color="'+pele[1]+'"/><stop offset=".5" stop-color="'+pele[2]+'"/><stop offset=".72" stop-color="'+pele[1]+'"/><stop offset="1" stop-color="'+pele[0]+'"/></linearGradient>'+
-    '<radialGradient id="bx'+id+'" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'+
-    '<clipPath id="cp'+id+'"><path d="'+corpo+'"/></clipPath></defs>';
-  s+=braco(1)+braco(-1);
-  // pescoço e cabeça
-  s+='<path d="M'+(cx-6.5)+',28 L'+(cx-7-f*2)+',44 Q'+cx+',48 '+(cx+7+f*2)+',44 L'+(cx+6.5)+',28 Z" fill="url(#pl'+id+')"/>';
-  if(!m)s+='<path d="M'+(cx-12.5)+',16 Q'+(cx-14)+',40 '+(cx-16)+',50 Q'+cx+',46 '+(cx+16)+',50 Q'+(cx+14)+',40 '+(cx+12.5)+',16 Z" fill="#1c1410"/>';
-  s+='<ellipse cx="'+cx+'" cy="18" rx="'+(10.5+f*1.5)+'" ry="'+(13+f*0.8)+'" fill="url(#pl'+id+')"/>';
-  s+=m?'<path d="M'+(cx-10.8)+',16 Q'+(cx-11)+',3 '+cx+',3.5 Q'+(cx+11)+',3 '+(cx+10.8)+',16 Q'+(cx+8)+',9 '+cx+',9 Q'+(cx-8)+',9 '+(cx-10.8)+',16Z" fill="#1c1410"/>'
-      :'<path d="M'+(cx-11.5)+',20 Q'+(cx-13)+',2 '+cx+',3 Q'+(cx+13)+',2 '+(cx+11.5)+',20 Q'+(cx+9)+',9 '+cx+',10 Q'+(cx-9)+',9 '+(cx-11.5)+',20Z" fill="#1c1410"/><path d="M'+(cx+9)+',8 Q'+(cx+20)+',14 '+(cx+15)+',36 Q'+(cx+12)+',22 '+(cx+7)+',12Z" fill="#1c1410"/>';
-  // tronco
-  s+='<path d="'+corpo+'" fill="url(#pl'+id+')" stroke="#000" stroke-opacity=".22" stroke-width=".8"/>';
-  s+='<g clip-path="url(#cp'+id+')">';
-  // volume da barriga
-  if(f>0.45)s+='<ellipse cx="'+cx+'" cy="'+(yB-4)+'" rx="'+(B*0.85)+'" ry="'+(16+f*8)+'" fill="url(#bx'+id+')"/><path d="M'+(cx-B+3)+','+(yB+10+f*6)+' Q'+cx+','+(yB+20+f*10)+' '+(cx+B-3)+','+(yB+10+f*6)+'" stroke="#3a2015" stroke-opacity="'+(0.15+f*0.3)+'" stroke-width="2.2" fill="none"/>';
-  // músculos (aparecem mais nos magros)
-  const def=Math.max(0,1-f*2.2);
-  if(m){
-    s+='<g fill="none" stroke="#5a3322" stroke-linecap="round">';
-    s+='<path d="M'+(cx-C+3)+',80 Q'+(cx-C/2)+','+(88+f*5)+' '+(cx-1)+',84 M'+(cx+C-3)+',80 Q'+(cx+C/2)+','+(88+f*5)+' '+(cx+1)+',84" stroke-opacity="'+(0.25+def*0.3)+'" stroke-width="1.6"/>';
-    if(def>0){s+='<path d="M'+cx+',90 V'+(125)+'" stroke-opacity="'+(def*0.5)+'" stroke-width="1.1"/>';
-      for(const y of[98,107,116])s+='<path d="M'+(cx-9)+','+y+' Q'+(cx-4.5)+','+(y+1.5)+' '+(cx-1)+','+y+' M'+(cx+1)+','+y+' Q'+(cx+4.5)+','+(y+1.5)+' '+(cx+9)+','+y+'" stroke-opacity="'+(def*0.45)+'" stroke-width="1.1"/>';
-      s+='<path d="M'+(cx-W+2)+',104 Q'+(cx-12)+',128 '+(cx-4)+',142 M'+(cx+W-2)+',104 Q'+(cx+12)+',128 '+(cx+4)+',142" stroke-opacity="'+(def*0.4)+'" stroke-width="1.2"/>';
-      s+='<path d="M'+(cx-S+3)+',58 Q'+(cx-S+6)+',68 '+(cx-Ax+1)+',74 M'+(cx+S-3)+',58 Q'+(cx+S-6)+',68 '+(cx+Ax-1)+',74" stroke-opacity="'+(def*0.35)+'" stroke-width="1.1"/>'}
-    s+='</g>';
-  }else{
-    s+='<path d="M'+(cx-C+2)+',86 Q'+(cx-C/2)+','+(96+f*4)+' '+(cx-2)+',88 M'+(cx+C-2)+',86 Q'+(cx+C/2)+','+(96+f*4)+' '+(cx+2)+',88" stroke="#5a3322" stroke-opacity=".3" stroke-width="1.4" fill="none"/>';
-    if(def>0)s+='<path d="M'+cx+',100 V124 M'+(cx-W+2)+',106 Q'+(cx-10)+',126 '+(cx-4)+',140 M'+(cx+W-2)+',106 Q'+(cx+10)+',126 '+(cx+4)+',140" stroke="#5a3322" stroke-opacity="'+(def*0.35)+'" stroke-width="1.1" fill="none"/>';
-  }
-  // roupa: sunga/short e top
-  const yS=m?134+f*2:136+f*2;
-  s+='<path d="M0,'+yS+' Q'+cx+','+(yS+3)+' 120,'+yS+' V'+(m?168:160)+' H0Z" fill="#141414"/><path d="M0,'+yS+' Q'+cx+','+(yS+3)+' 120,'+yS+'" stroke="#333" stroke-width="1.6" fill="none"/>';
-  if(!m)s+='<path d="M0,'+(76+f*2)+' H120 V'+(93+f*5)+' Q'+cx+','+(97+f*5)+' 0,'+(93+f*5)+'Z" fill="#141414"/><path d="M'+(cx-15)+',76 L'+(cx-S+6)+',56 M'+(cx+15)+',76 L'+(cx+S-6)+',56" stroke="#141414" stroke-width="2.4"/>';
-  s+='<rect x="0" y="0" width="120" height="200" fill="url(#bx'+id+')" opacity=".5"/>';
-  s+='</g>';
-  // umbigo
-  if(m||f>0)s+='<ellipse cx="'+cx+'" cy="'+(yB+(m?2:0)+f*2)+'" rx="1.1" ry="'+(1.3+f*0.6)+'" fill="#4a2a1c" opacity=".7"/>';
-  return s+'</svg>';
-}
+/* ---------- corpos de referência (1 = mais definido, 6 = mais gordura) ---------- */
+/* corpos 1–6 (homem/mulher): imagens geradas no Gemini pelo Danilo (2026-12-16), recortadas em img/corpos/<m|f><n>.jpg */
 const CORPO_TXT={m:['Bem definido','Atlético','Normal','Acima do peso','Sobrepeso','Obesidade'],f:['Bem definida','Atlética','Normal','Acima do peso','Sobrepeso','Obesidade']};
 const CORPO_GORD={m:['≈ 10%','≈ 15%','≈ 20%','≈ 25%','≈ 30%','35%+'],f:['≈ 18%','≈ 22%','≈ 27%','≈ 32%','≈ 38%','45%+']};
 
@@ -593,7 +528,7 @@ function telaQuiz(){
   if(passo==='corpo_hoje'||passo==='corpo_meta'){
     const s=r.sexo||'m',k=passo;
     h+='<p class="qt">'+(k==='corpo_hoje'?'Qual destes representa o seu corpo <u>hoje</u>?':'E qual corpo você <u>deseja ter</u>?')+'</p><p class="qsub">Escolha o mais parecido. Os números são só uma ideia da gordura do corpo.</p><div class="corpos">'+
-      [1,2,3,4,5,6].map(i=>'<button type="button" class="corpo'+(String(r[k])===String(i)?' on':'')+'" data-q="'+k+'" data-v="'+i+'" aria-pressed="'+(String(r[k])===String(i))+'">'+silhueta(s,i)+'<b>'+i+'</b>'+esc(CORPO_TXT[s][i-1])+'<span class="mut">'+CORPO_GORD[s][i-1]+'</span></button>').join('')+'</div>';
+      [1,2,3,4,5,6].map(i=>'<button type="button" class="corpo'+(String(r[k])===String(i)?' on':'')+'" data-q="'+k+'" data-v="'+i+'" aria-pressed="'+(String(r[k])===String(i))+'"><img src="img/corpos/'+s+i+'.jpg" alt="" width="360" height="450" decoding="async"><b>'+i+'</b>'+esc(CORPO_TXT[s][i-1])+'<span class="mut">'+CORPO_GORD[s][i-1]+'</span></button>').join('')+'</div>';
   }
   if(passo==='rotina')h+='<p class="qt">Sobre a sua rotina de treino</p>'+
     '<div class="qpasso" style="margin-top:4px">Você já treina?</div><div class="opcs">'+NIV.map(o=>op('nivel',o[0],o[1],r.nivel===o[0])).join('')+'</div>'+
@@ -749,6 +684,7 @@ $('#qbox').addEventListener('click',async e=>{
   guardarCampos();Q.erro='';
   if(b.dataset.q){
     const k=b.dataset.q,v=b.dataset.v;
+    if(k==='sexo')for(let i=1;i<=6;i++)new Image().src='img/corpos/'+v+i+'.jpg'; // já baixa as fotos dos corpos
     if(k==='lesoes'){const l=Q.r.lesoes;Q.r.lesoes=l.includes(v)?l.filter(x=>x!==v):l.concat(v)}else Q.r[k]=v;
     telaQuiz();
     // escolha única que fecha a pergunta: segue sozinho

@@ -8,7 +8,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cp -r "$RAIZ"/index.html "$RAIZ"/sw.js "$RAIZ"/manifest.webmanifest "$RAIZ"/favicon.svg \
       "$RAIZ"/icon-192.png "$RAIZ"/icon-512.png "$RAIZ"/icon-maskable-512.png "$RAIZ"/apple-touch-icon.png \
-      "$RAIZ"/midias "$RAIZ"/cadastro "$RAIZ"/consultoria "$TMP"/
+      "$RAIZ"/midias "$RAIZ"/cadastro "$RAIZ"/personal "$RAIZ"/videos "$RAIZ"/consultoria "$TMP"/
 touch "$TMP/.nojekyll"
 # domínio próprio (treino.diariodopersonal.com.br): o arquivo CNAME na raiz do repositório vai junto.
 # Sem ele no gh-pages, o GitHub tira o domínio próprio. Só criar o CNAME depois que o DNS estiver funcionando.

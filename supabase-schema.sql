@@ -1626,3 +1626,159 @@ END $$;
 
 -- índice da chave estrangeira (advisor)
 CREATE INDEX IF NOT EXISTS pre_cadastros_aluno ON public.pre_cadastros(aluno_id);
+
+-- =====================================================================
+-- VÁRIOS PERSONAIS — etapa 2 (pedido do Danilo, 2026-12-17)
+-- Personal novo se cadastra pelo link (?personal), confirma o e-mail e
+-- fica ESPERANDO A APROVAÇÃO do administrador. Ao aprovar, o admin escolhe
+-- o teste grátis (dias) ou "sem prazo". Teste vencido = sem acesso (dados ficam).
+-- Pagamento: ainda não (plataforma a definir; não será a Kiwify).
+-- =====================================================================
+ALTER TABLE public.personal
+  ADD COLUMN IF NOT EXISTS whatsapp text,
+  ADD COLUMN IF NOT EXISTS aprovado_em timestamptz,
+  ADD COLUMN IF NOT EXISTS teste_ate date;
+UPDATE public.personal SET aprovado_em = criado_em WHERE aprovado_em IS NULL;
+ALTER TABLE public.personal DROP CONSTRAINT IF EXISTS personal_whatsapp_ok;
+ALTER TABLE public.personal ADD CONSTRAINT personal_whatsapp_ok CHECK (whatsapp IS NULL OR whatsapp ~ '^[0-9]{10,13}$');
+-- quem se cadastra pelo link entra bloqueado até a aprovação
+ALTER TABLE public.personal ALTER COLUMN ativo SET DEFAULT false;
+
+-- data de hoje no horário de Brasília
+CREATE OR REPLACE FUNCTION public._hoje_br() RETURNS date LANGUAGE sql STABLE SET search_path = public AS $$
+  SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date;
+$$;
+REVOKE EXECUTE ON FUNCTION public._hoje_br() FROM PUBLIC, anon, authenticated;
+
+-- acesso liberado = aprovado, ativo e dentro do prazo (sem prazo = NULL)
+CREATE OR REPLACE FUNCTION public.meu_personal_id() RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT user_id FROM public.personal WHERE user_id = (SELECT auth.uid()) AND ativo AND aprovado_em IS NOT NULL
+     AND (teste_ate IS NULL OR teste_ate >= public._hoje_br());
+$$;
+CREATE OR REPLACE FUNCTION public.eh_personal() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT (SELECT public.meu_personal_id()) IS NOT NULL;
+$$;
+CREATE OR REPLACE FUNCTION public.eh_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.personal WHERE user_id = (SELECT auth.uid()) AND ativo AND is_admin);
+$$;
+
+-- situação do cadastro de Personal de quem está logado (o app usa para dizer "esperando aprovação", "bloqueado", "teste terminou")
+CREATE OR REPLACE FUNCTION public.meu_cadastro_personal() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object(
+    'status', CASE WHEN p.aprovado_em IS NULL THEN 'pendente' WHEN NOT p.ativo THEN 'bloqueado'
+                   WHEN p.teste_ate IS NOT NULL AND p.teste_ate < public._hoje_br() THEN 'vencido' ELSE 'ativo' END,
+    'teste_ate', p.teste_ate, 'nome', p.nome, 'is_admin', p.is_admin)
+  FROM public.personal p WHERE p.user_id = (SELECT auth.uid());
+$$;
+REVOKE EXECUTE ON FUNCTION public.meu_cadastro_personal() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.meu_cadastro_personal() TO authenticated;
+
+-- conta nova com tipo=personal (cadastro pelo link): cria o Personal esperando aprovação.
+-- Nunca impede o cadastro (qualquer erro aqui é ignorado).
+CREATE OR REPLACE FUNCTION public._personal_novo() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE m jsonb := coalesce(NEW.raw_user_meta_data, '{}'::jsonb); v_nome text; v_zap text;
+BEGIN
+  IF coalesce(m->>'tipo', '') <> 'personal' OR coalesce(m->>'codigo', '') <> '' THEN RETURN NEW; END IF;
+  BEGIN
+    v_nome := left(btrim(regexp_replace(coalesce(m->>'nome', ''), '\s+', ' ', 'g')), 80);
+    v_zap := regexp_replace(coalesce(m->>'whatsapp', ''), '\D', '', 'g');
+    IF char_length(v_zap) NOT BETWEEN 10 AND 13 THEN v_zap := NULL; END IF;
+    IF char_length(v_nome) < 2 THEN RETURN NEW; END IF;
+    IF (SELECT count(*) FROM public.personal WHERE aprovado_em IS NULL) >= 100 THEN RETURN NEW; END IF;  -- proteção contra robôs
+    INSERT INTO public.personal(user_id, nome, whatsapp, ativo, is_admin, aprovado_em)
+      VALUES (NEW.id, v_nome, v_zap, false, false, NULL) ON CONFLICT DO NOTHING;
+  EXCEPTION WHEN others THEN NULL;
+  END;
+  RETURN NEW;
+END $$;
+REVOKE EXECUTE ON FUNCTION public._personal_novo() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_personal_novo ON auth.users;
+CREATE TRIGGER trg_personal_novo AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public._personal_novo();
+
+-- e-mail confirmado de um Personal esperando aprovação: avisa o administrador
+CREATE OR REPLACE FUNCTION public._personal_confirmou() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_nome text;
+BEGIN
+  IF OLD.email_confirmed_at IS NULL AND NEW.email_confirmed_at IS NOT NULL THEN
+    SELECT nome INTO v_nome FROM public.personal WHERE user_id = NEW.id AND aprovado_em IS NULL;
+    IF v_nome IS NOT NULL THEN
+      BEGIN
+        PERFORM public._disparar_push(ARRAY[public._id_admin()], 'Novo Personal quer usar o app',
+          left(v_nome || ' se cadastrou. Toque para aprovar ou recusar.', 200), './?aba=personais', 'personal-novo');
+      EXCEPTION WHEN others THEN NULL;
+      END;
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE EXECUTE ON FUNCTION public._personal_confirmou() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_personal_confirmou ON auth.users;
+CREATE TRIGGER trg_personal_confirmou AFTER UPDATE OF email_confirmed_at ON auth.users FOR EACH ROW EXECUTE FUNCTION public._personal_confirmou();
+
+-- admin: aprovar / mudar prazo (p_dias NULL = sem prazo; 1 a 365 dias de teste a partir de hoje)
+CREATE OR REPLACE FUNCTION public.admin_aprovar_personal(p_personal uuid, p_dias integer) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.eh_admin() THEN RAISE EXCEPTION 'Só o administrador pode fazer isso.'; END IF;
+  IF p_dias IS NOT NULL AND (p_dias < 1 OR p_dias > 365) THEN RAISE EXCEPTION 'Prazo inválido.'; END IF;
+  UPDATE public.personal SET ativo = true, aprovado_em = coalesce(aprovado_em, now()),
+         teste_ate = CASE WHEN p_dias IS NULL THEN NULL ELSE public._hoje_br() + p_dias END
+   WHERE user_id = p_personal AND NOT is_admin;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Personal não encontrado.'; END IF;
+END $$;
+REVOKE EXECUTE ON FUNCTION public.admin_aprovar_personal(uuid, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_aprovar_personal(uuid, integer) TO authenticated;
+
+-- admin: recusar um cadastro que ainda não foi aprovado (apaga a conta; só se não tiver alunos)
+CREATE OR REPLACE FUNCTION public.admin_recusar_personal(p_personal uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.eh_admin() THEN RAISE EXCEPTION 'Só o administrador pode fazer isso.'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.personal WHERE user_id = p_personal AND aprovado_em IS NULL AND NOT is_admin) THEN
+    RAISE EXCEPTION 'Só dá para recusar um cadastro que ainda está esperando aprovação.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.alunos WHERE personal_id = p_personal) THEN RAISE EXCEPTION 'Este Personal já tem alunos.'; END IF;
+  DELETE FROM auth.users WHERE id = p_personal;
+END $$;
+REVOKE EXECUTE ON FUNCTION public.admin_recusar_personal(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_recusar_personal(uuid) TO authenticated;
+
+-- painel: com WhatsApp, situação e prazo
+CREATE OR REPLACE FUNCTION public.admin_personais() RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.eh_admin() THEN RAISE EXCEPTION 'Só o administrador pode ver isso.'; END IF;
+  RETURN coalesce((SELECT jsonb_agg(x ORDER BY (x->>'status') = 'pendente' DESC, x->>'criado_em' DESC) FROM (
+    SELECT jsonb_build_object(
+      'user_id', p.user_id, 'nome', p.nome, 'email', u.email, 'whatsapp', p.whatsapp, 'criado_em', p.criado_em, 'ativo', p.ativo, 'is_admin', p.is_admin,
+      'aprovado_em', p.aprovado_em, 'teste_ate', p.teste_ate,
+      'status', CASE WHEN p.aprovado_em IS NULL THEN 'pendente' WHEN NOT p.ativo THEN 'bloqueado'
+                     WHEN p.teste_ate IS NOT NULL AND p.teste_ate < public._hoje_br() THEN 'vencido' ELSE 'ativo' END,
+      'email_ok', u.email_confirmed_at IS NOT NULL, 'ultimo_acesso', u.last_sign_in_at,
+      'alunos', (SELECT count(*) FROM public.alunos a WHERE a.personal_id = p.user_id),
+      'alunos_ativos', (SELECT count(*) FROM public.alunos a WHERE a.personal_id = p.user_id AND a.ativo),
+      'alunos_com_conta', (SELECT count(*) FROM public.vinculos v WHERE v.personal_id = p.user_id),
+      'treinos_montados', (SELECT count(*) FROM public.treinos t WHERE t.personal_id = p.user_id),
+      'treinos_feitos_30d', (SELECT count(*) FROM public.sessoes s WHERE s.personal_id = p.user_id AND s.status = 'feito' AND s.inicio > now() - interval '30 days'),
+      'ultimo_treino_aluno', (SELECT max(s.inicio) FROM public.sessoes s WHERE s.personal_id = p.user_id)
+    ) x FROM public.personal p JOIN auth.users u ON u.id = p.user_id) q), '[]'::jsonb);
+END $$;
+
+-- convite do aluno: quando o Personal enviou (mostra "Convite enviado em DD/MM")
+ALTER TABLE public.alunos ADD COLUMN IF NOT EXISTS convite_em timestamptz;
+GRANT UPDATE (convite_em) ON public.alunos TO authenticated;
+DROP FUNCTION IF EXISTS public.alunos_do_personal();
+CREATE FUNCTION public.alunos_do_personal()
+ RETURNS TABLE(id uuid, nome text, objetivo text, obs text, treino_ate date, ativo boolean, criado_em timestamptz, codigo character, conta_email text, conta_ok boolean, convite_em timestamptz)
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_p uuid := public.meu_personal_id();
+BEGIN
+  IF v_p IS NULL THEN RAISE EXCEPTION 'Só o Personal pode fazer isso.'; END IF;
+  RETURN QUERY SELECT a.id, a.nome, a.objetivo, a.obs, a.treino_ate, a.ativo, a.criado_em, c.codigo,
+      u.email::text, (u.email_confirmed_at IS NOT NULL), a.convite_em
+    FROM public.alunos a
+    LEFT JOIN public.codigos_acesso c ON c.aluno_id = a.id
+    LEFT JOIN public.vinculos v ON v.aluno_id = a.id
+    LEFT JOIN auth.users u ON u.id = v.user_id
+   WHERE a.personal_id = v_p
+   ORDER BY a.nome;
+END $$;
+REVOKE EXECUTE ON FUNCTION public.alunos_do_personal() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.alunos_do_personal() TO authenticated;

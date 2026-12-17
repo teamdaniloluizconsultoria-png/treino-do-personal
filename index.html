@@ -365,6 +365,23 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* Folha que sobe de baixo (formulários) */
 .sheet{position:fixed;inset:0;z-index:20}
+/* menu lateral (gaveta da direita): conta, avisos, app, tutoriais, administrador, sair */
+.hdr-menu{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--ln);background:var(--surf);color:var(--tx);font:600 14px var(--font-sans);cursor:pointer;margin-left:8px}
+.hdr-menu svg{width:19px;height:19px}
+.drawer{position:fixed;inset:0;z-index:15}
+.drawer-bg{position:absolute;inset:0;background:rgba(10,12,16,.45);animation:fadeIn .2s ease}
+.drawer-panel{position:absolute;top:0;right:0;bottom:0;width:min(88vw,400px);background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 24px);box-shadow:-12px 0 40px rgba(0,0,0,.18);animation:gavetaEntra .24s ease}
+@keyframes gavetaEntra{from{transform:translateX(100%)}to{transform:none}}
+.drawer-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.drawer-hd h2{font-size:24px;margin:0}
+body.drawer-on{overflow:hidden}
+.tut-it{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:10px 0;color:inherit;font:inherit;cursor:pointer;border-bottom:1px solid var(--ln)}
+.tut-it:last-child{border-bottom:0}
+.tut-it img{width:96px;height:96px;object-fit:cover;border-radius:12px;background:var(--ac-soft)}
+.tut-it b{display:block}
+.tut-it span{display:block;color:var(--mut);font-size:13.5px;margin-top:2px}
+.tut-vid{width:100%;max-height:68vh;border-radius:16px;background:#000;display:block}
+.link-box{font:600 14px var(--font-sans);word-break:break-all;background:var(--ac-soft);color:var(--ac-ink);border-radius:12px;padding:10px 12px;margin-top:8px}
 .sheet-bg{position:absolute;inset:0;background:rgba(10,12,16,.45);animation:fadeIn .2s ease}
 .sheet-panel{
   position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;max-height:92vh;max-height:92dvh;overflow-y:auto;overflow-x:clip;
@@ -605,12 +622,14 @@ setTimeout(esconderSplash,10000);
       </div>
     </div>
     <span id="rede" class="rede" role="status" hidden></span>
+    <button id="hdr-menu" class="hdr-menu" data-act="abrirMenu" aria-label="Abrir o menu" aria-haspopup="dialog" hidden></button>
   </div>
 </header>
 <main id="app"><div class="empty">Carregando…</div></main>
 <div id="descanso" class="descanso" role="timer" aria-live="off" hidden></div>
 <div id="timer" class="timer" role="timer" aria-live="off" hidden></div>
 <nav id="nav"></nav>
+<div id="drawer" class="drawer" hidden></div>
 <div id="sheet" class="sheet" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="msgbox" class="msgbox" hidden></div>
@@ -671,8 +690,8 @@ const FORMAS_PAG=['Pix','Dinheiro','Cartão','Transferência','Outro'];
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const MEDIDAS=[['peso','Peso','kg',20,400],['altura','Altura','cm',100,250],['gordura','Gordura','%',2,70],['peito','Peito','cm',10,250],['cintura','Cintura','cm',10,250],['quadril','Quadril','cm',10,250],['braco','Braço','cm',10,250],['coxa','Coxa','cm',10,250],['panturrilha','Panturrilha','cm',10,250]];
 const TABS={
-  personal:[['inicio','casa','Início'],['alunos','alunos','Alunos'],['exercicios','haltere','Exercícios'],['financeiro','carteira','Financeiro'],['ajustes','ajustes','Ajustes']],
-  aluno:[['treino','haltere','Treino'],['historico','calendario','Histórico'],['evolucao','grafico','Evolução'],['mensagens','bolha','Recados'],['ajustes','ajustes','Ajustes']]
+  personal:[['inicio','casa','Início'],['alunos','alunos','Alunos'],['exercicios','haltere','Exercícios'],['financeiro','carteira','Financeiro']],
+  aluno:[['treino','haltere','Treino'],['historico','calendario','Histórico'],['evolucao','grafico','Evolução'],['mensagens','bolha','Recados']]
 };
 const MAX_MIDIA_DEMO=1.5*1024*1024;
 /* Banco de exercícios com fotos: Free Exercise DB (github.com/yuhonas/free-exercise-db), domínio público (Unlicense).
@@ -740,6 +759,7 @@ const ICONES={
   cronometro:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 2.8h4M12 2.8V6M18.3 6.8l1.5-1.5"/>',
   camera:'<path d="M3.8 8.6A2.4 2.4 0 0 1 6.2 6.2h1.9l1.5-2.2h4.8l1.5 2.2h1.9a2.4 2.4 0 0 1 2.4 2.4v9a2.4 2.4 0 0 1-2.4 2.4H6.2a2.4 2.4 0 0 1-2.4-2.4Z"/><circle cx="12" cy="13" r="3.6"/>',
   lupa:'<circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.5 4.5"/>',
+  menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   play:'<path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l9.6-6.4a.9.9 0 0 0 0-1.6L9.4 4.8a.9.9 0 0 0-1.4.8Z" fill="currentColor" stroke="none"/>',
   bandeira:'<path d="M5.5 21V4.2M5.5 4.5h11.3l-2.3 4.2 2.3 4.2H5.5"/>',
   pausa:'<path d="M9 5.5v13M15 5.5v13"/>',
@@ -1027,10 +1047,19 @@ function senhaProblema(s){if(s.length<8)return'A senha precisa ter pelo menos 8 
 function mascararEmail(e){const p=String(e).split('@');return(p[0]||'').slice(0,1)+'***@'+(p[1]||'')}
 function enviarEmailDemo(B,para,tipo){B.emails=B.emails.filter(x=>!(x.para===para&&x.tipo===tipo));const m={para,tipo,token:novoId().replace(/-/g,''),em:Date.now()};B.emails.push(m);return m}
 function abrirSessaoConta(B,c){
+  if(c.papel==='personalNovo'){const p=outrosPersonaisDemo(B).find(x=>x.user_id===c.id);return{erro:p&&statusPersDemo(p)!=='ativo'?msgCadastroPersonal({status:statusPersDemo(p),teste_ate:p.teste_ate}):'Cadastro aprovado. Na demonstração, só a conta personal@exemplo.com abre o app de Personal.'}}
   if(c.papel==='aluno'){const a=B.alunos.find(x=>x.id===c.aluno_id);if(!a||!a.ativo)return{erro:'Seu acesso está pausado. Fale com o seu Personal.'}}
   guardarSessao({papel:c.papel,aluno_id:c.aluno_id||null,conta_id:c.id,email:c.email});return{ok:true};
 }
 function normEmail(e){return String(e||'').trim().toLowerCase()}
+/* outros Personais fictícios do painel do administrador (demonstração) */
+function outrosPersonaisDemo(B){
+  if(!B.outrosPersonais){const h=Date.now();B.outrosPersonais=[
+    {user_id:'p-demo-1',nome:'Personal Exemplo',email:'exemplo@exemplo.com',whatsapp:'11900000001',criado_em:new Date(h-864e6).toISOString(),aprovado_em:new Date(h-860e6).toISOString(),teste_ate:null,ativo:true,is_admin:false,email_ok:true,ultimo_acesso:new Date(h-36e5*5).toISOString(),alunos:3,alunos_ativos:3,alunos_com_conta:2,treinos_montados:7,treinos_feitos_30d:11,ultimo_treino_aluno:new Date(h-36e5*20).toISOString()},
+    {user_id:'p-demo-2',nome:'Personal Novo Exemplo',email:'novo@exemplo.com',whatsapp:'11900000002',criado_em:new Date(h-36e5*3).toISOString(),aprovado_em:null,teste_ate:null,ativo:false,is_admin:false,email_ok:true,ultimo_acesso:null,alunos:0,alunos_ativos:0,alunos_com_conta:0,treinos_montados:0,treinos_feitos_30d:0,ultimo_treino_aluno:null}]}
+  return B.outrosPersonais;
+}
+function statusPersDemo(p){return!p.aprovado_em?'pendente':!p.ativo?'bloqueado':(p.teste_ate&&p.teste_ate<hoje())?'vencido':'ativo'}
 /* ---------- regras comuns (demonstração e banco) ---------- */
 function diasOk(v){return(Array.isArray(v)?v:[]).map(Number).filter((n,i,a)=>Number.isInteger(n)&&n>=0&&n<=6&&a.indexOf(n)===i).sort((a,b)=>a-b)}
 function donoDe(t){return t.modelo_id?{aluno_id:null,modelo_id:t.modelo_id}:{aluno_id:t.aluno_id,modelo_id:null}}
@@ -1158,6 +1187,7 @@ const DBDemo={
   /* link do e-mail de confirmação. Banco: o Supabase confirma e o app recebe a sessão na URL */
   async confirmarEmail(tk){
     const B=Mock.base(),m=B.emails.find(x=>x.tipo==='confirmar'&&x.token===tk);
+    if(m){const c=B.contas.find(x=>x.email===m.para);const p=c&&c.papel==='personalNovo'&&outrosPersonaisDemo(B).find(x=>x.user_id===c.id);if(p)p.email_ok=true}
     if(!m||Date.now()-m.em>24*3600e3)return{erro:'Este link expirou ou já foi usado. Entre com e-mail e senha para receber outro.'};
     const c=B.contas.find(x=>x.email===m.para);if(!c)return{erro:'Conta não encontrada.'};
     c.confirmado=true;B.emails=B.emails.filter(x=>x!==m);Mock.salvar();return abrirSessaoConta(B,c);
@@ -1435,13 +1465,27 @@ const DBDemo={
   /* administrador: na demonstração, uma lista fictícia de Personais */
   async adminPersonais(){
     exigePersonal();if(window.__naoAdmin)throw new Error('Só o administrador pode ver isso.');const B=Mock.base();
-    B.outrosPersonais=B.outrosPersonais||[{user_id:'p-demo-1',nome:'Personal Exemplo',email:'exemplo@exemplo.com',criado_em:new Date(Date.now()-864e6).toISOString(),ativo:true,is_admin:false,email_ok:true,ultimo_acesso:new Date(Date.now()-36e5*5).toISOString(),alunos:3,alunos_ativos:3,alunos_com_conta:2,treinos_montados:7,treinos_feitos_30d:11,ultimo_treino_aluno:new Date(Date.now()-36e5*20).toISOString()}];
-    const eu={user_id:'eu',nome:B.personal.nome||'Personal',email:'personal@exemplo.com',criado_em:new Date(Date.now()-864e7).toISOString(),ativo:true,is_admin:true,email_ok:true,ultimo_acesso:new Date().toISOString(),
+    outrosPersonaisDemo(B);
+    const eu={user_id:'eu',status:'ativo',aprovado_em:new Date(Date.now()-864e7).toISOString(),teste_ate:null,whatsapp:null,nome:B.personal.nome||'Personal',email:'personal@exemplo.com',criado_em:new Date(Date.now()-864e7).toISOString(),ativo:true,is_admin:true,email_ok:true,ultimo_acesso:new Date().toISOString(),
       alunos:B.alunos.length,alunos_ativos:B.alunos.filter(a=>a.ativo).length,alunos_com_conta:B.contas.filter(c=>c.aluno_id).length,treinos_montados:B.treinos.length,
       treinos_feitos_30d:B.sessoes.filter(x=>x.status==='feito'&&Date.now()-new Date(x.inicio)<30*864e5).length,ultimo_treino_aluno:(B.sessoes.map(x=>x.inicio).sort().pop()||null)};
-    Mock.salvar();return copia([eu].concat(B.outrosPersonais));
+    Mock.salvar();const o=B.outrosPersonais.map(p=>Object.assign({},p,{status:statusPersDemo(p)}));
+    return copia([eu].concat(o).sort((a,b)=>(b.status==='pendente')-(a.status==='pendente')));
   },
-  async adminDefinirAtivo(id,ativo){exigePersonal();const B=Mock.base(),p=(B.outrosPersonais||[]).find(x=>x.user_id===id);if(!p)throw new Error('Personal não encontrado.');p.ativo=!!ativo;Mock.salvar()},
+  async adminDefinirAtivo(id,ativo){exigePersonal();const B=Mock.base(),p=outrosPersonaisDemo(B).find(x=>x.user_id===id);if(!p)throw new Error('Personal não encontrado.');p.ativo=!!ativo;Mock.salvar()},
+  async adminAprovar(id,dias){exigePersonal();if(dias!=null&&!(dias>=1&&dias<=365))throw new Error('Prazo inválido.');const B=Mock.base(),p=outrosPersonaisDemo(B).find(x=>x.user_id===id);if(!p)throw new Error('Personal não encontrado.');
+    p.ativo=true;p.aprovado_em=p.aprovado_em||new Date().toISOString();p.teste_ate=dias?iso(new Date(Date.now()+dias*864e5)):null;Mock.salvar()},
+  async adminRecusar(id){exigePersonal();const B=Mock.base(),l=outrosPersonaisDemo(B),p=l.find(x=>x.user_id===id);if(!p||p.aprovado_em)throw new Error('Só dá para recusar um cadastro que ainda está esperando aprovação.');
+    B.outrosPersonais=l.filter(x=>x!==p);B.contas=B.contas.filter(c=>c.id!==id);Mock.salvar()},
+  async registrarConvite(aid){exigePersonal();const a=Mock.base().alunos.find(x=>x.id===aid);if(a){a.convite_em=new Date().toISOString();Mock.salvar()}},
+  async criarContaPersonal(nome,zap,email,senha,senha2){
+    await espera(150);const c=conferirCadPersonal(nome,zap,email,senha,senha2);if(c.erro)return c;
+    const B=await prepararContas();
+    if(B.contas.some(x=>x.email===c.email))return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
+    const id=novoId();B.contas.push({id,email:c.email,hash:await hashSenha(c.email,senha),confirmado:false,papel:'personalNovo'});
+    outrosPersonaisDemo(B).unshift({user_id:id,nome:c.nome,email:c.email,whatsapp:c.zap,criado_em:new Date().toISOString(),ativo:false,is_admin:false,aprovado_em:null,teste_ate:null,email_ok:false,ultimo_acesso:null,alunos:0,alunos_ativos:0,alunos_com_conta:0,treinos_montados:0,treinos_feitos_30d:0,ultimo_treino_aluno:null});
+    enviarEmailDemo(B,c.email,'confirmar');Mock.salvar();return{ok:true,email:c.email};
+  },
   async montarComIA(){exigePersonal();const e=new Error('Na demonstração a IA não está ligada: montei com as regras.');e.semIA=true;throw e},
   async salvarFicha(alunoId,f){
     exigePersonal();await espera(60);const B=Mock.base();if(!B.alunos.find(a=>a.id===alunoId))throw new Error('Aluno não encontrado.');
@@ -1533,6 +1577,23 @@ async function inserirUmaVez(tabela,linha,colunas){
 }
 async function todas(montar){let out=[],de=0;for(;;){const r=await montar().range(de,de+999);const d=ok(r);out=out.concat(d);if(d.length<1000)break;de+=1000}return out}
 let SUPA_SES=null;
+/* cadastro de Personal que ainda não abre o app */
+function msgCadastroPersonal(c){
+  if(c.status==='pendente')return'Seu cadastro de Personal está esperando a aprovação do administrador do app. Você recebe uma mensagem no WhatsApp quando o acesso for liberado.';
+  if(c.status==='vencido')return'Seu período de teste terminou'+(c.teste_ate?' em '+dmy(c.teste_ate):'')+'. Fale com o administrador do app para continuar. Seus alunos e treinos continuam guardados.';
+  return'Seu acesso de Personal está bloqueado. Fale com o administrador do app.';
+}
+/* conferências do cadastro de Personal (iguais no banco: nome 2–80, WhatsApp 10–13 números) */
+function conferirCadPersonal(nome,zap,email,senha,senha2){
+  nome=String(nome||'').trim().replace(/\s+/g,' ');zap=String(zap||'').replace(/\D/g,'');email=normEmail(email);
+  if(nome.length<2)return{erro:'Digite o seu nome.'};
+  if(nome.length>80)return{erro:'Nome muito grande (até 80 letras).'};
+  if(zap.length<10||zap.length>13)return{erro:'Digite o WhatsApp com DDD.'};
+  if(!emailOk(email))return{erro:'Digite um e-mail válido.'};
+  const ps=senhaProblema(senha);if(ps)return{erro:ps};
+  if(senha!==senha2)return{erro:'As duas senhas não estão iguais.'};
+  return{nome,zap,email};
+}
 async function uid(){const {data}=await sb.auth.getSession();return data.session?data.session.user.id:null}
 const DBSupa={
   modo:'supabase',
@@ -1549,10 +1610,10 @@ const DBSupa={
     /* sem internet: nem tenta o banco, abre com o que ficou guardado */
     if(!navigator.onLine){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}}
     let p,v;
-    try{[p,v]=await comPrazo(Promise.all([sb.from('personal').select('user_id,ativo').eq('user_id',u.id).maybeSingle(),sb.from('vinculos').select('aluno_id').eq('user_id',u.id).maybeSingle()]),lerOffline(u.id)?8000:0)}
+    try{[p,v]=await comPrazo(Promise.all([sb.rpc('meu_cadastro_personal'),sb.from('vinculos').select('aluno_id').eq('user_id',u.id).maybeSingle()]),lerOffline(u.id)?8000:0)}
     catch(e){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}throw e}
     if(p.error||v.error){const er=p.error||v.error;if(ehRede(er)){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}}throw erroBanco(er)}
-    if(p.data&&p.data.ativo===false){await sb.auth.signOut();SUPA_SES=null;throw new Error('Seu acesso de Personal está bloqueado. Fale com o administrador do app.')}
+    if(p.data&&p.data.status&&p.data.status!=='ativo'){await sb.auth.signOut();SUPA_SES=null;throw new Error(msgCadastroPersonal(p.data))}
     if(p.data)SUPA_SES={papel:'personal',aluno_id:null,conta_id:u.id,email};
     else if(v.data){
       const a=await sb.from('alunos').select('id').eq('id',v.data.aluno_id).maybeSingle();
@@ -1602,6 +1663,20 @@ const DBSupa={
     if(r.data&&r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0)return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
     if(r.data&&r.data.session)await sb.auth.signOut(); /* a conta só vale depois de confirmar o e-mail */
     return{ok:true,email};
+  },
+  async criarContaPersonal(nome,zap,email,senha,senha2){
+    const c=conferirCadPersonal(nome,zap,email,senha,senha2);if(c.erro)return c;
+    const r=await sb.auth.signUp({email:c.email,password:senha,options:{data:{tipo:'personal',nome:c.nome,whatsapp:c.zap},emailRedirectTo:linkApp()}});
+    if(r.error){
+      const m=r.error.message||'';
+      if(/already registered|already exists/i.test(m))return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
+      if(/password/i.test(m))return{erro:'Senha fraca. Use pelo menos 8 caracteres, com letras e números.'};
+      if(r.error.status===429)return{erro:'Muitos cadastros agora. Espere alguns minutos e tente de novo.'};
+      return{erro:'Não foi possível criar a conta: '+erroBanco(r.error).message};
+    }
+    if(r.data&&r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0)return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
+    if(r.data&&r.data.session)await sb.auth.signOut();
+    return{ok:true,email:c.email};
   },
   async reenviarConfirmacao(email){
     const r=await sb.auth.resend({type:'signup',email:normEmail(email),options:{emailRedirectTo:linkApp()}});
@@ -1664,7 +1739,7 @@ const DBSupa={
       };
       if(s.papel==='personal'){
         q.al=sb.rpc('alunos_do_personal').then(ok);
-        q.pe=sb.rpc('meu_perfil_personal').then(ok);
+        q.pe=sb.rpc('meu_cadastro_personal').then(ok);
         q.mo=todas(()=>sb.from('modelos').select('id,nome,obs,criado_em').order('nome'));
         q.cb=todas(()=>sb.from('cobrancas').select('aluno_id,valor,dia_vencimento,telefone,desde,ativo,obs').order('aluno_id'));
         q.pc=todas(()=>sb.from('pre_cadastros').select('id,criado_em,nome,whatsapp,email,idade,dados,status,aluno_id').order('criado_em',{ascending:false}));
@@ -1676,7 +1751,7 @@ const DBSupa={
       }
       const k=Object.keys(q),v=await comPrazo(Promise.all(k.map(x=>q[x])),s.papel==='aluno'&&lerOffline(s.conta_id)?12000:0),r={};k.forEach((x,i)=>r[x]=v[i]);
       if(s.papel==='aluno'&&!r.al.length){await sb.auth.signOut();SUPA_SES=null;limparOffline();throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
-      const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||''),is_admin:s.papel==='personal'&&!!(r.pe&&r.pe.is_admin)},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
+      const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||''),is_admin:s.papel==='personal'&&!!(r.pe&&r.pe.is_admin),teste_ate:s.papel==='personal'&&r.pe&&r.pe.teste_ate||null},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
         sessoes:r.se.map(x=>Object.assign({},x,{dor_locais:x.dor_locais||[]})),series:r.sr.map(numSerie),avaliacoes:r.av.map(numAvaliacao),mensagens:r.ms,
         anamneses:r.an,cobrancas:(r.cb||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),pagamentos:(r.pg||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),fichas:r.fi||[],preCadastros:r.pc||[]};
       if(s.papel==='aluno')guardarOffline(s,dados);
@@ -1848,6 +1923,9 @@ const DBSupa={
   /* IA (Edge Function montar-treino): devolve {treinos:[{nome,foco,obs,dias,itens:[{exercicio_id,series,reps,descanso,metodo,obs}]}], comentario} */
   async adminPersonais(){return ok(await sb.rpc('admin_personais'))||[]},
   async adminDefinirAtivo(id,ativo){ok(await sb.rpc('admin_definir_ativo',{p_personal:id,p_ativo:!!ativo}))},
+  async adminAprovar(id,dias){ok(await sb.rpc('admin_aprovar_personal',{p_personal:id,p_dias:dias||null}))},
+  async adminRecusar(id){ok(await sb.rpc('admin_recusar_personal',{p_personal:id}))},
+  async registrarConvite(aid){ok(await sb.from('alunos').update({convite_em:new Date().toISOString()}).eq('id',aid))},
   async montarComIA(ficha){
     const r=await sb.functions.invoke('montar-treino',{body:{ficha}});
     if(!r.error)return r.data;
@@ -2099,6 +2177,8 @@ function alternarTema(){
 }
 function renderHeader(){
   const sub=$('#hdr-sub'),wrap=$('#hdr-sub-wrap'),brand=$('#brand');
+  const mb=$('#hdr-menu');if(mb&&!mb.innerHTML)mb.innerHTML=ic('menu')+'<span>Menu</span>';
+  if(mb)mb.hidden=!(SES&&D);
   if(!SES||!D){wrap.hidden=true;brand.textContent='Treino do Dia';return}
   wrap.hidden=false;
   if(SES.papel==='personal'){sub.textContent='Personal'+(DB.modo==='demo'?' · demonstração':'');brand.textContent='Treino do Dia'}
@@ -2125,8 +2205,9 @@ function render(){
   const m=$('#app');
   if(PRE_CAD){$('#hdr-sub-wrap').hidden=true;$('#brand').textContent='Treino do Dia';$('#nav').innerHTML='';m.innerHTML=vPreCadastro();return}
   renderHeader();renderNav();mostrarRede();
-  if(!SES||!D){m.innerHTML=telaLogin();return}
-  if(SES.papel==='semAluno'){m.innerHTML=telaLogin();return}
+  if(!SES||!D){fecharMenu();m.innerHTML=telaLogin();return}
+  if(SES.papel==='semAluno'){fecharMenu();m.innerHTML=telaLogin();return}
+  if(!$('#drawer').hidden)renderMenu();
   m.innerHTML=SES.papel==='personal'?vPersonal():vAluno();
   if(SES.papel==='aluno')manterTelaAcesa();
   hidratarFotos();hidratarArquivos();marcarLidasSeVisivel();
@@ -2140,14 +2221,12 @@ function vPersonal(){
   }
   if(U.tab==='financeiro')return vPFinanceiro();
   if(U.tab==='exercicios')return vPExercicios();
-  if(U.tab==='ajustes')return vAjustes();
   return vPInicio();
 }
 function vAluno(){
   if(U.tab==='historico')return'<h2 class="h">Histórico</h2>'+vHistorico(SES.aluno_id);
   if(U.tab==='evolucao')return'<h2 class="h">Evolução</h2>'+vEvolucao(SES.aluno_id);
   if(U.tab==='mensagens')return'<h2 class="h">Recados</h2><p class="mut sm-t" style="margin:-4px 2px 10px">Conversa com '+esc(D.personal.nome?primeiroNome(D.personal.nome):'o seu Personal')+'. Dúvidas, dores, horários: chega como aviso no celular.</p>'+vMensagens(SES.aluno_id);
-  if(U.tab==='ajustes')return vAjustes();
   return vATreino();
 }
 /* abriu a conversa: marca os recados recebidos como lidos */
@@ -2184,8 +2263,15 @@ function telaLogin(){
       '<form data-sub="cadastro" class="f"><label class="w">Seu e-mail<input id="c-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="254" value="'+esc(U.authEmail)+'"></label>'+
       campoSenha('c-senha','new-password','Crie uma senha')+campoSenha('c-senha2','new-password','Repita a senha')+
       '<div class="w dica-senha">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button>'+err+'<button class="b p w" type="submit">Criar minha conta</button></div></form>'+voltar;
+  }else if(t==='cadPersonal'){
+    h+='<h2>Cadastro de Personal</h2><p class="mut" style="margin:6px 0 14px">Use o Treino do Dia com os seus alunos. Depois de confirmar o e-mail, o administrador do app libera o seu acesso.</p>'+
+      '<form data-sub="cadPersonal" class="f"><label class="w">Seu nome profissional<input id="cp-nome" maxlength="80" autocomplete="name" value="'+esc(U.cpNome||'')+'"></label>'+
+      '<label class="w">WhatsApp com DDD<input id="cp-zap" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(11) 98765-4321" value="'+esc(U.cpZap||'')+'"></label>'+
+      '<label class="w">E-mail<input id="cp-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="254" value="'+esc(U.authEmail)+'"></label>'+
+      campoSenha('cp-senha','new-password','Crie uma senha')+campoSenha('cp-senha2','new-password','Repita a senha')+
+      '<div class="w dica-senha">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button>'+err+'<button class="b p w" type="submit">Pedir meu acesso</button></div></form>'+voltar;
   }else if(t==='confirme'){
-    h+='<h2>Confirme seu e-mail</h2><p style="margin:10px 0 6px">Enviamos um link para <b>'+esc(U.authEmail)+'</b>.</p><p class="mut" style="margin:0 0 12px">Abra o e-mail e toque em “Confirmar e-mail” para ativar sua conta. Não chegou? Veja a caixa de spam.</p>'+
+    h+='<h2>Confirme seu e-mail</h2><p style="margin:10px 0 6px">Enviamos um link para <b>'+esc(U.authEmail)+'</b>.</p><p class="mut" style="margin:0 0 12px">Abra o e-mail e toque em “Confirmar e-mail” para ativar sua conta. Não chegou? Veja a caixa de spam.'+(U.confPersonal?' Depois disso, o administrador do app libera o seu acesso e te avisa pelo WhatsApp.':'')+'</p>'+
       err+'<button class="b w" data-act="reenviar">Reenviar e-mail</button>'+emailDemoHtml(U.authEmail,'confirmar')+voltar;
   }else if(t==='esqueci'){
     h+='<h2>Esqueci a senha</h2><p class="mut" style="margin:6px 0 14px">Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>'+
@@ -2210,6 +2296,7 @@ function telaLogin(){
       '<button class="b p w" type="submit">Entrar</button></div></form>'+
       '<div style="margin-top:4px"><button class="link-b" data-act="tela" data-v="esqueci">Esqueci a senha</button></div>'+
       '<div class="primeiro"><b>Primeiro acesso?</b><div class="mut sm-t" style="margin-top:2px">Se você é aluno e recebeu um código de 6 números do seu Personal, crie sua conta aqui.</div><button class="b w" style="margin-top:10px" data-act="tela" data-v="codigo">Criar minha conta com o código</button></div>'+
+      '<div style="margin-top:12px;text-align:center"><button class="link-b" data-act="tela" data-v="cadPersonal">É Personal Trainer? Peça seu acesso</button></div>'+
       (DB.modo==='demo'?'<div class="demo-box"><b>Modo demonstração</b> — tudo é fictício e fica só neste aparelho. Os e-mails não são enviados: aparecem aqui na tela.<br>Contas de teste (senha <b>treino123</b>): personal@exemplo.com e mariana@exemplo.com (aluna). Para testar o primeiro acesso, use o código <b>345678</b>.'+
         '<div class="btns"><button class="b sm" data-act="demoAluno">Ver como aluno</button><button class="b sm" data-act="demoPersonal">Ver como Personal</button></div></div>':'');
   }
@@ -2230,6 +2317,7 @@ async function abrirApp(){
   if(SES.papel==='semAluno'){D=null;U.tela='vincular';render();esconderSplash();return}
   try{D=await carregarDados()}catch(e){SES=null;D=null;render();esconderSplash();showMsg(e.message);return}
   if(ABA_INICIAL==='interessados'&&SES.papel==='personal'){U.tab='alunos';U.lista='interessados'}
+  else if(ABA_INICIAL==='personais'&&SES.papel==='personal'){U.abrirPersonais=true}
   else if(ABA_INICIAL&&TABS[SES.papel].some(t=>t[0]===ABA_INICIAL))U.tab=ABA_INICIAL;
   ABA_INICIAL=null;
   if(!U.tab||TABS[SES.papel].every(t=>t[0]!==U.tab))U.tab=SES.papel==='personal'?'inicio':'treino';
@@ -2237,6 +2325,7 @@ async function abrirApp(){
   if(U.tab==='mensagens')window.scrollTo(0,document.body.scrollHeight);
   if(SES.papel==='aluno')Fila.enviar();
   if(pushLigado())ressincronizarPush();
+  if(ehAdmin()){if(U.abrirPersonais){U.abrirPersonais=false;rodar(sheetPersonais)}else DB.adminPersonais().then(l=>{U.pendPers=l.filter(p=>p.status==='pendente').length}).catch(()=>{})}
 }
 /* carrega do banco e repõe por cima o que ainda está na fila deste celular */
 async function carregarDados(){
@@ -2424,7 +2513,8 @@ function vPAlunos(){
   return h;
 }
 function linkApp(){return location.origin+location.pathname.replace(/index\.html$/,'')}
-function textoConvite(a){return 'Oi, '+primeiroNome(a.nome)+'! Seu treino está no app Treino do Dia 💪\n\n1) Abra: '+linkApp()+'\n2) Toque em "Criar minha conta com o código" e digite: '+a.codigo+'\n3) Crie seu e-mail e senha e confirme pelo e-mail que vai chegar.\n\nDica: adicione o app à Tela de Início do celular para abrir mais rápido.'}
+function linkConvite(a){return linkApp()+'?codigo='+a.codigo}
+function textoConvite(a){return 'Oi, '+primeiroNome(a.nome)+'! Seu treino está no app Treino do Dia 💪\n\n1) Toque no link para criar sua conta (o seu código já vai junto): '+linkConvite(a)+'\n2) Crie seu e-mail e senha e confirme pelo e-mail que vai chegar (veja também o spam).\n\nSe o app pedir o código, é: *'+a.codigo+'*\n\n▶ Vídeo de 1 minuto mostrando como entrar: '+linkApp()+urlVideo('aluno-01-primeiro-acesso','mp4')+'\n\nDica: adicione o app à Tela de Início do celular para abrir mais rápido.'}
 /* cartões dos treinos (do aluno ou do modelo) */
 function cardsTreinos(trs){
   return trs.map((t,i)=>{
@@ -2447,7 +2537,8 @@ function vPAluno(){
        '<div class="btns"><button class="b sm" data-act="desvincular" data-id="'+esc(a.id)+'">Desvincular conta</button></div><div class="mut sm-t" style="margin-top:6px">Esqueceu a senha? O aluno usa “Esqueci a senha” na tela de entrar.</div>'
      :
        '<div class="lbl" style="color:var(--mut)">Código para o primeiro acesso</div><div class="codigo">'+esc(a.codigo)+'</div><div class="mut sm-t" style="margin-top:4px">'+esc(primeiroNome(a.nome))+' ainda não criou a conta. Envie o convite:</div>'+
-       '<div class="btns"><a class="b sm wa" href="'+esc(zapLink(telDoAluno(a.id),textoConvite(a)))+'" target="_blank" rel="noopener">Enviar no WhatsApp</a><button class="b sm" data-act="copiarConvite" data-id="'+esc(a.id)+'">Copiar convite</button></div>')+'</div></div>';
+       '<div class="btns"><button class="b sm wa" data-act="conviteZap" data-id="'+esc(a.id)+'">Enviar no WhatsApp</button><button class="b sm" data-act="copiarConvite" data-id="'+esc(a.id)+'">Copiar convite</button></div>'+
+       (a.convite_em?'<div class="mut sm-t" style="margin-top:6px">Convite enviado em '+esc(dm(diaLocal(a.convite_em)))+'.</div>':''))+'</div></div>';
   const SUBS=[['treinos','Treinos'],['historico','Histórico'],['evolucao','Evolução'],['avaliacao','Avaliação'],['anamnese','Anamnese'],['recados','Recados']];
   h+='<div class="chips" role="tablist" style="flex-wrap:wrap">'+SUBS.map(s=>{const n=s[0]==='recados'?naoLidas(a.id,'aluno'):0;return'<button class="'+(U.sub===s[0]?'on':'')+'" data-act="subAba" data-v="'+s[0]+'" role="tab" aria-selected="'+(U.sub===s[0])+'">'+s[1]+(n?' ('+n+')':'')+'</button>'}).join('')+'</div>';
   if(U.sub==='historico')return h+vHistorico(a.id);
@@ -3255,14 +3346,60 @@ function ehIOS(){return/iphone|ipad|ipod/i.test(navigator.userAgent)}
 function instalado(){return(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 function pushLigado(){try{return localStorage.getItem(LS.push)==='1'&&'Notification'in window&&Notification.permission==='granted'}catch(e){return false}}
 /* vários Personais (2026-12-17): o Danilo é o administrador; os outros Personais não usam a IA nem mudam a biblioteca comum */
+/* menu lateral: abre da direita, convive com o menu de baixo */
+function renderMenu(){
+  const el=$('#drawer');if(!SES||!D){fecharMenu();return}
+  const sc=el.querySelector('.drawer-panel'),top=sc?sc.scrollTop:0;
+  el.innerHTML='<div class="drawer-bg" data-act="fecharMenu"></div><aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menu"><div class="drawer-hd"><h2>Menu</h2><button class="b ic" data-act="fecharMenu" aria-label="Fechar o menu">✕</button></div>'+vAjustes()+'</aside>';
+  const n=el.querySelector('.drawer-panel');if(n)n.scrollTop=top;
+}
+function abrirMenu(){const el=$('#drawer');el.hidden=false;document.body.classList.add('drawer-on');renderMenu();const b=el.querySelector('.drawer-hd .b');if(b)b.focus()}
+function fecharMenu(){const el=$('#drawer');if(!el||el.hidden)return;el.hidden=true;el.innerHTML='';document.body.classList.remove('drawer-on')}
+
+/* tutoriais em vídeo: arquivos em /videos/<id>.mp4 + capa <id>.jpg (feitos com telas da demonstração, dados fictícios) */
+const TUTORIAIS={
+  personal:[
+    ['personal-01-cadastrar-aluno','Cadastrar aluno e enviar o convite','O código e o link pelo WhatsApp'],
+    ['personal-02-montar-treino','Montar o treino','Ficha, montagem automática e prévia'],
+    ['personal-03-editar-treino','Editar e trocar exercícios','Séries, carga, método e troca'],
+    ['personal-04-acompanhar','Acompanhar os alunos','Início, histórico e recados'],
+    ['personal-05-avaliacao','Avaliação e anamnese','Medidas, dobras e fotos'],
+    ['personal-06-financeiro','Financeiro','Mensalidades, pagos e cobrança']
+  ],
+  aluno:[
+    ['aluno-01-primeiro-acesso','Primeiro acesso','Criar a conta com o código'],
+    ['aluno-02-fazer-treino','Fazer o treino','Séries, descanso e finalizar'],
+    ['aluno-03-evolucao','Histórico, evolução e recados','Acompanhe o seu progresso']
+  ]
+};
+function tutLista(){return SES&&SES.papel==='personal'?TUTORIAIS.personal:TUTORIAIS.aluno}
+function urlVideo(id,ext){return'videos/'+id+'.'+ext}
+function sheetTutoriais(){
+  const P=SES.papel==='personal';
+  const item=(t,i,grupo)=>'<button class="tut-it" data-act="tutorial" data-v="'+i+'" data-de="'+grupo+'"><img src="'+esc(urlVideo(t[0],'jpg'))+'" alt="" loading="lazy"><div><b>'+esc(t[1])+'</b><span>'+esc(t[2])+'</span></div></button>';
+  let h='<div class="card grp" style="padding:4px 14px">'+tutLista().map((t,i)=>item(t,i,P?'personal':'aluno')).join('')+'</div>';
+  if(P)h+='<div class="sec-t">Vídeos para os alunos</div><div class="mut sm-t" style="margin:-2px 2px 8px">O de primeiro acesso já vai junto no convite do WhatsApp.</div><div class="card grp" style="padding:4px 14px">'+TUTORIAIS.aluno.map((t,i)=>item(t,i,'aluno')).join('')+'</div>';
+  abrirSheet('Tutoriais em vídeo',h);
+}
+function sheetTutorial(grupo,i){
+  const l=TUTORIAIS[grupo]||[],t=l[i];if(!t)return sheetTutoriais();
+  let h='<video class="tut-vid" controls playsinline preload="metadata" poster="'+esc(urlVideo(t[0],'jpg'))+'" src="'+esc(urlVideo(t[0],'mp4'))+'"></video>'+
+    '<p class="mut" style="margin:10px 2px 0">'+esc(t[2])+'</p><div class="btns" style="margin-top:12px">'+
+    (i>0?'<button class="b sm" data-act="tutorial" data-de="'+grupo+'" data-v="'+(i-1)+'">‹ Anterior</button>':'')+
+    (i<l.length-1?'<button class="b sm" data-act="tutorial" data-de="'+grupo+'" data-v="'+(i+1)+'">Próximo ›</button>':'')+
+    '<button class="b sm" data-act="tutoriais">Todos os vídeos</button>'+
+    (SES.papel==='personal'&&grupo==='aluno'?'<button class="b sm" data-act="copiarVideo" data-v="'+esc(t[0])+'">Copiar link para o aluno</button>':'')+'</div>';
+  abrirSheet(t[1],h);
+}
 const ehAdmin=()=>SES&&SES.papel==='personal'&&!!(D&&D.personal&&D.personal.is_admin);
 const exComum=e=>!!e&&!e.personal_id;
 function vAjustes(){
   const P=SES.papel==='personal',nome=P?(D.personal.nome||'Personal'):((D.alunos[0]||{}).nome||'');
   const linha=(icone,tit,sub,dir,attrs,cls)=>'<'+(attrs?'button':'div')+' class="rw"'+(attrs||'')+'><span class="ico-c'+(cls?' '+cls:'')+'" aria-hidden="true">'+ic(icone)+'</span><span class="tx"><b>'+tit+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</span>'+(dir||'')+'</'+(attrs?'button':'div')+'>';
   const seta='<span class="go">›</span>';
-  let h='<h2 class="h">Ajustes</h2>';
+  let h='';
   h+='<div class="card perfil"><span class="av av-g" aria-hidden="true">'+esc(iniciais(nome))+'</span><div class="tx"><b>'+esc(nome)+'</b><span>'+esc(SES.email||'')+'</span><span class="tag ac" style="margin-top:6px;align-self:flex-start">'+(P?'Personal':'Aluno')+'</span></div></div>';
+  h+='<div class="sec-t">Ajuda</div><div class="card grp">'+linha('play','Tutoriais em vídeo',P?'Vídeos curtos: cadastrar aluno, montar treino, recados…':'Vídeos curtos: entrar, fazer o treino, ver a evolução',seta,' data-act="tutoriais"')+'</div>';
   h+='<div class="sec-t">Conta</div><div class="card grp">'+linha('usuario','Trocar senha','Pede a senha atual',seta,' data-act="trocarSenha"');
   if(!P){const an=anamneseDe(SES.aluno_id);h+=linha('prancheta','Minha anamnese',an?'Respondida em '+dmy(an.atualizado_em)+'. Mudou algo? Atualize.':'Perguntas rápidas sobre a sua saúde',(an?'<span class="tag ok">Respondida</span>':'<span class="tag warn">Falta</span>'),' data-act="anamnese"')}
   h+='</div>';
@@ -3274,7 +3411,8 @@ function vAjustes(){
     if(on)h+='<div class="rw-n"><button class="b sm" data-act="testarPush">Enviar teste</button> <button class="b sm" data-act="desligarPush">Desligar</button></div>'}
   if(DB.modo==='demo')h+='<div class="rw-n mut sm-t">Na demonstração o aviso de teste aparece só neste celular.</div>';
   h+='</div>';
-  if(P&&ehAdmin())h+='<div class="sec-t">Administrador</div><div class="card grp">'+linha('alunos','Personais','Quem usa o app, alunos e uso de cada um',seta,' data-act="adminPersonais"')+'</div>';
+  if(P&&D.personal.teste_ate)h+='<div class="card" style="margin-top:10px"><b>Teste grátis até '+esc(dmy(D.personal.teste_ate))+'</b><div class="mut sm-t" style="margin-top:2px">Depois dessa data, fale com o administrador do app para continuar. Seus alunos e treinos ficam guardados.</div></div>';
+  if(P&&ehAdmin())h+='<div class="sec-t">Administrador</div><div class="card grp">'+linha('alunos','Personais','Aprovar cadastros, link de convite, uso de cada um',(U.pendPers?'<span class="tag warn">'+U.pendPers+' novo'+(U.pendPers>1?'s':'')+'</span>':seta),' data-act="adminPersonais"')+'</div>';
   h+='<div class="sec-t">App</div><div class="card grp">';
   if(P)h+=linha('cronometro','Cronômetro de intervalos','HIIT, Tabata, circuito e EMOM',seta,' data-act="cronometro"');
   const esc2=temaAtual()==='dark';
@@ -3284,7 +3422,7 @@ function vAjustes(){
   h+='</div>';
   if(DB.modo==='demo')h+='<div class="sec-t">Demonstração</div><div class="card grp">'+linha('frasco','Modo demonstração','Alunos e treinos fictícios, só neste aparelho.',P?'<button class="b sm" data-act="restaurarDemo">Restaurar</button>':'')+'</div>';
   h+='<button class="b w sair" style="margin-top:16px" data-act="sair">Sair da conta</button>';
-  h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Dia · uso interno<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
+  h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Dia<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
   return h;
 }
 
@@ -3380,20 +3518,38 @@ function sheetExercicio(id,depois,rasc){
     (id?'<div style="text-align:center;margin-top:8px"><button type="button" class="link-b" style="color:var(--bad-ink)" data-act="apagarExercicio" data-id="'+esc(id)+'">Apagar exercício</button></div>':'')+'</form>');
 }
 /* painel do administrador: Personais que usam o app (só o Danilo) */
+function linkCadPersonal(){return linkApp()+'?personal'}
+function textoCadPersonal(){return'Oi! Para usar o app Treino do Dia com os seus alunos, faça o seu cadastro aqui: '+linkCadPersonal()+'\n\nDepois de confirmar o e-mail, eu libero o seu acesso e te aviso por aqui.'}
+function textoLiberado(p){return'Oi, '+primeiroNome(p.nome)+'! Seu acesso ao Treino do Dia foi liberado 💪\n\nEntre com o seu e-mail e senha: '+linkApp()+(p.teste_ate?'\n\nTeste grátis até '+dmy(p.teste_ate)+'.':'')+'\n\nNo app, toque em Menu → Tutoriais em vídeo para ver como cadastrar alunos e montar os treinos.'}
 async function sheetPersonais(){
   const lst=await DB.adminPersonais();U.adminLst=lst;
-  const quando=d=>d?dm(d):'nunca';
-  const tot=lst.filter(p=>!p.is_admin).length,at=lst.filter(p=>!p.is_admin&&p.ativo).length;
-  let h='<div class="mut sm-t" style="margin:0 0 12px">'+plural(tot,'Personal','Personais')+' além de você · '+at+' com acesso liberado. Você não vê os alunos dos outros, só os números.</div><div class="lst">';
-  h+=lst.map(p=>'<div class="card" style="margin:0 0 10px"><div class="row" style="flex-wrap:nowrap;gap:10px"><span class="av-p" aria-hidden="true">'+esc(iniciais(p.nome||p.email||'?'))+'</span><div style="min-width:0;flex:1"><b>'+esc(p.nome||'(sem nome)')+'</b>'+
-    (p.is_admin?' <span class="tag ac">Você · admin</span>':p.ativo?' <span class="tag ok">Ativo</span>':' <span class="tag bad">Bloqueado</span>')+
-    '<div class="mut sm-t" style="overflow-wrap:anywhere">'+esc(p.email||'')+(p.email_ok?'':' · falta confirmar o e-mail')+'</div></div></div>'+
-    '<div class="mut sm-t" style="margin-top:8px;line-height:1.6">Desde '+esc(dmy(p.criado_em))+' · último acesso: '+esc(quando(p.ultimo_acesso))+'<br>'+
+  U.pendPers=lst.filter(p=>p.status==='pendente').length;
+  const quando=d=>d?dm(diaLocal(d)):'nunca';
+  const outros=lst.filter(p=>!p.is_admin),at=outros.filter(p=>p.status==='ativo').length;
+  let h='<div class="card" style="margin:0 0 12px"><b>Link para Personais se cadastrarem</b><div class="mut sm-t" style="margin-top:2px">Quem se cadastra fica esperando a sua aprovação. Você escolhe o teste grátis.</div>'+
+    '<div class="link-box">'+esc(linkCadPersonal())+'</div><div class="btns" style="margin-top:8px"><button class="b sm" data-act="copiarLinkPersonal">Copiar link</button><button class="b sm wa" data-act="zapLinkPersonal">Enviar no WhatsApp</button></div></div>';
+  h+='<div class="mut sm-t" style="margin:0 0 12px">'+plural(outros.length,'Personal','Personais')+' além de você · '+at+' com acesso liberado'+(U.pendPers?' · <b>'+U.pendPers+' esperando aprovação</b>':'')+'. Você não vê os alunos dos outros, só os números.</div><div class="lst">';
+  const tag=p=>p.is_admin?'<span class="tag ac">Você · admin</span>':p.status==='pendente'?'<span class="tag warn">Esperando aprovação</span>':p.status==='bloqueado'?'<span class="tag bad">Bloqueado</span>':p.status==='vencido'?'<span class="tag bad">Teste terminou '+esc(dm(p.teste_ate))+'</span>':p.teste_ate?'<span class="tag ac">Teste até '+esc(dm(p.teste_ate))+'</span>':'<span class="tag ok">Ativo</span>';
+  const bt=(act,id,v,t,cls)=>'<button class="b sm'+(cls?' '+cls:'')+'" data-act="'+act+'" data-id="'+esc(id)+'"'+(v!=null?' data-v="'+v+'"':'')+'>'+t+'</button>';
+  h+=lst.map(p=>{
+    let b='';
+    if(!p.is_admin){
+      if(p.status==='pendente')b=bt('adminAprovar',p.user_id,7,'Aprovar · 7 dias grátis','p')+bt('adminAprovar',p.user_id,30,'Aprovar · 30 dias')+bt('adminAprovar',p.user_id,0,'Aprovar sem prazo')+bt('adminRecusar',p.user_id,null,'Recusar','bad');
+      else if(p.status==='bloqueado')b=bt('adminAtivo',p.user_id,1,'Liberar acesso','p');
+      else b=bt('adminAprovar',p.user_id,30,p.status==='vencido'?'Liberar mais 30 dias':'30 dias a partir de hoje',p.status==='vencido'?'p':'')+(p.teste_ate?bt('adminAprovar',p.user_id,0,'Sem prazo'):'')+bt('adminAtivo',p.user_id,0,'Bloquear acesso','bad');
+      if(p.whatsapp)b+='<button class="b sm wa" data-act="adminZap" data-id="'+esc(p.user_id)+'">'+(p.status==='ativo'?'Avisar no WhatsApp':'Chamar no WhatsApp')+'</button>';
+    }
+    return'<div class="card" style="margin:0 0 10px"><div class="row" style="flex-wrap:nowrap;gap:10px"><span class="av-p" aria-hidden="true">'+esc(iniciais(p.nome||p.email||'?'))+'</span><div style="min-width:0;flex:1"><b>'+esc(p.nome||'(sem nome)')+'</b> '+tag(p)+
+    '<div class="mut sm-t" style="overflow-wrap:anywhere">'+esc(p.email||'')+(p.email_ok?'':' · falta confirmar o e-mail')+(p.whatsapp?' · '+esc(foneBR(p.whatsapp)):'')+'</div></div></div>'+
+    (p.status==='pendente'?'<div class="mut sm-t" style="margin-top:8px">Pediu acesso em '+esc(dmy(diaLocal(p.criado_em)))+'.</div>':
+    '<div class="mut sm-t" style="margin-top:8px;line-height:1.6">Desde '+esc(dmy(diaLocal(p.criado_em)))+' · último acesso: '+esc(quando(p.ultimo_acesso))+'<br>'+
     '<b>'+p.alunos+'</b> '+(p.alunos==1?'aluno':'alunos')+' ('+p.alunos_com_conta+' com conta) · <b>'+p.treinos_montados+'</b> treinos montados<br>'+
-    '<b>'+p.treinos_feitos_30d+'</b> treinos feitos pelos alunos em 30 dias · último: '+esc(quando(p.ultimo_treino_aluno))+'</div>'+
-    (p.is_admin?'':'<div class="btns" style="margin-top:8px"><button class="b sm'+(p.ativo?' bad':'')+'" data-act="adminAtivo" data-id="'+esc(p.user_id)+'" data-v="'+(p.ativo?'0':'1')+'">'+(p.ativo?'Bloquear acesso':'Liberar acesso')+'</button></div>')+'</div>').join('');
+    '<b>'+p.treinos_feitos_30d+'</b> treinos feitos pelos alunos em 30 dias · último: '+esc(quando(p.ultimo_treino_aluno))+'</div>')+
+    (b?'<div class="btns" style="margin-top:8px">'+b+'</div>':'')+'</div>'}).join('');
+  if(!$('#drawer').hidden)renderMenu();
   abrirSheet('Personais',h+'</div>');
 }
+function foneBR(n){const d=String(n||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');return d.length===11?'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7):d.length===10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):d}
 /* exercício da biblioteca comum, visto por outro Personal: só olha e pode criar uma cópia sua */
 function sheetExComum(id){
   const e=exDe(id);if(!e)return;
@@ -3738,7 +3894,7 @@ function sheetFinalizar(sid){
    ===================================================================== */
 async function rodar(fn){try{await fn()}catch(e){erro(e);if(e&&e.rede&&SES&&D)setTimeout(recarregar,4000)}}
 const ACT={
-  tema:()=>{alternarTema();if(SES&&U.tab==='ajustes')render()},
+  tema:()=>{alternarTema();if(SES)render()},
   temaPara:el=>{if(temaAtual()!==el.dataset.v){alternarTema();render()}},
   msgFechar:()=>fecharMsg(),
   msgOk:()=>{const f=msgOk;fecharMsg();if(f)f()},
@@ -3752,7 +3908,7 @@ const ACT={
   copiarLinkPre:()=>copiar(linkPre(),'Link copiado: cole na bio do Instagram.'),
   zapPre:el=>{const p=(D.preCadastros||[]).find(x=>x.id===el.dataset.id);if(!p)return;window.open(zapLink(p.whatsapp,textoContatoPre(p)),'_blank','noopener');
     if(p.status==='novo')return rodar(async()=>{await DB.marcarPre(p.id,{status:'contatado'});await recarregar(true)})},
-  convitePre:el=>{const p=(D.preCadastros||[]).find(x=>x.id===el.dataset.id),a=p&&alunoDe(p.aluno_id);if(a)window.open(zapLink(p.whatsapp,textoConvite(a)),'_blank','noopener')},
+  convitePre:el=>{const p=(D.preCadastros||[]).find(x=>x.id===el.dataset.id),a=p&&alunoDe(p.aluno_id);if(a){window.open(zapLink(p.whatsapp,textoConvite(a)),'_blank','noopener');a.convite_em=new Date().toISOString();DB.registrarConvite(a.id).catch(()=>{})}},
   statusPre:el=>rodar(async()=>{await DB.marcarPre(el.dataset.id,{status:el.dataset.v});fecharSheet();await recarregar(true);toast(el.dataset.v==='arquivado'?'Arquivado':'Voltou para a lista')}),
   apagarPre:el=>showMsg('Apagar este pré-cadastro? Os dados da pessoa somem do app.',()=>rodar(async()=>{await DB.apagarPre(el.dataset.id);fecharSheet();await recarregar(true);toast('Pré-cadastro apagado')}),'Apagar'),
   aprovarPre:el=>{const p=(D.preCadastros||[]).find(x=>x.id===el.dataset.id);if(!p)return;
@@ -3776,7 +3932,7 @@ const ACT={
   gerEditar:el=>{guardarRolagemGer();sheetItemGer(+el.dataset.t,+el.dataset.i)},
   gerTrocar:el=>{guardarRolagemGer();const it=U.gerado.plano[+el.dataset.t].itens[+el.dataset.i],e=exDe(it.exercicio_id);limEx.addItem=0;U.pickBusca='';U.pickGrupo=e?e.grupo:'';U.pickGer={t:+el.dataset.t,i:+el.dataset.i};sheetPick(null,null,true)},
   gerAdicionar:el=>{guardarRolagemGer();limEx.addItem=0;U.pickBusca='';U.pickGrupo='';U.pickGer={t:+el.dataset.t,i:null};sheetPick(null,null,true)},
-  tela:el=>irTela(el.dataset.v),
+  tela:el=>{if(el.dataset.v==='cadPersonal')U.confPersonal=false;irTela(el.dataset.v)},
   demoAluno:()=>rodar(()=>fazerEntrar('mariana@exemplo.com','treino123')),
   demoPersonal:()=>rodar(()=>fazerEntrar('personal@exemplo.com','treino123')),
   verSenha:el=>{const ins=document.querySelectorAll('.login input[autocomplete$="password"], #sheet input[autocomplete$="password"]');const mostrar=ins[0]&&ins[0].type==='password';ins.forEach(i=>i.type=mostrar?'text':'password');el.textContent=mostrar?'Esconder senha':'Mostrar senha'},
@@ -3873,6 +4029,18 @@ const ACT={
   novoExercicio:()=>sheetExercicio(null),
   editarExercicio:el=>sheetExercicio(el.dataset.id),
   adminPersonais:()=>rodar(sheetPersonais),
+  adminAprovar:el=>{const id=el.dataset.id,d=Number(el.dataset.v)||null;return rodar(async()=>{await DB.adminAprovar(id,d);await sheetPersonais();toast(d?'Acesso liberado por '+d+' dias':'Acesso liberado sem prazo')})},
+  adminRecusar:el=>{const p=(U.adminLst||[]).find(x=>x.user_id===el.dataset.id);if(!p)return;
+    showMsg('Recusar o cadastro de '+(p.nome||p.email)+'? A conta é apagada (a pessoa pode se cadastrar de novo depois).',()=>rodar(async()=>{await DB.adminRecusar(p.user_id);await sheetPersonais();toast('Cadastro recusado')}),'Recusar')},
+  adminZap:el=>{const p=(U.adminLst||[]).find(x=>x.user_id===el.dataset.id);if(!p||!p.whatsapp)return;window.open(zapLink(p.whatsapp,p.status==='ativo'?textoLiberado(p):'Oi, '+primeiroNome(p.nome)+'! Aqui é do Treino do Dia.'),'_blank','noopener')},
+  copiarLinkPersonal:()=>copiar(linkCadPersonal(),'Link copiado'),
+  zapLinkPersonal:()=>window.open(zapLink('',textoCadPersonal()),'_blank','noopener'),
+  abrirMenu:()=>abrirMenu(),
+  fecharMenu:()=>fecharMenu(),
+  tutoriais:()=>sheetTutoriais(),
+  tutorial:el=>sheetTutorial(el.dataset.de,Number(el.dataset.v)||0),
+  copiarVideo:el=>copiar(linkApp()+urlVideo(el.dataset.v,'mp4'),'Link do vídeo copiado. Cole no WhatsApp do aluno.'),
+  conviteZap:el=>{const a=alunoDe(el.dataset.id);if(!a)return;window.open(zapLink(telDoAluno(a.id),textoConvite(a)),'_blank','noopener');a.convite_em=new Date().toISOString();render();DB.registrarConvite(a.id).catch(()=>{})},
   adminAtivo:el=>{const id=el.dataset.id,lib=el.dataset.v==='1',p=(U.adminLst||[]).find(x=>x.user_id===id);if(!p)return;
     const fz=()=>rodar(async()=>{await DB.adminDefinirAtivo(id,lib);await sheetPersonais();toast(lib?'Acesso liberado':'Acesso bloqueado')});
     if(lib)return fz();showMsg('Bloquear o acesso de '+(p.nome||p.email)+'? Os dados dele ficam guardados e você pode liberar de novo.',fz,'Bloquear')},
@@ -3959,6 +4127,9 @@ const ACT={
 const SUB={
   entrar:()=>rodar(()=>fazerEntrar(val('l-email'),val('l-senha'))),
   vincular:()=>rodar(async()=>{const r=await DB.vincularCodigo(val('l-vinc'));if(r.erro)return erroLogin(r.erro);U.tela='entrar';U.loginErr='';await abrirApp();toast('Conta ligada! Bom treino 💪')}),
+  cadPersonal:()=>rodar(async()=>{U.cpNome=val('cp-nome');U.cpZap=val('cp-zap');const em=val('cp-email');U.authEmail=normEmail(em);
+    const r=await DB.criarContaPersonal(U.cpNome,U.cpZap,em,val('cp-senha'),val('cp-senha2'));if(r.erro)return erroLogin(r.erro);
+    U.cpNome='';U.cpZap='';U.confPersonal=true;irTela('confirme')}),
   codigo:()=>rodar(async()=>{const c=val('l-code');U.authCodigo=c;const r=await DB.verificarCodigo(c);if(r.erro)return erroLogin(r.erro);U.authNome=r.nome;irTela('cadastro')}),
   cadastro:()=>rodar(async()=>{const em=val('c-email');U.authEmail=normEmail(em);const r=await DB.criarConta(U.authCodigo,em,val('c-senha'),val('c-senha2'));if(r.erro)return erroLogin(r.erro);U.authCodigo='';irTela('confirme')}),
   esqueci:()=>rodar(async()=>{const em=val('e-email');const r=await DB.pedirNovaSenha(em);if(r.erro)return erroLogin(r.erro);U.authEmail=normEmail(em);irTela('esqueciOk')}),
@@ -4086,7 +4257,7 @@ document.addEventListener('submit',e=>{
 document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;if(t.classList.contains('f2'))t.remove();else if(t.parentNode&&t.parentNode.classList.contains('fotos')){const m=t.parentNode;m.classList.remove('fotos');m.innerHTML=ic('haltere')}},true);
 document.addEventListener('input',e=>{const el=e.target.closest('[data-inp]');if(el&&INP[el.dataset.inp])INP[el.dataset.inp](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(el&&CHG[el.dataset.chg])CHG[el.dataset.chg](el)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#msgbox').hidden)fecharMsg();else if(!$('#sheet').hidden)fecharSheet()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#msgbox').hidden)fecharMsg();else if(!$('#sheet').hidden)fecharSheet();else fecharMenu()}});
 /* código do aluno: entra sozinho ao completar os 6 números */
 document.addEventListener('input',e=>{if(e.target.id==='l-code'){e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);if(e.target.value.length===6)SUB.codigo()}});
 /* volta ao app: recarrega (pega mudanças feitas em outro aparelho) */
@@ -4099,6 +4270,13 @@ $('#splash-logo').innerHTML=logoSvg('sp');
 aplicarCorBarra();
 registroSW();
 /* aba pedida pelo aviso (./?aba=mensagens): lida uma vez e tirada do endereço */
+/* convite do aluno (?codigo=123456) e cadastro de Personal (?personal): lidos uma vez e tirados do endereço */
+const LINK_ENTRADA=(function(){
+  const q=location.search,m=/[?&]codigo=(\d{6})\b/.exec(q),pe=/[?&]personal(?:[=&]|$)/.test(q);
+  if(!m&&!pe)return null;
+  try{history.replaceState(null,'',location.pathname+(q.indexOf('demo=1')>=0?'?demo=1':'')+location.hash)}catch(e){}
+  return m?{codigo:m[1]}:{personal:true};
+})();
 let ABA_INICIAL=(function(){const m=/[?&]aba=([a-z]{2,12})/.exec(location.search);if(!m)return null;try{history.replaceState(null,'',location.pathname+(location.search.indexOf('demo=1')>=0?'?demo=1':'')+location.hash)}catch(e){}return m[1]})();
 (async function iniciar(){
   if(PRE_CAD){render();esconderSplash();return}   /* página pública de pré-cadastro: sem login */
@@ -4108,7 +4286,11 @@ let ABA_INICIAL=(function(){const m=/[?&]aba=([a-z]{2,12})/.exec(location.search
     if(AUTH_RETORNO.recuperacao){await espera(300);U.tela='novaSenha';render();esconderSplash();return}
     if(AUTH_RETORNO.confirmado){await abrirApp();if(SES)toast('E-mail confirmado! Bem-vindo(a) ao Treino do Dia 💪');return}
   }
-  abrirApp();
+  if(LINK_ENTRADA&&LINK_ENTRADA.codigo){U.tela='codigo';U.authCodigo=LINK_ENTRADA.codigo}
+  else if(LINK_ENTRADA&&LINK_ENTRADA.personal)U.tela='cadPersonal';
+  await abrirApp();
+  /* convite com o código: já confere e vai direto para "crie sua conta" */
+  if(!SES&&LINK_ENTRADA&&LINK_ENTRADA.codigo&&U.tela==='codigo')SUB.codigo();
 })();
 /* atualiza sozinho a cada 30 s: Início do Personal (quem está treinando) e as conversas de recados */
 setInterval(()=>{
@@ -4126,6 +4308,7 @@ if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message
   const d=e.data||{};if(d.tipo!=='abrir'||!SES||!D)return;
   const aba=/[?&]aba=([a-z]{2,12})/.exec(String(d.url||''));
   if(aba&&aba[1]==='interessados'&&SES.papel==='personal'){fecharSheet();U.lista='interessados';irAba('alunos')}
+  else if(aba&&aba[1]==='personais'&&ehAdmin()){fecharSheet();rodar(sheetPersonais)}
   else if(aba&&TABS[SES.papel].some(t=>t[0]===aba[1])){fecharSheet();irAba(aba[1])}
   recarregar(true);
 });

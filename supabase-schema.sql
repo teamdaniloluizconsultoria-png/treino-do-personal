@@ -1138,3 +1138,491 @@ BEGIN
 END $$;
 REVOKE EXECUTE ON FUNCTION public.enviar_pre_cadastro(jsonb) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.enviar_pre_cadastro(jsonb) TO anon, authenticated;
+
+
+-- =====================================================================
+-- VÁRIOS PERSONAIS (pedido do Danilo, 2026-12-17) — etapa 1: separar os dados
+-- Cada Personal só vê e muda o que é dele. O Danilo vira administrador (is_admin).
+-- Tudo o que já existia fica marcado como dele. Biblioteca de exercícios: os que já
+-- existiam viram a BIBLIOTECA COMUM (personal_id NULL, todos leem, só o admin muda);
+-- exercícios novos são do Personal que criou.
+-- =====================================================================
+ALTER TABLE public.personal ADD COLUMN IF NOT EXISTS is_admin boolean NOT NULL DEFAULT false;
+ALTER TABLE public.personal ADD COLUMN IF NOT EXISTS ativo boolean NOT NULL DEFAULT true;
+UPDATE public.personal SET is_admin = true;   -- hoje só existe o Danilo
+CREATE UNIQUE INDEX IF NOT EXISTS personal_um_admin ON public.personal (is_admin) WHERE is_admin;
+
+-- quem é o Personal logado (NULL se não for Personal ou estiver bloqueado)
+CREATE OR REPLACE FUNCTION public.meu_personal_id() RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT user_id FROM public.personal WHERE user_id = (SELECT auth.uid()) AND ativo;
+$$;
+CREATE OR REPLACE FUNCTION public.eh_personal() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.personal WHERE user_id = (SELECT auth.uid()) AND ativo);
+$$;
+CREATE OR REPLACE FUNCTION public.eh_admin() RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.personal WHERE user_id = (SELECT auth.uid()) AND ativo AND is_admin);
+$$;
+CREATE OR REPLACE FUNCTION public._id_admin() RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT user_id FROM public.personal WHERE is_admin LIMIT 1;
+$$;
+-- Personal dono de um aluno
+CREATE OR REPLACE FUNCTION public._personal_do_aluno(p_aluno uuid) RETURNS uuid
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT personal_id FROM public.alunos WHERE id = p_aluno;
+$$;
+-- o aluno é do Personal logado?
+CREATE OR REPLACE FUNCTION public._aluno_meu(p_aluno uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.alunos WHERE id = p_aluno AND personal_id = (SELECT public.meu_personal_id()));
+$$;
+-- a pasta do Storage (<aluno_id>/...) é de um aluno do Personal logado?
+CREATE OR REPLACE FUNCTION public._pasta_aluno_minha(p_nome text) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.alunos a WHERE a.id::text = split_part(p_nome,'/',1) AND a.personal_id = (SELECT public.meu_personal_id()));
+$$;
+
+-- ---------- coluna personal_id ----------
+DO $$ DECLARE v_adm uuid := (SELECT user_id FROM public.personal WHERE is_admin LIMIT 1); t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['alunos','modelos','exercicios','pre_cadastros','treinos','treino_itens','sessoes','series_feitas','mensagens',
+                           'avaliacoes','anamneses','cobrancas','pagamentos','fichas_treino','codigos_acesso','vinculos'] LOOP
+    EXECUTE format('ALTER TABLE public.%I ADD COLUMN IF NOT EXISTS personal_id uuid REFERENCES public.personal(user_id) ON DELETE CASCADE', t);
+  END LOOP;
+  UPDATE public.alunos SET personal_id = v_adm WHERE personal_id IS NULL;
+  UPDATE public.modelos SET personal_id = v_adm WHERE personal_id IS NULL;
+  UPDATE public.pre_cadastros SET personal_id = v_adm WHERE personal_id IS NULL;
+  -- exercícios que já existiam: biblioteca comum (fica NULL)
+END $$;
+ALTER TABLE public.alunos ALTER COLUMN personal_id SET DEFAULT auth.uid();
+ALTER TABLE public.modelos ALTER COLUMN personal_id SET DEFAULT auth.uid();
+ALTER TABLE public.exercicios ALTER COLUMN personal_id SET DEFAULT auth.uid();
+
+-- personal_id SEMPRE vem do dono (aluno, modelo, treino ou sessão), no INSERT e no UPDATE
+CREATE OR REPLACE FUNCTION public._trg_personal_id() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF TG_TABLE_NAME IN ('alunos','modelos') THEN
+    IF TG_OP = 'UPDATE' THEN NEW.personal_id := OLD.personal_id;
+    ELSIF NEW.personal_id IS NULL THEN NEW.personal_id := public.meu_personal_id(); END IF;
+  ELSIF TG_TABLE_NAME = 'exercicios' THEN
+    IF TG_OP = 'UPDATE' THEN NEW.personal_id := OLD.personal_id; END IF;
+  ELSIF TG_TABLE_NAME = 'treinos' THEN
+    NEW.personal_id := CASE WHEN NEW.aluno_id IS NOT NULL THEN public._personal_do_aluno(NEW.aluno_id)
+                            ELSE (SELECT personal_id FROM public.modelos WHERE id = NEW.modelo_id) END;
+  ELSIF TG_TABLE_NAME = 'treino_itens' THEN
+    NEW.personal_id := (SELECT personal_id FROM public.treinos WHERE id = NEW.treino_id);
+  ELSIF TG_TABLE_NAME = 'series_feitas' THEN
+    NEW.personal_id := (SELECT personal_id FROM public.sessoes WHERE id = NEW.sessao_id);
+  ELSE
+    NEW.personal_id := public._personal_do_aluno(NEW.aluno_id);
+  END IF;
+  IF NEW.personal_id IS NULL AND TG_TABLE_NAME NOT IN ('exercicios','pre_cadastros') THEN
+    RAISE EXCEPTION 'Registro sem Personal.';
+  END IF;
+  RETURN NEW;
+END $$;
+
+-- preenche os dados que já existem (na ordem certa) e liga o gatilho
+UPDATE public.treinos t SET personal_id = coalesce((SELECT personal_id FROM public.alunos a WHERE a.id = t.aluno_id),(SELECT personal_id FROM public.modelos m WHERE m.id = t.modelo_id));
+UPDATE public.treino_itens i SET personal_id = (SELECT personal_id FROM public.treinos t WHERE t.id = i.treino_id);
+UPDATE public.sessoes s SET personal_id = (SELECT personal_id FROM public.alunos a WHERE a.id = s.aluno_id);
+UPDATE public.series_feitas f SET personal_id = (SELECT personal_id FROM public.sessoes s WHERE s.id = f.sessao_id);
+DO $$ DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['mensagens','avaliacoes','anamneses','cobrancas','pagamentos','fichas_treino','codigos_acesso','vinculos'] LOOP
+    EXECUTE format('UPDATE public.%I x SET personal_id = (SELECT personal_id FROM public.alunos a WHERE a.id = x.aluno_id)', t);
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['alunos','modelos','exercicios','treinos','treino_itens','sessoes','series_feitas','mensagens',
+                           'avaliacoes','anamneses','cobrancas','pagamentos','fichas_treino','codigos_acesso','vinculos'] LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS trg_personal_id ON public.%I', t);
+    EXECUTE format('CREATE TRIGGER trg_personal_id BEFORE INSERT OR UPDATE ON public.%I FOR EACH ROW EXECUTE FUNCTION public._trg_personal_id()', t);
+    EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON public.%I (personal_id)', t || '_personal', t);
+  END LOOP;
+  FOREACH t IN ARRAY ARRAY['alunos','modelos','treinos','treino_itens','sessoes','series_feitas','mensagens',
+                           'avaliacoes','anamneses','cobrancas','pagamentos','fichas_treino','codigos_acesso','vinculos','pre_cadastros'] LOOP
+    EXECUTE format('ALTER TABLE public.%I ALTER COLUMN personal_id SET NOT NULL', t);
+  END LOOP;
+END $$;
+CREATE INDEX IF NOT EXISTS pre_cadastros_personal ON public.pre_cadastros (personal_id);
+
+-- nome do exercício único POR Personal (e na biblioteca comum)
+DROP INDEX IF EXISTS public.exercicios_nome_unico;
+CREATE UNIQUE INDEX exercicios_nome_unico ON public.exercicios (coalesce(personal_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(nome));
+
+-- ---------- políticas (RLS) ----------
+DO $$ DECLARE r record;
+BEGIN
+  FOR r IN SELECT p.polname, c.relname FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relname IN ('alunos','anamneses','avaliacoes','cobrancas','codigos_acesso','exercicios','fichas_treino',
+              'mensagens','modelos','pagamentos','personal','pre_cadastros','series_feitas','sessoes','treino_itens','treinos','vinculos') LOOP
+    EXECUTE format('DROP POLICY %I ON public.%I', r.polname, r.relname);
+  END LOOP;
+END $$;
+-- personal: cada um vê e muda só a própria linha (nome); admin e ativo só pelo banco
+CREATE POLICY personal_sel ON public.personal FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()));
+CREATE POLICY personal_upd ON public.personal FOR UPDATE TO authenticated USING (user_id = (SELECT auth.uid())) WITH CHECK (user_id = (SELECT auth.uid()));
+REVOKE UPDATE ON public.personal FROM authenticated;
+GRANT UPDATE (nome) ON public.personal TO authenticated;
+
+-- tabelas do Personal (+ leitura do aluno quando for dele)
+CREATE POLICY alunos_sel ON public.alunos FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()) OR id = (SELECT public.meu_aluno_id()));
+CREATE POLICY alunos_ins ON public.alunos FOR INSERT TO authenticated WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY alunos_upd ON public.alunos FOR UPDATE TO authenticated USING (personal_id = (SELECT public.meu_personal_id())) WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY alunos_del ON public.alunos FOR DELETE TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+
+CREATE POLICY mod_sel ON public.modelos FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY mod_ins ON public.modelos FOR INSERT TO authenticated WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY mod_upd ON public.modelos FOR UPDATE TO authenticated USING (personal_id = (SELECT public.meu_personal_id())) WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY mod_del ON public.modelos FOR DELETE TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+
+-- exercícios: biblioteca comum (NULL) para todos; os próprios só do dono; comum só o admin muda
+CREATE POLICY ex_sel ON public.exercicios FOR SELECT TO authenticated USING (
+  personal_id IS NULL OR personal_id = (SELECT public.meu_personal_id())
+  OR personal_id = (SELECT public._personal_do_aluno(public.meu_aluno_id())));
+CREATE POLICY ex_ins ON public.exercicios FOR INSERT TO authenticated WITH CHECK (
+  personal_id = (SELECT public.meu_personal_id()) OR (personal_id IS NULL AND (SELECT public.eh_admin())));
+CREATE POLICY ex_upd ON public.exercicios FOR UPDATE TO authenticated
+  USING (personal_id = (SELECT public.meu_personal_id()) OR (personal_id IS NULL AND (SELECT public.eh_admin())))
+  WITH CHECK (personal_id = (SELECT public.meu_personal_id()) OR (personal_id IS NULL AND (SELECT public.eh_admin())));
+CREATE POLICY ex_del ON public.exercicios FOR DELETE TO authenticated USING (
+  personal_id = (SELECT public.meu_personal_id()) OR (personal_id IS NULL AND (SELECT public.eh_admin())));
+
+CREATE POLICY tr_sel ON public.treinos FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()) OR aluno_id = (SELECT public.meu_aluno_id()));
+CREATE POLICY tr_ins ON public.treinos FOR INSERT TO authenticated WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY tr_upd ON public.treinos FOR UPDATE TO authenticated USING (personal_id = (SELECT public.meu_personal_id())) WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY tr_del ON public.treinos FOR DELETE TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+
+CREATE POLICY it_sel ON public.treino_itens FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id())
+  OR treino_id IN (SELECT t.id FROM public.treinos t WHERE t.aluno_id = (SELECT public.meu_aluno_id())));
+CREATE POLICY it_ins ON public.treino_itens FOR INSERT TO authenticated WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY it_upd ON public.treino_itens FOR UPDATE TO authenticated USING (personal_id = (SELECT public.meu_personal_id())) WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY it_del ON public.treino_itens FOR DELETE TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+
+CREATE POLICY av_sel ON public.avaliacoes FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()) OR aluno_id = (SELECT public.meu_aluno_id()));
+CREATE POLICY av_ins ON public.avaliacoes FOR INSERT TO authenticated WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY av_upd ON public.avaliacoes FOR UPDATE TO authenticated USING (personal_id = (SELECT public.meu_personal_id())) WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY av_del ON public.avaliacoes FOR DELETE TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+
+CREATE POLICY ana_sel ON public.anamneses FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()) OR aluno_id = (SELECT public.meu_aluno_id()));
+CREATE POLICY ses_sel ON public.sessoes FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()) OR aluno_id = (SELECT public.meu_aluno_id()));
+CREATE POLICY ser_sel ON public.series_feitas FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id())
+  OR sessao_id IN (SELECT s.id FROM public.sessoes s WHERE s.aluno_id = (SELECT public.meu_aluno_id())));
+CREATE POLICY msg_sel ON public.mensagens FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()) OR aluno_id = (SELECT public.meu_aluno_id()));
+CREATE POLICY codigos_sel ON public.codigos_acesso FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY vinculos_sel ON public.vinculos FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()) OR user_id = (SELECT auth.uid()));
+
+CREATE POLICY cob_sel ON public.cobrancas FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY cob_ins ON public.cobrancas FOR INSERT TO authenticated WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY cob_upd ON public.cobrancas FOR UPDATE TO authenticated USING (personal_id = (SELECT public.meu_personal_id())) WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY cob_del ON public.cobrancas FOR DELETE TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY pag_sel ON public.pagamentos FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY pag_ins ON public.pagamentos FOR INSERT TO authenticated WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY pag_upd ON public.pagamentos FOR UPDATE TO authenticated USING (personal_id = (SELECT public.meu_personal_id())) WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY pag_del ON public.pagamentos FOR DELETE TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY ficha_sel ON public.fichas_treino FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY ficha_ins ON public.fichas_treino FOR INSERT TO authenticated WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY ficha_upd ON public.fichas_treino FOR UPDATE TO authenticated USING (personal_id = (SELECT public.meu_personal_id())) WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY ficha_del ON public.fichas_treino FOR DELETE TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY pre_sel ON public.pre_cadastros FOR SELECT TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY pre_upd ON public.pre_cadastros FOR UPDATE TO authenticated USING (personal_id = (SELECT public.meu_personal_id())) WITH CHECK (personal_id = (SELECT public.meu_personal_id()));
+CREATE POLICY pre_del ON public.pre_cadastros FOR DELETE TO authenticated USING (personal_id = (SELECT public.meu_personal_id()));
+-- pre_cadastros: aluno_id aprovado precisa ser um aluno meu
+CREATE OR REPLACE FUNCTION public._trg_pre_aluno() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  NEW.personal_id := OLD.personal_id;
+  IF NEW.aluno_id IS NOT NULL AND public._personal_do_aluno(NEW.aluno_id) IS DISTINCT FROM NEW.personal_id THEN RAISE EXCEPTION 'Aluno não encontrado.'; END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS trg_pre_aluno ON public.pre_cadastros;
+CREATE TRIGGER trg_pre_aluno BEFORE UPDATE ON public.pre_cadastros FOR EACH ROW EXECUTE FUNCTION public._trg_pre_aluno();
+
+-- ---------- Storage ----------
+DROP POLICY IF EXISTS avf_sel ON storage.objects; DROP POLICY IF EXISTS avf_ins ON storage.objects;
+DROP POLICY IF EXISTS avf_upd ON storage.objects; DROP POLICY IF EXISTS avf_del ON storage.objects;
+DROP POLICY IF EXISTS rec_sel ON storage.objects; DROP POLICY IF EXISTS rec_ins ON storage.objects; DROP POLICY IF EXISTS rec_del ON storage.objects;
+DROP POLICY IF EXISTS midias_ins ON storage.objects; DROP POLICY IF EXISTS midias_upd ON storage.objects; DROP POLICY IF EXISTS midias_del ON storage.objects;
+CREATE POLICY avf_sel ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'avaliacoes' AND ((SELECT public._pasta_aluno_minha(name)) OR (storage.foldername(name))[1] = ((SELECT public.meu_aluno_id()))::text));
+CREATE POLICY avf_ins ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'avaliacoes' AND (SELECT public._pasta_aluno_minha(name)));
+CREATE POLICY avf_upd ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'avaliacoes' AND (SELECT public._pasta_aluno_minha(name))) WITH CHECK (bucket_id = 'avaliacoes' AND (SELECT public._pasta_aluno_minha(name)));
+CREATE POLICY avf_del ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'avaliacoes' AND (SELECT public._pasta_aluno_minha(name)));
+CREATE POLICY rec_sel ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'recados' AND ((SELECT public._pasta_aluno_minha(name)) OR (storage.foldername(name))[1] = ((SELECT public.meu_aluno_id()))::text));
+CREATE POLICY rec_ins ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'recados' AND ((SELECT public._pasta_aluno_minha(name)) OR (storage.foldername(name))[1] = ((SELECT public.meu_aluno_id()))::text));
+CREATE POLICY rec_del ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'recados' AND (SELECT public._pasta_aluno_minha(name)));
+-- mídias dos exercícios: cada Personal na própria pasta (<user_id>/...); a pasta antiga "exercicios/" só o admin
+CREATE POLICY midias_ins ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'midias' AND (SELECT public.eh_personal()) AND (storage.foldername(name))[1] = ((SELECT auth.uid()))::text);
+CREATE POLICY midias_upd ON storage.objects FOR UPDATE TO authenticated
+  USING (bucket_id = 'midias' AND (((SELECT public.eh_personal()) AND (storage.foldername(name))[1] = ((SELECT auth.uid()))::text) OR ((SELECT public.eh_admin()) AND (storage.foldername(name))[1] = 'exercicios')))
+  WITH CHECK (bucket_id = 'midias' AND (((SELECT public.eh_personal()) AND (storage.foldername(name))[1] = ((SELECT auth.uid()))::text) OR ((SELECT public.eh_admin()) AND (storage.foldername(name))[1] = 'exercicios')));
+CREATE POLICY midias_del ON storage.objects FOR DELETE TO authenticated
+  USING (bucket_id = 'midias' AND (((SELECT public.eh_personal()) AND (storage.foldername(name))[1] = ((SELECT auth.uid()))::text) OR ((SELECT public.eh_admin()) AND (storage.foldername(name))[1] = 'exercicios')));
+
+-- ---------- funções: cada Personal só mexe nos próprios alunos; avisos vão para o Personal certo ----------
+CREATE OR REPLACE FUNCTION public._avisar_personal(p_personal uuid, p_titulo text, p_corpo text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF p_personal IS NULL THEN RETURN; END IF;
+  PERFORM public._disparar_push(ARRAY[p_personal], p_titulo, p_corpo, './', 'treino');
+END $$;
+DROP FUNCTION IF EXISTS public._avisar_personal(text, text);
+REVOKE EXECUTE ON FUNCTION public._avisar_personal(uuid, text, text) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.finalizar_sessao(p_sessao uuid, p_esforco integer, p_comentario text, p_fim timestamp with time zone DEFAULT NULL::timestamp with time zone, p_dor integer DEFAULT NULL::integer, p_dor_locais text[] DEFAULT NULL::text[])
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+DECLARE v_s public.sessoes; v_nome text; v_dor text := '';
+BEGIN
+  SELECT * INTO v_s FROM public.sessoes WHERE id = p_sessao AND aluno_id = public.meu_aluno_id();
+  IF NOT FOUND THEN RAISE EXCEPTION 'Treino não encontrado.'; END IF;
+  IF v_s.status <> 'andamento' THEN RETURN; END IF;
+  IF p_esforco IS NOT NULL AND p_esforco NOT BETWEEN 1 AND 5 THEN RAISE EXCEPTION 'Escolha como foi o treino.'; END IF;
+  IF char_length(coalesce(p_comentario,'')) > 300 THEN RAISE EXCEPTION 'O comentário pode ter no máximo 300 caracteres.'; END IF;
+  IF p_dor IS NOT NULL AND p_dor NOT BETWEEN 0 AND 10 THEN RAISE EXCEPTION 'Dor: de 0 a 10.'; END IF;
+  UPDATE public.sessoes SET status = 'feito', fim = greatest(v_s.inicio, least(coalesce(p_fim, now()), now())), esforco = p_esforco,
+    comentario = coalesce(trim(p_comentario),''), dor = CASE WHEN p_dor > 0 THEN p_dor ELSE NULL END,
+    dor_locais = CASE WHEN p_dor > 0 THEN coalesce(p_dor_locais,'{}') ELSE '{}' END
+   WHERE id = p_sessao;
+  IF p_dor > 0 THEN v_dor := ' ⚠️ Dor ' || p_dor || '/10' || CASE WHEN cardinality(p_dor_locais) > 0 THEN ' (' || array_to_string(p_dor_locais, ', ') || ')' ELSE '' END; END IF;
+  SELECT nome INTO v_nome FROM public.alunos WHERE id = v_s.aluno_id;
+  PERFORM public._avisar_personal(v_s.personal_id, CASE WHEN p_dor > 0 THEN 'Treino concluído ⚠️' ELSE 'Treino concluído 💪' END, left(split_part(v_nome,' ',1) || ' terminou o ' || v_s.treino_nome || v_dor ||
+    CASE WHEN coalesce(p_comentario,'') <> '' THEN ': "' || trim(p_comentario) || '"' ELSE '' END, 220));
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.alunos_do_personal()
+ RETURNS TABLE(id uuid, nome text, objetivo text, obs text, treino_ate date, ativo boolean, criado_em timestamp with time zone, codigo character, conta_email text, conta_ok boolean)
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public' AS $function$
+DECLARE v_p uuid := public.meu_personal_id();
+BEGIN
+  IF v_p IS NULL THEN RAISE EXCEPTION 'Só o Personal pode fazer isso.'; END IF;
+  RETURN QUERY SELECT a.id, a.nome, a.objetivo, a.obs, a.treino_ate, a.ativo, a.criado_em, c.codigo,
+      u.email::text, (u.email_confirmed_at IS NOT NULL)
+    FROM public.alunos a
+    LEFT JOIN public.codigos_acesso c ON c.aluno_id = a.id
+    LEFT JOIN public.vinculos v ON v.aluno_id = a.id
+    LEFT JOIN auth.users u ON u.id = v.user_id
+   WHERE a.personal_id = v_p
+   ORDER BY a.nome;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.desvincular_aluno(p_aluno uuid)
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+BEGIN
+  IF NOT public._aluno_meu(p_aluno) THEN RAISE EXCEPTION 'Só o Personal do aluno pode fazer isso.'; END IF;
+  DELETE FROM auth.users u USING public.vinculos v
+   WHERE v.aluno_id = p_aluno AND u.id = v.user_id
+     AND NOT EXISTS (SELECT 1 FROM public.personal p WHERE p.user_id = u.id);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.novo_codigo(p_aluno uuid)
+ RETURNS character LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+DECLARE c char(6);
+BEGIN
+  IF NOT public._aluno_meu(p_aluno) THEN RAISE EXCEPTION 'Só o Personal do aluno pode fazer isso.'; END IF;
+  c := public._gerar_codigo();
+  UPDATE public.codigos_acesso SET codigo = c WHERE aluno_id = p_aluno;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Aluno não encontrado.'; END IF;
+  RETURN c;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.marcar_lidas(p_aluno uuid)
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+BEGIN
+  IF public.eh_personal() THEN
+    UPDATE public.mensagens SET lida_em = now() WHERE aluno_id = p_aluno AND de = 'aluno' AND lida_em IS NULL AND personal_id = public.meu_personal_id();
+  ELSIF public.meu_aluno_id() IS NOT NULL THEN
+    UPDATE public.mensagens SET lida_em = now() WHERE aluno_id = public.meu_aluno_id() AND de = 'personal' AND lida_em IS NULL;
+  END IF;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.meu_personal_nome()
+ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public' AS $function$
+  SELECT nome FROM public.personal WHERE user_id = coalesce(public.meu_personal_id(), public._personal_do_aluno(public.meu_aluno_id()));
+$function$;
+
+CREATE OR REPLACE FUNCTION public.enviar_mensagem(p_aluno uuid, p_texto text, p_id uuid DEFAULT NULL::uuid, p_anexo text DEFAULT NULL::text)
+ RETURNS mensagens LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+DECLARE v_uid uuid := auth.uid(); v_de text; v_aluno uuid; v_m public.mensagens; v_nome text; v_txt text := trim(coalesce(p_texto,'')); v_tipo text; v_resumo text;
+BEGIN
+  IF v_uid IS NULL THEN RAISE EXCEPTION 'Sessão expirada.'; END IF;
+  IF public.eh_personal() THEN
+    v_de := 'personal'; v_aluno := p_aluno;
+    IF NOT public._aluno_meu(v_aluno) THEN RAISE EXCEPTION 'Aluno não encontrado.'; END IF;
+  ELSE
+    v_de := 'aluno'; v_aluno := public.meu_aluno_id();
+    IF v_aluno IS NULL OR (p_aluno IS NOT NULL AND p_aluno <> v_aluno) THEN RAISE EXCEPTION 'Você não tem permissão para fazer isso.'; END IF;
+  END IF;
+  IF p_anexo IS NOT NULL THEN
+    IF split_part(p_anexo, '/', 1) <> v_aluno::text OR NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = 'recados' AND name = p_anexo) THEN
+      RAISE EXCEPTION 'Arquivo não encontrado. Envie de novo.';
+    END IF;
+    v_tipo := CASE WHEN p_anexo ~ '\.(mp4|mov|webm)$' THEN 'video' ELSE 'foto' END;
+  END IF;
+  IF char_length(v_txt) = 0 AND p_anexo IS NULL THEN RAISE EXCEPTION 'Escreva o recado.'; END IF;
+  IF char_length(v_txt) > 500 THEN RAISE EXCEPTION 'A mensagem pode ter no máximo 500 caracteres.'; END IF;
+  IF p_id IS NOT NULL THEN
+    SELECT * INTO v_m FROM public.mensagens WHERE id = p_id AND aluno_id = v_aluno;
+    IF FOUND THEN RETURN v_m; END IF;
+  END IF;
+  IF (SELECT count(*) FROM public.tentativas WHERE chave = 'msg:' || v_uid AND em > now() - interval '15 minutes') >= 40 THEN
+    RAISE EXCEPTION 'Muitas mensagens seguidas. Espere alguns minutos.';
+  END IF;
+  INSERT INTO public.tentativas(chave) VALUES ('msg:' || v_uid);
+  INSERT INTO public.mensagens(id, aluno_id, de, texto, anexo, anexo_tipo) VALUES (coalesce(p_id, gen_random_uuid()), v_aluno, v_de, v_txt, p_anexo, v_tipo) RETURNING * INTO v_m;
+  v_resumo := CASE WHEN v_txt <> '' THEN left(v_txt, 200) WHEN v_tipo = 'video' THEN '🎥 Mandou um vídeo' ELSE '📷 Mandou uma foto' END;
+  SELECT nome INTO v_nome FROM public.alunos WHERE id = v_aluno;
+  IF v_de = 'personal' THEN
+    PERFORM public._disparar_push(public._contas_do_aluno(v_aluno), 'Mensagem do seu Personal 💬', v_resumo, './?aba=mensagens', 'msg');
+  ELSE
+    PERFORM public._disparar_push(ARRAY[v_m.personal_id], split_part(v_nome,' ',1) || ' 💬', v_resumo, './', 'msg-' || v_aluno);
+  END IF;
+  RETURN v_m;
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.salvar_anamnese(p_aluno uuid, p_dados jsonb)
+ RETURNS anamneses LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $function$
+DECLARE v_aluno uuid; v_por text; v_nasc date; v_sexo text; v_parq boolean[]; v_resp jsonb := '{}'; k text; v text; r public.anamneses;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sessão expirada.'; END IF;
+  IF public.eh_personal() THEN v_aluno := p_aluno; v_por := 'personal';
+    IF NOT public._aluno_meu(v_aluno) THEN RAISE EXCEPTION 'Aluno não encontrado.'; END IF;
+  ELSE v_aluno := public.meu_aluno_id(); v_por := 'aluno';
+    IF v_aluno IS NULL OR (p_aluno IS NOT NULL AND p_aluno <> v_aluno) THEN RAISE EXCEPTION 'Você não tem permissão para fazer isso.'; END IF;
+  END IF;
+  IF jsonb_typeof(p_dados) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'Respostas inválidas.'; END IF;
+  BEGIN v_nasc := nullif(p_dados->>'nascimento','')::date; EXCEPTION WHEN OTHERS THEN RAISE EXCEPTION 'Data de nascimento inválida.'; END;
+  IF v_nasc IS NOT NULL AND (v_nasc < '1920-01-01' OR v_nasc > current_date - interval '8 years') THEN RAISE EXCEPTION 'Data de nascimento inválida.'; END IF;
+  v_sexo := nullif(p_dados->>'sexo','');
+  IF v_sexo IS NOT NULL AND v_sexo NOT IN ('F','M') THEN RAISE EXCEPTION 'Sexo inválido.'; END IF;
+  IF jsonb_typeof(p_dados->'parq') = 'array' THEN
+    IF jsonb_array_length(p_dados->'parq') > 7 THEN RAISE EXCEPTION 'Respostas inválidas.'; END IF;
+    SELECT array_agg(x::boolean ORDER BY o) INTO v_parq FROM jsonb_array_elements_text(p_dados->'parq') WITH ORDINALITY AS t(x,o);
+  END IF;
+  FOREACH k IN ARRAY ARRAY['objetivo','lesoes','doencas','remedios','cirurgias','atividade','fuma','sono','obs'] LOOP
+    v := left(trim(coalesce(p_dados->>k,'')), 300);
+    IF v <> '' THEN v_resp := v_resp || jsonb_build_object(k, v); END IF;
+  END LOOP;
+  IF (p_dados->>'aceite') = 'true' THEN v_resp := v_resp || jsonb_build_object('aceite', true); END IF;
+  INSERT INTO public.anamneses(aluno_id, nascimento, sexo, parq, respostas, atualizado_em, atualizado_por)
+    VALUES (v_aluno, v_nasc, v_sexo, coalesce(v_parq,'{}'), v_resp, now(), v_por)
+    ON CONFLICT (aluno_id) DO UPDATE SET nascimento = EXCLUDED.nascimento, sexo = EXCLUDED.sexo, parq = EXCLUDED.parq,
+      respostas = EXCLUDED.respostas, atualizado_em = now(), atualizado_por = EXCLUDED.atualizado_por
+    RETURNING * INTO r;
+  IF v_por = 'aluno' AND true = ANY(coalesce(v_parq,'{}')) THEN
+    PERFORM public._disparar_push(ARRAY[r.personal_id], 'Anamnese: atenção ⚠️',
+      (SELECT split_part(nome,' ',1) FROM public.alunos WHERE id = v_aluno) || ' respondeu SIM em alguma pergunta de saúde. Veja antes do treino.', './', 'anamnese-' || v_aluno);
+  END IF;
+  RETURN r;
+END $function$;
+
+-- perfil do Personal logado (o app usa para saber se é admin)
+CREATE OR REPLACE FUNCTION public.meu_perfil_personal() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object('nome', nome, 'is_admin', is_admin) FROM public.personal WHERE user_id = (SELECT public.meu_personal_id());
+$$;
+
+-- ---------- administrador (etapa 3) ----------
+CREATE OR REPLACE FUNCTION public.admin_personais() RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.eh_admin() THEN RAISE EXCEPTION 'Só o administrador pode ver isso.'; END IF;
+  RETURN coalesce((SELECT jsonb_agg(x ORDER BY x->>'criado_em' DESC) FROM (
+    SELECT jsonb_build_object(
+      'user_id', p.user_id, 'nome', p.nome, 'email', u.email, 'criado_em', p.criado_em, 'ativo', p.ativo, 'is_admin', p.is_admin,
+      'email_ok', u.email_confirmed_at IS NOT NULL, 'ultimo_acesso', u.last_sign_in_at,
+      'alunos', (SELECT count(*) FROM public.alunos a WHERE a.personal_id = p.user_id),
+      'alunos_ativos', (SELECT count(*) FROM public.alunos a WHERE a.personal_id = p.user_id AND a.ativo),
+      'alunos_com_conta', (SELECT count(*) FROM public.vinculos v WHERE v.personal_id = p.user_id),
+      'treinos_montados', (SELECT count(*) FROM public.treinos t WHERE t.personal_id = p.user_id),
+      'treinos_feitos_30d', (SELECT count(*) FROM public.sessoes s WHERE s.personal_id = p.user_id AND s.status = 'feito' AND s.inicio > now() - interval '30 days'),
+      'ultimo_treino_aluno', (SELECT max(s.inicio) FROM public.sessoes s WHERE s.personal_id = p.user_id)
+    ) x FROM public.personal p JOIN auth.users u ON u.id = p.user_id) q), '[]'::jsonb);
+END $$;
+
+CREATE OR REPLACE FUNCTION public.admin_definir_ativo(p_personal uuid, p_ativo boolean) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT public.eh_admin() THEN RAISE EXCEPTION 'Só o administrador pode fazer isso.'; END IF;
+  IF p_personal = auth.uid() THEN RAISE EXCEPTION 'Você não pode bloquear a sua própria conta.'; END IF;
+  UPDATE public.personal SET ativo = coalesce(p_ativo, true) WHERE user_id = p_personal AND NOT is_admin;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Personal não encontrado.'; END IF;
+END $$;
+
+-- permissões
+DO $$ DECLARE f text;
+BEGIN
+  FOREACH f IN ARRAY ARRAY['public.meu_personal_id()','public.eh_personal()','public.eh_admin()','public._personal_do_aluno(uuid)','public._aluno_meu(uuid)',
+    'public._pasta_aluno_minha(text)','public.meu_perfil_personal()','public.admin_personais()','public.admin_definir_ativo(uuid, boolean)'] LOOP
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION ' || f || ' FROM PUBLIC, anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION ' || f || ' TO authenticated';
+  END LOOP;
+  REVOKE EXECUTE ON FUNCTION public._id_admin() FROM PUBLIC, anon, authenticated;
+  REVOKE EXECUTE ON FUNCTION public._trg_personal_id() FROM PUBLIC, anon, authenticated;
+  REVOKE EXECUTE ON FUNCTION public._trg_pre_aluno() FROM PUBLIC, anon, authenticated;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.enviar_pre_cadastro(p jsonb) RETURNS jsonb
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_h json; v_ip text; v_nome text; v_zap text; v_email text; v_idade int; v_dados jsonb; v_lesoes jsonb;
+  v_obj text; v_niv text; v_loc text; v_dias text; v_mod text; v_hor text;
+  v_sexo text; v_plano text; v_peso numeric; v_alt numeric; v_ch int; v_cm int; v_txt text;
+BEGIN
+  IF p IS NULL OR jsonb_typeof(p) <> 'object' THEN RETURN jsonb_build_object('erro','Preencha o formulário.'); END IF;
+  IF coalesce(p->>'site','') <> '' THEN RETURN jsonb_build_object('ok', true); END IF;
+  BEGIN v_h := current_setting('request.headers', true)::json; EXCEPTION WHEN others THEN v_h := NULL; END;
+  v_ip := coalesce(v_h->>'cf-connecting-ip', split_part(coalesce(v_h->>'x-forwarded-for',''), ',', 1), 'sem-ip');
+  DELETE FROM public.tentativas WHERE em < now() - interval '1 day';
+  IF (SELECT count(*) FROM public.tentativas WHERE chave = 'preip:' || v_ip AND em > now() - interval '1 hour') >= 3 THEN
+    RETURN jsonb_build_object('erro','Você já enviou alguns cadastros agora. Espere um pouco ou chame no WhatsApp.');
+  END IF;
+  IF (SELECT count(*) FROM public.pre_cadastros WHERE status = 'novo') >= 300 THEN
+    RETURN jsonb_build_object('erro','Não foi possível enviar agora. Tente mais tarde.');
+  END IF;
+  v_nome := btrim(regexp_replace(coalesce(p->>'nome',''), '\s+', ' ', 'g'));
+  v_zap := regexp_replace(coalesce(p->>'whatsapp',''), '\D', '', 'g');
+  IF v_zap ~ '^55[0-9]{10,11}$' THEN v_zap := substr(v_zap, 3); END IF;
+  v_email := lower(btrim(coalesce(p->>'email','')));
+  IF char_length(v_nome) < 2 OR char_length(v_nome) > 80 THEN RETURN jsonb_build_object('erro','Escreva seu nome.'); END IF;
+  IF v_zap !~ '^[0-9]{10,11}$' THEN RETURN jsonb_build_object('erro','WhatsApp com DDD, só números (ex.: 11 98765-4321).'); END IF;
+  IF v_email <> '' AND (char_length(v_email) > 120 OR v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$') THEN RETURN jsonb_build_object('erro','Confira o e-mail.'); END IF;
+  IF coalesce(p->>'idade','') ~ '^[0-9]{1,3}$' THEN v_idade := (p->>'idade')::int; IF v_idade < 10 OR v_idade > 100 THEN v_idade := NULL; END IF; END IF;
+  v_obj := p->>'objetivo'; v_niv := p->>'nivel'; v_loc := p->>'local'; v_dias := p->>'dias'; v_mod := coalesce(p->>'modalidade',''); v_hor := coalesce(p->>'horario','');
+  IF v_obj NOT IN ('hipertrofia','emagrecimento','forca','saude') THEN RETURN jsonb_build_object('erro','Escolha o seu objetivo.'); END IF;
+  IF v_niv NOT IN ('iniciante','intermediario','avancado') THEN RETURN jsonb_build_object('erro','Conte se você já treina.'); END IF;
+  IF v_loc NOT IN ('academia','casa_eq','casa') THEN RETURN jsonb_build_object('erro','Escolha onde quer treinar.'); END IF;
+  IF v_dias NOT IN ('1','2','3','4','5','6') THEN RETURN jsonb_build_object('erro','Escolha quantos dias por semana.'); END IF;
+  IF v_mod NOT IN ('','presencial','online','tanto_faz') OR v_hor NOT IN ('','manha','tarde','noite') THEN RETURN jsonb_build_object('erro','Confira as escolhas.'); END IF;
+  IF coalesce(p->>'aceite','') <> 'true' THEN RETURN jsonb_build_object('erro','Marque a autorização de contato para enviar.'); END IF;
+  -- campos do site da consultoria (todos opcionais)
+  v_sexo := coalesce(p->>'sexo',''); v_plano := coalesce(p->>'plano','');
+  IF v_sexo NOT IN ('','f','m') OR v_plano NOT IN ('','mensal','trimestral','treino_mensal','treino_trimestral') THEN RETURN jsonb_build_object('erro','Confira as escolhas.'); END IF;
+  v_txt := replace(coalesce(p->>'peso',''), ',', '.');
+  IF v_txt ~ '^[0-9]{2,3}(\.[0-9])?$' THEN v_peso := v_txt::numeric; IF v_peso < 30 OR v_peso > 300 THEN v_peso := NULL; END IF; END IF;
+  v_txt := replace(coalesce(p->>'altura',''), ',', '.');
+  IF v_txt ~ '^[0-9](\.[0-9]{1,2})?$' THEN v_alt := round(v_txt::numeric * 100); ELSIF v_txt ~ '^[0-9]{3}$' THEN v_alt := v_txt::numeric; END IF;
+  IF v_alt < 120 OR v_alt > 230 THEN v_alt := NULL; END IF;
+  IF coalesce(p->>'corpo_hoje','') ~ '^[1-6]$' THEN v_ch := (p->>'corpo_hoje')::int; END IF;
+  IF coalesce(p->>'corpo_meta','') ~ '^[1-6]$' THEN v_cm := (p->>'corpo_meta')::int; END IF;
+  SELECT coalesce(jsonb_agg(x), '[]') INTO v_lesoes FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p->'lesoes') = 'array' THEN p->'lesoes' ELSE '[]' END) x
+   WHERE x IN ('ombro','joelho','lombar','punho','quadril','tornozelo','pescoco');
+  v_dados := jsonb_build_object('objetivo', v_obj, 'nivel', v_niv, 'local', v_loc, 'dias', v_dias, 'modalidade', v_mod, 'horario', v_hor, 'lesoes', v_lesoes,
+    'saude', left(btrim(coalesce(p->>'saude','')), 300), 'mensagem', left(btrim(coalesce(p->>'mensagem','')), 500))
+    || jsonb_strip_nulls(jsonb_build_object('sexo', nullif(v_sexo,''), 'plano', nullif(v_plano,''), 'peso', v_peso, 'altura', v_alt,
+         'corpo_hoje', v_ch, 'corpo_meta', v_cm, 'dificuldade', nullif(left(btrim(coalesce(p->>'dificuldade','')), 300), ''),
+         'origem', CASE WHEN p->>'origem' = 'consultoria' THEN 'consultoria' END,
+         'diagnostico', nullif(left(btrim(coalesce(p->>'diagnostico','')), 3000), '')));
+  INSERT INTO public.tentativas(chave) VALUES ('preip:' || v_ip);
+  -- o site da consultoria e o /cadastro/ são do administrador (Danilo)
+  INSERT INTO public.pre_cadastros(nome, whatsapp, email, idade, dados, personal_id) VALUES (v_nome, v_zap, v_email, v_idade, v_dados, public._id_admin());
+  PERFORM public._disparar_push(ARRAY[public._id_admin()], 'Novo pré-cadastro 🙋',
+    left(split_part(v_nome,' ',1) || ' quer treinar: ' || CASE v_obj WHEN 'hipertrofia' THEN 'hipertrofia' WHEN 'emagrecimento' THEN 'emagrecimento' WHEN 'forca' THEN 'força' ELSE 'saúde e condicionamento' END ||
+      CASE v_mod WHEN 'presencial' THEN ' · presencial' WHEN 'online' THEN ' · consultoria online' ELSE '' END ||
+      CASE v_plano WHEN 'mensal' THEN ' · treino + nutri mensal' WHEN 'trimestral' THEN ' · treino + nutri trimestral' WHEN 'treino_mensal' THEN ' · só treino mensal' WHEN 'treino_trimestral' THEN ' · só treino trimestral' ELSE '' END, 200), './?aba=interessados', 'precadastro');
+  RETURN jsonb_build_object('ok', true);
+END $$;
+
+
+-- índice da chave estrangeira (advisor)
+CREATE INDEX IF NOT EXISTS pre_cadastros_aluno ON public.pre_cadastros(aluno_id);

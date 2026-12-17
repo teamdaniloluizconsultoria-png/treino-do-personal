@@ -1,5 +1,5 @@
 // Treino do Dia — monta os treinos de um aluno com IA (Claude), a partir da ficha de treino.
-// Chamada pelo app do Personal (verify_jwt = true). Só o Personal (linha em public.personal) pode usar.
+// Chamada pelo app do Personal (verify_jwt = true). Só o administrador (personal.is_admin) pode usar.
 // A chave da Anthropic fica no segredo ANTHROPIC_API_KEY do Supabase (nunca no app nem no repositório).
 // Não envia o nome do aluno: só a ficha (objetivo, nível, dias, local, equipamentos, lesões e o texto do Personal)
 // e a lista de exercícios da biblioteca. A IA escolhe só exercícios da lista; o app mostra a prévia para o Personal editar.
@@ -142,8 +142,9 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     auth: { persistSession: false }, global: { headers: { Authorization: auth } },
   });
-  const { data: eu } = await sb.from("personal").select("user_id").maybeSingle();
-  if (!eu) return resp({ erro: "Só o Personal pode montar treinos." }, 403);
+  // vários Personais (2026-12-17): a IA é só do administrador (Danilo); os outros montam pelas regras no app
+  const { data: adm } = await sb.rpc("eh_admin");
+  if (adm !== true) return resp({ erro: "A montagem com IA é só do administrador. Monte pelas regras." }, 403);
 
   const chave = Deno.env.get("ANTHROPIC_API_KEY");
   if (!chave) return resp({ erro: "sem_chave" }, 503);

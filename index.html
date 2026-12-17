@@ -212,7 +212,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac);box-
 .it .tx b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it .tx span{display:block;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .it .go{color:var(--mut);font-size:18px;flex:0 0 auto}
-.it .av{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--ac-soft);color:var(--ac-ink);display:flex;align-items:center;justify-content:center;font:700 15px var(--font-disp)}
+.it .av,.av-p{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--ac-soft);color:var(--ac-ink);display:flex;align-items:center;justify-content:center;font:700 15px var(--font-disp)}
 .it .em{flex:0 0 auto;font-size:20px}
 .cmt{font-size:13.5px;margin-top:6px;padding:8px 10px;border-radius:12px;background:var(--sf-fill);white-space:pre-wrap;word-break:break-word}
 
@@ -1202,7 +1202,7 @@ const DBDemo={
     if(!s)throw new Error('Sessão expirada. Entre de novo.');
     if(!s.conta_id||!B.contas.some(c=>c.id===s.conta_id)){guardarSessao(null);throw new Error('Sua sessão terminou. Entre de novo com e-mail e senha.')}
     fecharAbandonadas(B);
-    if(s.papel==='personal')return copia({personal:B.personal,alunos:B.alunos.map(a=>{const c=B.contas.find(x=>x.aluno_id===a.id);return Object.assign({},a,{conta_email:c?c.email:null,conta_ok:c?c.confirmado:false})}),modelos:B.modelos,exercicios:B.exercicios,treinos:B.treinos,itens:B.itens,sessoes:B.sessoes,series:B.series,avaliacoes:B.avaliacoes,mensagens:B.mensagens,anamneses:B.anamneses,cobrancas:B.cobrancas,pagamentos:B.pagamentos,fichas:B.fichas||[],preCadastros:B.pre||[]});
+    if(s.papel==='personal')return copia({personal:Object.assign({},B.personal,{is_admin:!window.__naoAdmin}),alunos:B.alunos.map(a=>{const c=B.contas.find(x=>x.aluno_id===a.id);return Object.assign({},a,{conta_email:c?c.email:null,conta_ok:c?c.confirmado:false})}),modelos:B.modelos,exercicios:B.exercicios,treinos:B.treinos,itens:B.itens,sessoes:B.sessoes,series:B.series,avaliacoes:B.avaliacoes,mensagens:B.mensagens,anamneses:B.anamneses,cobrancas:B.cobrancas,pagamentos:B.pagamentos,fichas:B.fichas||[],preCadastros:B.pre||[]});
     const a=B.alunos.find(x=>x.id===s.aluno_id);
     if(!a||!a.ativo){guardarSessao(null);throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
     const trs=B.treinos.filter(t=>t.aluno_id===a.id),tids=trs.map(t=>t.id);
@@ -1432,6 +1432,16 @@ const DBDemo={
   },
   async marcarPre(id,dados){exigePersonal();const B=Mock.base(),x=(B.pre||[]).find(y=>y.id===id);if(!x)throw new Error('Pré-cadastro não encontrado.');if(dados.status&&!PRE_OPC.status[dados.status])throw new Error('Situação inválida.');Object.assign(x,dados);Mock.salvar()},
   async apagarPre(id){exigePersonal();const B=Mock.base();B.pre=(B.pre||[]).filter(y=>y.id!==id);Mock.salvar()},
+  /* administrador: na demonstração, uma lista fictícia de Personais */
+  async adminPersonais(){
+    exigePersonal();if(window.__naoAdmin)throw new Error('Só o administrador pode ver isso.');const B=Mock.base();
+    B.outrosPersonais=B.outrosPersonais||[{user_id:'p-demo-1',nome:'Personal Exemplo',email:'exemplo@exemplo.com',criado_em:new Date(Date.now()-864e6).toISOString(),ativo:true,is_admin:false,email_ok:true,ultimo_acesso:new Date(Date.now()-36e5*5).toISOString(),alunos:3,alunos_ativos:3,alunos_com_conta:2,treinos_montados:7,treinos_feitos_30d:11,ultimo_treino_aluno:new Date(Date.now()-36e5*20).toISOString()}];
+    const eu={user_id:'eu',nome:B.personal.nome||'Personal',email:'personal@exemplo.com',criado_em:new Date(Date.now()-864e7).toISOString(),ativo:true,is_admin:true,email_ok:true,ultimo_acesso:new Date().toISOString(),
+      alunos:B.alunos.length,alunos_ativos:B.alunos.filter(a=>a.ativo).length,alunos_com_conta:B.contas.filter(c=>c.aluno_id).length,treinos_montados:B.treinos.length,
+      treinos_feitos_30d:B.sessoes.filter(x=>x.status==='feito'&&Date.now()-new Date(x.inicio)<30*864e5).length,ultimo_treino_aluno:(B.sessoes.map(x=>x.inicio).sort().pop()||null)};
+    Mock.salvar();return copia([eu].concat(B.outrosPersonais));
+  },
+  async adminDefinirAtivo(id,ativo){exigePersonal();const B=Mock.base(),p=(B.outrosPersonais||[]).find(x=>x.user_id===id);if(!p)throw new Error('Personal não encontrado.');p.ativo=!!ativo;Mock.salvar()},
   async montarComIA(){exigePersonal();const e=new Error('Na demonstração a IA não está ligada: montei com as regras.');e.semIA=true;throw e},
   async salvarFicha(alunoId,f){
     exigePersonal();await espera(60);const B=Mock.base();if(!B.alunos.find(a=>a.id===alunoId))throw new Error('Aluno não encontrado.');
@@ -1539,9 +1549,10 @@ const DBSupa={
     /* sem internet: nem tenta o banco, abre com o que ficou guardado */
     if(!navigator.onLine){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}}
     let p,v;
-    try{[p,v]=await comPrazo(Promise.all([sb.from('personal').select('user_id').eq('user_id',u.id).maybeSingle(),sb.from('vinculos').select('aluno_id').eq('user_id',u.id).maybeSingle()]),lerOffline(u.id)?8000:0)}
+    try{[p,v]=await comPrazo(Promise.all([sb.from('personal').select('user_id,ativo').eq('user_id',u.id).maybeSingle(),sb.from('vinculos').select('aluno_id').eq('user_id',u.id).maybeSingle()]),lerOffline(u.id)?8000:0)}
     catch(e){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}throw e}
     if(p.error||v.error){const er=p.error||v.error;if(ehRede(er)){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}}throw erroBanco(er)}
+    if(p.data&&p.data.ativo===false){await sb.auth.signOut();SUPA_SES=null;throw new Error('Seu acesso de Personal está bloqueado. Fale com o administrador do app.')}
     if(p.data)SUPA_SES={papel:'personal',aluno_id:null,conta_id:u.id,email};
     else if(v.data){
       const a=await sb.from('alunos').select('id').eq('id',v.data.aluno_id).maybeSingle();
@@ -1642,7 +1653,7 @@ const DBSupa={
     if(s.papel==='aluno'&&!navigator.onLine){const c=lerOffline(s.conta_id);if(c){c.d._offline=true;return c.d}}
     try{
       const q={
-        ex:todas(()=>sb.from('exercicios').select('id,nome,grupo,midia_url,dica').order('nome')),
+        ex:todas(()=>sb.from('exercicios').select('id,nome,grupo,midia_url,dica,personal_id').order('nome')),
         tr:todas(()=>sb.from('treinos').select('id,aluno_id,modelo_id,nome,foco,obs,ordem,dias').order('ordem')),
         it:todas(()=>sb.from('treino_itens').select('id,treino_id,exercicio_id,ordem,series,reps,carga,descanso,metodo,obs').order('ordem')),
         se:todas(()=>sb.from('sessoes').select('id,aluno_id,treino_id,treino_nome,inicio,fim,status,esforco,comentario,dor,dor_locais').order('inicio',{ascending:false})),
@@ -1653,7 +1664,7 @@ const DBSupa={
       };
       if(s.papel==='personal'){
         q.al=sb.rpc('alunos_do_personal').then(ok);
-        q.pe=sb.from('personal').select('nome').eq('user_id',s.conta_id).maybeSingle().then(ok);
+        q.pe=sb.rpc('meu_perfil_personal').then(ok);
         q.mo=todas(()=>sb.from('modelos').select('id,nome,obs,criado_em').order('nome'));
         q.cb=todas(()=>sb.from('cobrancas').select('aluno_id,valor,dia_vencimento,telefone,desde,ativo,obs').order('aluno_id'));
         q.pc=todas(()=>sb.from('pre_cadastros').select('id,criado_em,nome,whatsapp,email,idade,dados,status,aluno_id').order('criado_em',{ascending:false}));
@@ -1665,7 +1676,7 @@ const DBSupa={
       }
       const k=Object.keys(q),v=await comPrazo(Promise.all(k.map(x=>q[x])),s.papel==='aluno'&&lerOffline(s.conta_id)?12000:0),r={};k.forEach((x,i)=>r[x]=v[i]);
       if(s.papel==='aluno'&&!r.al.length){await sb.auth.signOut();SUPA_SES=null;limparOffline();throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
-      const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||'')},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
+      const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||''),is_admin:s.papel==='personal'&&!!(r.pe&&r.pe.is_admin)},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
         sessoes:r.se.map(x=>Object.assign({},x,{dor_locais:x.dor_locais||[]})),series:r.sr.map(numSerie),avaliacoes:r.av.map(numAvaliacao),mensagens:r.ms,
         anamneses:r.an,cobrancas:(r.cb||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),pagamentos:(r.pg||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),fichas:r.fi||[],preCadastros:r.pc||[]};
       if(s.papel==='aluno')guardarOffline(s,dados);
@@ -1773,7 +1784,7 @@ const DBSupa={
     if(!/^(image|video)\//.test(file.type))throw new Error('Escolha um GIF, imagem ou vídeo.');
     if(file.size>15*1024*1024)throw new Error('O arquivo pode ter até 15 MB. Se for maior, cole um link do YouTube ou do Drive.');
     const ext=(file.name.split('.').pop()||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||(file.type.split('/')[1]||'bin');
-    const caminho='exercicios/'+novoId()+'.'+ext;
+    const caminho=SUPA_SES.conta_id+'/'+novoId()+'.'+ext;
     ok(await sb.storage.from('midias').upload(caminho,file,{contentType:file.type,upsert:false,cacheControl:'31536000'}));
     return sb.storage.from('midias').getPublicUrl(caminho).data.publicUrl;
   },
@@ -1835,6 +1846,8 @@ const DBSupa={
   async marcarPre(id,dados){if(dados.status&&!PRE_OPC.status[dados.status])throw new Error('Situação inválida.');ok(await sb.from('pre_cadastros').update(dados).eq('id',id))},
   async apagarPre(id){ok(await sb.from('pre_cadastros').delete().eq('id',id))},
   /* IA (Edge Function montar-treino): devolve {treinos:[{nome,foco,obs,dias,itens:[{exercicio_id,series,reps,descanso,metodo,obs}]}], comentario} */
+  async adminPersonais(){return ok(await sb.rpc('admin_personais'))||[]},
+  async adminDefinirAtivo(id,ativo){ok(await sb.rpc('admin_definir_ativo',{p_personal:id,p_ativo:!!ativo}))},
   async montarComIA(ficha){
     const r=await sb.functions.invoke('montar-treino',{body:{ficha}});
     if(!r.error)return r.data;
@@ -2445,7 +2458,7 @@ function vPAluno(){
   const trs=treinosDe(a.id),fi=fichaDe(a.id);
   h+='<div class="card ficha"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ico-c" aria-hidden="true">'+ic('prancheta')+'</span><div style="min-width:0;flex:1"><b>Montar treino automático</b><div class="mut sm-t" style="margin-top:2px">'+
      (fi?esc(fichaResumo(fi)):'Preencha a ficha (objetivo, nível, dias, local e lesões) e o app monta os treinos para você ajustar.')+'</div>'+(fi&&fi.obs?'<div class="cmt" style="margin-top:6px">'+esc(fi.obs)+'</div>':'')+'</div></div>'+
-     '<div class="btns"><button class="b sm p" data-act="montarTreino" data-id="'+esc(a.id)+'">'+(fi?'Montar com IA':'Preencher ficha')+'</button>'+(fi?'<button class="b sm" data-act="editarFicha" data-id="'+esc(a.id)+'">Editar ficha</button>':'')+'</div></div>';
+     '<div class="btns"><button class="b sm p" data-act="montarTreino" data-id="'+esc(a.id)+'">'+(fi?(ehAdmin()?'Montar com IA':'Montar treino'):'Preencher ficha')+'</button>'+(fi?'<button class="b sm" data-act="editarFicha" data-id="'+esc(a.id)+'">Editar ficha</button>':'')+'</div></div>';
   if(!trs.length)h+='<div class="card empty"><span class="ic">'+ic('prancheta')+'</span>'+esc(primeiroNome(a.nome))+' ainda não tem treino. Monte o primeiro, use um modelo ou copie de outro aluno.</div>';
   h+=cardsTreinos(trs);
   h+='<div class="btns" style="margin-top:4px"><button class="b p" data-act="novoTreino" data-id="'+esc(a.id)+'">+ Novo treino</button><button class="b" data-act="aplicarModelo" data-id="'+esc(a.id)+'">Usar um modelo</button><button class="b" data-act="copiarDe" data-id="'+esc(a.id)+'">Copiar de outro aluno</button>'+
@@ -2693,6 +2706,7 @@ function montarTreinos(aid,f,seed){
 }
 /* monta com IA; se a IA não estiver disponível, monta com as regras e avisa */
 async function montarIAouRegras(aid,ficha){
+  if(!ehAdmin()){U.gerado={aid,ficha,seed:1,ia:false,plano:montarTreinos(aid,ficha,1)};sheetGerado();return}
   try{
     const r=await DB.montarComIA(ficha);
     const plano=(r.treinos||[]).filter(t=>t.itens.every(i=>exDe(i.exercicio_id))).map(t=>({id:novoId(),nome:t.nome,foco:t.foco,obs:t.obs,dias:t.dias,
@@ -2726,8 +2740,9 @@ function sheetFicha(aid,novo){
     '<div class="fx-t">Prioridade</div>'+radios('foco')+
     '<label class="w" style="display:block;margin-top:14px">Informações importantes<textarea id="fx-obs" maxlength="300" data-chg="fxObs" placeholder="Ex.: em casa só tem barra de 30 kg, barra fixa e bike; hérnia L4-L5 liberada">'+esc(f.obs||'')+'</textarea></label>'+
     '<div class="mut sm-t" style="margin-top:4px">Se escrever os equipamentos aqui (halter, barra, barra fixa, elástico, bike…), o app marca sozinho em “O que tem em casa?”. O resto do texto fica guardado para você consultar.</div>'+
-    '<button class="b p w" type="submit" style="margin-top:14px" data-aguarde="A IA está montando… (até 1 minuto)">'+ic('prancheta')+' Salvar e montar com IA</button>'+
-    '<button class="b w" type="button" data-act="montarRegras" data-id="'+esc(aid)+'" style="margin-top:8px">Montar só com as regras (grátis, na hora)</button>'+
+    (ehAdmin()?'<button class="b p w" type="submit" style="margin-top:14px" data-aguarde="A IA está montando… (até 1 minuto)">'+ic('prancheta')+' Salvar e montar com IA</button>'+
+    '<button class="b w" type="button" data-act="montarRegras" data-id="'+esc(aid)+'" style="margin-top:8px">Montar só com as regras (grátis, na hora)</button>'
+    :'<button class="b p w" type="submit" style="margin-top:14px">'+ic('prancheta')+' Salvar e montar o treino</button>')+
     '<button class="b w" type="button" data-act="soSalvarFicha" data-id="'+esc(aid)+'" style="margin-top:8px">Só salvar a ficha</button></form>');
 }
 function lerFicha(){
@@ -3239,6 +3254,9 @@ function pushSuportado(){return'serviceWorker'in navigator&&'PushManager'in wind
 function ehIOS(){return/iphone|ipad|ipod/i.test(navigator.userAgent)}
 function instalado(){return(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 function pushLigado(){try{return localStorage.getItem(LS.push)==='1'&&'Notification'in window&&Notification.permission==='granted'}catch(e){return false}}
+/* vários Personais (2026-12-17): o Danilo é o administrador; os outros Personais não usam a IA nem mudam a biblioteca comum */
+const ehAdmin=()=>SES&&SES.papel==='personal'&&!!(D&&D.personal&&D.personal.is_admin);
+const exComum=e=>!!e&&!e.personal_id;
 function vAjustes(){
   const P=SES.papel==='personal',nome=P?(D.personal.nome||'Personal'):((D.alunos[0]||{}).nome||'');
   const linha=(icone,tit,sub,dir,attrs,cls)=>'<'+(attrs?'button':'div')+' class="rw"'+(attrs||'')+'><span class="ico-c'+(cls?' '+cls:'')+'" aria-hidden="true">'+ic(icone)+'</span><span class="tx"><b>'+tit+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</span>'+(dir||'')+'</'+(attrs?'button':'div')+'>';
@@ -3256,6 +3274,7 @@ function vAjustes(){
     if(on)h+='<div class="rw-n"><button class="b sm" data-act="testarPush">Enviar teste</button> <button class="b sm" data-act="desligarPush">Desligar</button></div>'}
   if(DB.modo==='demo')h+='<div class="rw-n mut sm-t">Na demonstração o aviso de teste aparece só neste celular.</div>';
   h+='</div>';
+  if(P&&ehAdmin())h+='<div class="sec-t">Administrador</div><div class="card grp">'+linha('alunos','Personais','Quem usa o app, alunos e uso de cada um',seta,' data-act="adminPersonais"')+'</div>';
   h+='<div class="sec-t">App</div><div class="card grp">';
   if(P)h+=linha('cronometro','Cronômetro de intervalos','HIIT, Tabata, circuito e EMOM',seta,' data-act="cronometro"');
   const esc2=temaAtual()==='dark';
@@ -3342,6 +3361,7 @@ function sheetAluno(id){
     (id?'<div style="text-align:center;margin-top:8px"><button type="button" class="link-b" data-act="novoCodigo" data-id="'+esc(id)+'">Gerar novo código de acesso</button></div>':'')+'</form>');
 }
 function sheetExercicio(id,depois,rasc){
+  if(id&&!rasc&&exComum(exDe(id))&&!ehAdmin())return sheetExComum(id);
   const e=rasc||(id?exDe(id):{nome:'',grupo:U.grupo||'',midia_url:'',dica:''});
   U.midiaEdit=e.midia_url||'';
   const anims=Object.keys(ANIM);
@@ -3358,6 +3378,28 @@ function sheetExercicio(id,depois,rasc){
     '<label class="w">Dica de execução<textarea id="fe-dica" maxlength="500" placeholder="Ex.: cotovelos parados ao lado do corpo">'+esc(e.dica||'')+'</textarea></label>'+
     '</div><button class="b p w" type="submit" style="margin-top:12px">Salvar</button>'+
     (id?'<div style="text-align:center;margin-top:8px"><button type="button" class="link-b" style="color:var(--bad-ink)" data-act="apagarExercicio" data-id="'+esc(id)+'">Apagar exercício</button></div>':'')+'</form>');
+}
+/* painel do administrador: Personais que usam o app (só o Danilo) */
+async function sheetPersonais(){
+  const lst=await DB.adminPersonais();U.adminLst=lst;
+  const quando=d=>d?dm(d):'nunca';
+  const tot=lst.filter(p=>!p.is_admin).length,at=lst.filter(p=>!p.is_admin&&p.ativo).length;
+  let h='<div class="mut sm-t" style="margin:0 0 12px">'+plural(tot,'Personal','Personais')+' além de você · '+at+' com acesso liberado. Você não vê os alunos dos outros, só os números.</div><div class="lst">';
+  h+=lst.map(p=>'<div class="card" style="margin:0 0 10px"><div class="row" style="flex-wrap:nowrap;gap:10px"><span class="av-p" aria-hidden="true">'+esc(iniciais(p.nome||p.email||'?'))+'</span><div style="min-width:0;flex:1"><b>'+esc(p.nome||'(sem nome)')+'</b>'+
+    (p.is_admin?' <span class="tag ac">Você · admin</span>':p.ativo?' <span class="tag ok">Ativo</span>':' <span class="tag bad">Bloqueado</span>')+
+    '<div class="mut sm-t" style="overflow-wrap:anywhere">'+esc(p.email||'')+(p.email_ok?'':' · falta confirmar o e-mail')+'</div></div></div>'+
+    '<div class="mut sm-t" style="margin-top:8px;line-height:1.6">Desde '+esc(dmy(p.criado_em))+' · último acesso: '+esc(quando(p.ultimo_acesso))+'<br>'+
+    '<b>'+p.alunos+'</b> '+(p.alunos==1?'aluno':'alunos')+' ('+p.alunos_com_conta+' com conta) · <b>'+p.treinos_montados+'</b> treinos montados<br>'+
+    '<b>'+p.treinos_feitos_30d+'</b> treinos feitos pelos alunos em 30 dias · último: '+esc(quando(p.ultimo_treino_aluno))+'</div>'+
+    (p.is_admin?'':'<div class="btns" style="margin-top:8px"><button class="b sm'+(p.ativo?' bad':'')+'" data-act="adminAtivo" data-id="'+esc(p.user_id)+'" data-v="'+(p.ativo?'0':'1')+'">'+(p.ativo?'Bloquear acesso':'Liberar acesso')+'</button></div>')+'</div>').join('');
+  abrirSheet('Personais',h+'</div>');
+}
+/* exercício da biblioteca comum, visto por outro Personal: só olha e pode criar uma cópia sua */
+function sheetExComum(id){
+  const e=exDe(id);if(!e)return;
+  abrirSheet(e.nome,'<div class="cmt" style="margin:0 0 12px">'+ic('haltere')+' Este exercício é da biblioteca comum do app. Você pode usar nos treinos, mas não pode mudar. Quer outro jeito? Crie uma cópia sua.</div>'+
+    '<div class="mut sm-t">Grupo: <b>'+esc(e.grupo)+'</b></div>'+(e.dica?'<p class="mut sm-t" style="margin:8px 0 0">'+esc(e.dica)+'</p>':'')+
+    '<button class="b p w" style="margin-top:14px" data-act="copiarExComum" data-id="'+esc(id)+'">Criar uma cópia minha</button>');
 }
 function previaMidia(){
   const u=U.midiaEdit;
@@ -3722,7 +3764,7 @@ const ACT={
       toast('Aluno criado com a ficha de treino! Código: '+a.codigo);sheetFicha(a.id);
     })},
   montarTreino:el=>{const aid=el.dataset.id,fi=fichaDe(aid);if(!fi){sheetFicha(aid);return}
-    el.disabled=true;const t=el.textContent;el.textContent='A IA está montando…';return rodar(async()=>{try{await montarIAouRegras(aid,fi)}finally{el.disabled=false;el.textContent=t}})},
+    el.disabled=true;const t=el.textContent;el.textContent=ehAdmin()?'A IA está montando…':'Montando…';return rodar(async()=>{try{await montarIAouRegras(aid,fi)}finally{el.disabled=false;el.textContent=t}})},
   montarRegras:el=>rodar(async()=>{const aid=el.dataset.id;const x=await DB.salvarFicha(aid,lerFicha());await recarregar();U.gerado={aid,ficha:x.dados,seed:1,ia:false,plano:montarTreinos(aid,x.dados,1)};sheetGerado()}),
   outraVersaoIA:el=>{const g=U.gerado;if(!g)return;el.disabled=true;el.textContent='A IA está montando outra versão…';return rodar(async()=>{try{await montarIAouRegras(g.aid,g.ficha)}finally{el.disabled=false}})},
   editarFicha:el=>sheetFicha(el.dataset.id),
@@ -3830,6 +3872,11 @@ const ACT={
   grupo:el=>{limEx.editarExercicio=0;U.grupo=el.dataset.v;render()},
   novoExercicio:()=>sheetExercicio(null),
   editarExercicio:el=>sheetExercicio(el.dataset.id),
+  adminPersonais:()=>rodar(sheetPersonais),
+  adminAtivo:el=>{const id=el.dataset.id,lib=el.dataset.v==='1',p=(U.adminLst||[]).find(x=>x.user_id===id);if(!p)return;
+    const fz=()=>rodar(async()=>{await DB.adminDefinirAtivo(id,lib);await sheetPersonais();toast(lib?'Acesso liberado':'Acesso bloqueado')});
+    if(lib)return fz();showMsg('Bloquear o acesso de '+(p.nome||p.email)+'? Os dados dele ficam guardados e você pode liberar de novo.',fz,'Bloquear')},
+  copiarExComum:el=>{const e=exDe(el.dataset.id);if(!e)return;fecharSheet();setTimeout(()=>sheetExercicio(null,'',{nome:(e.nome+' (meu)').slice(0,80),grupo:e.grupo,midia_url:e.midia_url||'',dica:e.dica||''}),0)},
   apagarExercicio:el=>{const e=exDe(el.dataset.id);showMsg('Apagar '+e.nome+' da biblioteca?',()=>rodar(async()=>{await DB.apagarExercicio(e.id);fecharSheet();await recarregar();toast('Exercício apagado')}),'Apagar')},
   midiaLimpar:()=>{U.midiaEdit='';const u=$('#fe-url');if(u)u.value='';$('#fe-prev').innerHTML=previaMidia()},
   midiaAnim:el=>{U.midiaEdit='anim:'+el.dataset.v;const u=$('#fe-url');if(u)u.value='';$('#fe-prev').innerHTML=previaMidia()},

@@ -2,7 +2,7 @@
    1) Guarda o app no celular para abrir sem internet (a página vem sempre da internet
       quando dá; o que ficou guardado só é usado quando ela falha ou demora mais de 6 s).
    2) Avisos push (treino concluído, recados, lembretes, treino atualizado). */
-var VERSAO = 'treino-dia-v2';
+var VERSAO = 'treino-dia-v3';
 var FOTOS = 'treino-dia-fotos-v1';
 var APP = ['./', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
@@ -48,7 +48,9 @@ self.addEventListener('fetch', function(e){
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin === self.location.origin) {
-    if (req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname)) {
+    /* só a página do app (raiz) entra no cache; as outras páginas do site (consultoria, termos, para-personais…) vão direto */
+    var raiz = new URL('./', self.location).pathname;
+    if (url.pathname === raiz || url.pathname === raiz + 'index.html') {
       e.respondWith(paginaDaRede(req).catch(function(){
         return caches.match('./', { cacheName: VERSAO }).then(function(r){ return r || fetch(req); });
       }));

@@ -380,6 +380,10 @@ body.drawer-on{overflow:hidden}
 .tut-it img{width:96px;height:96px;object-fit:cover;border-radius:12px;background:var(--ac-soft)}
 .tut-it b{display:block}
 .tut-it span{display:block;color:var(--mut);font-size:13.5px;margin-top:2px}
+.aceite{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;margin:10px 0 2px;font-size:14px;font-weight:500;line-height:1.4;cursor:pointer;color:var(--tx)}
+.aceite input[type=checkbox]{-webkit-appearance:checkbox;appearance:checkbox;width:22px!important;height:22px!important;min-height:0!important;flex:0 0 22px;margin:0!important;padding:0!important;border:0;box-shadow:none;background:none;accent-color:var(--ac)}
+.rod-termos a{color:inherit}
+.aceite a{color:var(--ac-ink);font-weight:600}
 .tut-vid{width:100%;max-height:68vh;border-radius:16px;background:#000;display:block}
 .link-box{font:600 14px var(--font-sans);word-break:break-all;background:var(--ac-soft);color:var(--ac-ink);border-radius:12px;padding:10px 12px;margin-top:8px}
 .sheet-bg{position:absolute;inset:0;background:rgba(10,12,16,.45);animation:fadeIn .2s ease}
@@ -650,7 +654,9 @@ const CFG={
   SUPABASE_URL:'https://yzhuxcjvjoofonzehgog.supabase.co',
   SUPABASE_KEY:'sb_publishable_JjWMkth-TBenAyQTntMLkA_SzYcWis_',      /* chave publishable (pública por natureza) */
   VAPID_PUBLIC_KEY:'',  /* chave pública dos avisos push (a privada fica só no Vault) */
-  NOME_PERSONAL:'Danilo'   /* aparece na página pública de pré-cadastro */
+  NOME_PERSONAL:'Danilo',   /* aparece na página pública de pré-cadastro */
+  SUPORTE_ZAP:'17996477607', /* WhatsApp do suporte (o Danilo), no Menu dos outros Personais */
+  TERMOS_VERSAO:'2026-12-18' /* versão dos Termos de uso e da Política de privacidade aceita no cadastro */
 };
 /* Volta de um link de e-mail (confirmação ou senha nova): lido antes de o supabase-js limpar o endereço */
 const AUTH_RETORNO=(function(){
@@ -1242,7 +1248,7 @@ const DBDemo={
     return copia({personal:{nome:B.personal.nome},alunos:[alunoVisivel],modelos:[],exercicios:B.exercicios,treinos:trs,itens:its,sessoes:ses,series:B.series.filter(x=>sids.indexOf(x.sessao_id)>=0),
       avaliacoes:B.avaliacoes.filter(x=>x.aluno_id===a.id),mensagens:B.mensagens.filter(x=>x.aluno_id===a.id),anamneses:B.anamneses.filter(x=>x.aluno_id===a.id),cobrancas:[],pagamentos:[],fichas:[]});
   },
-  async salvarPerfil(nome){exigePersonal();const B=Mock.base();B.personal.nome=txt(nome,60,'o nome');Mock.salvar()},
+  async salvarPerfil(nome,zap){exigePersonal();const c=conferirPerfil(nome,zap);const B=Mock.base();B.personal.nome=c.nome;B.personal.whatsapp=c.zap;Mock.salvar()},
   async salvarAluno(a){
     exigePersonal();await espera(80);const B=Mock.base();
     const nome=txt(a.nome,80,'o nome',true);if(nome.length<2)throw new Error('Digite o nome do aluno.');
@@ -1477,9 +1483,16 @@ const DBDemo={
     p.ativo=true;p.aprovado_em=p.aprovado_em||new Date().toISOString();p.teste_ate=dias?iso(new Date(Date.now()+dias*864e5)):null;Mock.salvar()},
   async adminRecusar(id){exigePersonal();const B=Mock.base(),l=outrosPersonaisDemo(B),p=l.find(x=>x.user_id===id);if(!p||p.aprovado_em)throw new Error('Só dá para recusar um cadastro que ainda está esperando aprovação.');
     B.outrosPersonais=l.filter(x=>x!==p);B.contas=B.contas.filter(c=>c.id!==id);Mock.salvar()},
+  async apagarConta(conf){
+    if(String(conf||'').trim().toUpperCase()!=='APAGAR')throw new Error('Digite APAGAR para confirmar.');
+    const s=sessaoLocal();if(!s)throw new Error('Entre de novo.');
+    if(s.papel==='personal'){if(!window.__naoAdmin)throw new Error('O administrador não pode apagar a própria conta por aqui.');localStorage.removeItem(LS.demo)}
+    else{const B=Mock.base();B.contas=B.contas.filter(c=>c.id!==s.conta_id);Mock.salvar()}
+    guardarSessao(null);
+  },
   async registrarConvite(aid){exigePersonal();const a=Mock.base().alunos.find(x=>x.id===aid);if(a){a.convite_em=new Date().toISOString();Mock.salvar()}},
-  async criarContaPersonal(nome,zap,email,senha,senha2){
-    await espera(150);const c=conferirCadPersonal(nome,zap,email,senha,senha2);if(c.erro)return c;
+  async criarContaPersonal(nome,zap,email,senha,senha2,termos){
+    await espera(150);const c=conferirCadPersonal(nome,zap,email,senha,senha2,termos);if(c.erro)return c;
     const B=await prepararContas();
     if(B.contas.some(x=>x.email===c.email))return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
     const id=novoId();B.contas.push({id,email:c.email,hash:await hashSenha(c.email,senha),confirmado:false,papel:'personalNovo'});
@@ -1578,13 +1591,22 @@ async function inserirUmaVez(tabela,linha,colunas){
 async function todas(montar){let out=[],de=0;for(;;){const r=await montar().range(de,de+999);const d=ok(r);out=out.concat(d);if(d.length<1000)break;de+=1000}return out}
 let SUPA_SES=null;
 /* cadastro de Personal que ainda não abre o app */
+function conferirPerfil(nome,zap){
+  nome=String(nome||'').trim().replace(/\s+/g,' ');zap=String(zap||'').replace(/\D/g,'');
+  if(nome.length<2)throw new Error('Digite o seu nome.');if(nome.length>80)throw new Error('Nome muito grande (até 80 letras).');
+  if(zap&&(zap.length<10||zap.length>13))throw new Error('Digite o WhatsApp com DDD.');
+  return{nome,zap};
+}
 function msgCadastroPersonal(c){
   if(c.status==='pendente')return'Seu cadastro de Personal está esperando a aprovação do administrador do app. Você recebe uma mensagem no WhatsApp quando o acesso for liberado.';
   if(c.status==='vencido')return'Seu período de teste terminou'+(c.teste_ate?' em '+dmy(c.teste_ate):'')+'. Fale com o administrador do app para continuar. Seus alunos e treinos continuam guardados.';
   return'Seu acesso de Personal está bloqueado. Fale com o administrador do app.';
 }
 /* conferências do cadastro de Personal (iguais no banco: nome 2–80, WhatsApp 10–13 números) */
-function conferirCadPersonal(nome,zap,email,senha,senha2){
+function linkTermos(t){return'<a href="'+(t==='p'?'privacidade.html':'termos.html')+'" target="_blank" rel="noopener">'+(t==='p'?'Política de privacidade':'Termos de uso')+'</a>'}
+function caixaTermos(id){return'<label class="w aceite"><input type="checkbox" id="'+id+'"><span>Li e aceito os '+linkTermos('t')+' e a '+linkTermos('p')+'.</span></label>'}
+function conferirCadPersonal(nome,zap,email,senha,senha2,termos){
+  if(!termos)return{erro:'Para continuar, marque que aceita os Termos de uso e a Política de privacidade.'};
   nome=String(nome||'').trim().replace(/\s+/g,' ');zap=String(zap||'').replace(/\D/g,'');email=normEmail(email);
   if(nome.length<2)return{erro:'Digite o seu nome.'};
   if(nome.length>80)return{erro:'Nome muito grande (até 80 letras).'};
@@ -1652,7 +1674,7 @@ const DBSupa={
     if(!emailOk(email))return{erro:'Digite um e-mail válido.'};
     const ps=senhaProblema(senha);if(ps)return{erro:ps};
     if(senha!==senha2)return{erro:'As duas senhas não estão iguais.'};
-    const r=await sb.auth.signUp({email,password:senha,options:{data:{codigo:String(codigo).replace(/\D/g,'')},emailRedirectTo:linkApp()}});
+    const r=await sb.auth.signUp({email,password:senha,options:{data:{codigo:String(codigo).replace(/\D/g,''),termos:CFG.TERMOS_VERSAO},emailRedirectTo:linkApp()}});
     if(r.error){
       const m=r.error.message||'';
       if(/already registered|already exists/i.test(m))return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
@@ -1664,9 +1686,9 @@ const DBSupa={
     if(r.data&&r.data.session)await sb.auth.signOut(); /* a conta só vale depois de confirmar o e-mail */
     return{ok:true,email};
   },
-  async criarContaPersonal(nome,zap,email,senha,senha2){
-    const c=conferirCadPersonal(nome,zap,email,senha,senha2);if(c.erro)return c;
-    const r=await sb.auth.signUp({email:c.email,password:senha,options:{data:{tipo:'personal',nome:c.nome,whatsapp:c.zap},emailRedirectTo:linkApp()}});
+  async criarContaPersonal(nome,zap,email,senha,senha2,termos){
+    const c=conferirCadPersonal(nome,zap,email,senha,senha2,termos);if(c.erro)return c;
+    const r=await sb.auth.signUp({email:c.email,password:senha,options:{data:{tipo:'personal',nome:c.nome,whatsapp:c.zap,termos:CFG.TERMOS_VERSAO},emailRedirectTo:linkApp()}});
     if(r.error){
       const m=r.error.message||'';
       if(/already registered|already exists/i.test(m))return{erro:'Já existe uma conta com este e-mail. Entre com ele ou toque em "Esqueci a senha".'};
@@ -1751,7 +1773,7 @@ const DBSupa={
       }
       const k=Object.keys(q),v=await comPrazo(Promise.all(k.map(x=>q[x])),s.papel==='aluno'&&lerOffline(s.conta_id)?12000:0),r={};k.forEach((x,i)=>r[x]=v[i]);
       if(s.papel==='aluno'&&!r.al.length){await sb.auth.signOut();SUPA_SES=null;limparOffline();throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
-      const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||''),is_admin:s.papel==='personal'&&!!(r.pe&&r.pe.is_admin),teste_ate:s.papel==='personal'&&r.pe&&r.pe.teste_ate||null},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
+      const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||''),is_admin:s.papel==='personal'&&!!(r.pe&&r.pe.is_admin),teste_ate:s.papel==='personal'&&r.pe&&r.pe.teste_ate||null,whatsapp:s.papel==='personal'&&r.pe&&r.pe.whatsapp||''},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
         sessoes:r.se.map(x=>Object.assign({},x,{dor_locais:x.dor_locais||[]})),series:r.sr.map(numSerie),avaliacoes:r.av.map(numAvaliacao),mensagens:r.ms,
         anamneses:r.an,cobrancas:(r.cb||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),pagamentos:(r.pg||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),fichas:r.fi||[],preCadastros:r.pc||[]};
       if(s.papel==='aluno')guardarOffline(s,dados);
@@ -1763,7 +1785,7 @@ const DBSupa={
       throw er;
     }
   },
-  async salvarPerfil(nome){ok(await sb.from('personal').update({nome:txt(nome,60,'o nome')}).eq('user_id',SUPA_SES.conta_id))},
+  async salvarPerfil(nome,zap){const c=conferirPerfil(nome,zap);ok(await sb.from('personal').update({nome:c.nome,whatsapp:c.zap||null}).eq('user_id',SUPA_SES.conta_id))},
   async salvarAluno(a){
     const nome=txt(a.nome,80,'o nome',true);if(nome.length<2)throw new Error('Digite o nome do aluno.');
     const dados={nome,objetivo:txt(a.objetivo,80,'o objetivo'),obs:txt(a.obs,300,'a anotação'),treino_ate:a.treino_ate&&/^\d{4}-\d{2}-\d{2}$/.test(a.treino_ate)?a.treino_ate:null};
@@ -1926,6 +1948,18 @@ const DBSupa={
   async adminAprovar(id,dias){ok(await sb.rpc('admin_aprovar_personal',{p_personal:id,p_dias:dias||null}))},
   async adminRecusar(id){ok(await sb.rpc('admin_recusar_personal',{p_personal:id}))},
   async registrarConvite(aid){ok(await sb.from('alunos').update({convite_em:new Date().toISOString()}).eq('id',aid))},
+  async apagarConta(conf){
+    if(String(conf||'').trim().toUpperCase()!=='APAGAR')throw new Error('Digite APAGAR para confirmar.');
+    if(SUPA_SES.papel==='personal'){
+      /* fotos e vídeos primeiro (o banco não apaga arquivos): pasta do Personal e as pastas de cada aluno */
+      const limpar=async(b,pasta)=>{try{const l=await sb.storage.from(b).list(pasta,{limit:1000});const ns=(l.data||[]).filter(f=>f.id).map(f=>pasta+'/'+f.name);if(ns.length)await sb.storage.from(b).remove(ns)}catch(e){}};
+      await limpar('midias',SUPA_SES.conta_id);
+      for(const a of (D&&D.alunos)||[]){await limpar('avaliacoes',a.id);await limpar('recados',a.id)}
+      ok(await sb.rpc('apagar_minha_conta_personal',{p_confirma:'APAGAR'}));
+    }else ok(await sb.rpc('apagar_minha_conta_aluno',{p_confirma:'APAGAR'}));
+    try{localStorage.removeItem(LS.push)}catch(e){}
+    limparOffline();Fila.limpar();try{await sb.auth.signOut()}catch(e){}SUPA_SES=null;
+  },
   async montarComIA(ficha){
     const r=await sb.functions.invoke('montar-treino',{body:{ficha}});
     if(!r.error)return r.data;
@@ -2262,14 +2296,15 @@ function telaLogin(){
     h+='<h2>Olá, '+esc(U.authNome)+'!</h2><p class="mut" style="margin:6px 0 14px">Agora crie sua conta. É com este e-mail e senha que você vai entrar no app.</p>'+
       '<form data-sub="cadastro" class="f"><label class="w">Seu e-mail<input id="c-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="254" value="'+esc(U.authEmail)+'"></label>'+
       campoSenha('c-senha','new-password','Crie uma senha')+campoSenha('c-senha2','new-password','Repita a senha')+
-      '<div class="w dica-senha">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button>'+err+'<button class="b p w" type="submit">Criar minha conta</button></div></form>'+voltar;
+      '<div class="w dica-senha">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button></div>'+caixaTermos('c-termos')+'<div class="w">'+err+'<button class="b p w" type="submit">Criar minha conta</button></div></form>'+voltar;
   }else if(t==='cadPersonal'){
     h+='<h2>Cadastro de Personal</h2><p class="mut" style="margin:6px 0 14px">Use o Treino do Dia com os seus alunos. Depois de confirmar o e-mail, o administrador do app libera o seu acesso.</p>'+
       '<form data-sub="cadPersonal" class="f"><label class="w">Seu nome profissional<input id="cp-nome" maxlength="80" autocomplete="name" value="'+esc(U.cpNome||'')+'"></label>'+
       '<label class="w">WhatsApp com DDD<input id="cp-zap" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(11) 98765-4321" value="'+esc(U.cpZap||'')+'"></label>'+
       '<label class="w">E-mail<input id="cp-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="254" value="'+esc(U.authEmail)+'"></label>'+
       campoSenha('cp-senha','new-password','Crie uma senha')+campoSenha('cp-senha2','new-password','Repita a senha')+
-      '<div class="w dica-senha">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button>'+err+'<button class="b p w" type="submit">Pedir meu acesso</button></div></form>'+voltar;
+      '<div class="w dica-senha">Mínimo de 8 caracteres, com letras e números.</div><div class="w"><button type="button" class="link-b" style="padding-left:0" data-act="verSenha">Mostrar senha</button></div>'+caixaTermos('cp-termos')+'<div class="w">'+err+'<button class="b p w" type="submit">Pedir meu acesso</button></div></form>'+
+      '<p class="mut sm-t" style="margin:10px 0 0;text-align:center"><a href="para-personais/" style="color:inherit">Conheça o app antes de se cadastrar</a></p>'+voltar;
   }else if(t==='confirme'){
     h+='<h2>Confirme seu e-mail</h2><p style="margin:10px 0 6px">Enviamos um link para <b>'+esc(U.authEmail)+'</b>.</p><p class="mut" style="margin:0 0 12px">Abra o e-mail e toque em “Confirmar e-mail” para ativar sua conta. Não chegou? Veja a caixa de spam.'+(U.confPersonal?' Depois disso, o administrador do app libera o seu acesso e te avisa pelo WhatsApp.':'')+'</p>'+
       err+'<button class="b w" data-act="reenviar">Reenviar e-mail</button>'+emailDemoHtml(U.authEmail,'confirmar')+voltar;
@@ -2300,7 +2335,7 @@ function telaLogin(){
       (DB.modo==='demo'?'<div class="demo-box"><b>Modo demonstração</b> — tudo é fictício e fica só neste aparelho. Os e-mails não são enviados: aparecem aqui na tela.<br>Contas de teste (senha <b>treino123</b>): personal@exemplo.com e mariana@exemplo.com (aluna). Para testar o primeiro acesso, use o código <b>345678</b>.'+
         '<div class="btns"><button class="b sm" data-act="demoAluno">Ver como aluno</button><button class="b sm" data-act="demoPersonal">Ver como Personal</button></div></div>':'');
   }
-  return h+'</div></div>';
+  return h+'</div><p class="mut sm-t rod-termos" style="text-align:center;margin:14px 0 0">'+linkTermos('t')+' · '+linkTermos('p')+'</p></div>';
 }
 function irTela(t){U.tela=t;U.loginErr='';if(t!=='entrar')U.naoConfirmado=false;render();window.scrollTo(0,0);const i=document.querySelector('.login input');if(i&&t!=='confirme'&&t!=='esqueciOk')i.focus()}
 function erroLogin(msg){U.loginErr=msg;const e=$('#l-err');if(e)e.textContent=msg}
@@ -3346,6 +3381,27 @@ function ehIOS(){return/iphone|ipad|ipod/i.test(navigator.userAgent)}
 function instalado(){return(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 function pushLigado(){try{return localStorage.getItem(LS.push)==='1'&&'Notification'in window&&Notification.permission==='granted'}catch(e){return false}}
 /* vários Personais (2026-12-17): o Danilo é o administrador; os outros Personais não usam a IA nem mudam a biblioteca comum */
+/* Meu perfil (Personal): nome e WhatsApp */
+function sheetPerfil(){
+  abrirSheet('Meu perfil','<form data-sub="salvarPerfil" class="f"><label class="w">Nome profissional<input id="pf-nome" maxlength="80" value="'+esc(D.personal.nome||'')+'"></label>'+
+    '<label class="w">WhatsApp com DDD<input id="pf-zap" type="tel" inputmode="tel" maxlength="20" value="'+esc(foneBR(D.personal.whatsapp||''))+'"></label>'+
+    '<div class="w mut sm-t">O nome aparece para os seus alunos nos recados e no app.</div><div class="w"><button class="b p w" type="submit">Salvar</button></div></form>');
+}
+/* LGPD: baixar os próprios dados (arquivo .json que abre em qualquer computador) */
+function baixarDados(){
+  const P=SES.papel==='personal',x=JSON.parse(JSON.stringify(D));delete x._offline;
+  if(P)x.exercicios=(x.exercicios||[]).filter(e=>e.personal_id);   /* a biblioteca comum não é dado seu */
+  const obj={app:'Treino do Dia',gerado_em:new Date().toISOString(),conta:SES.email||'',tipo:P?'Personal':'Aluno',dados:x};
+  const blob=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='treino-do-dia-meus-dados-'+hoje()+'.json';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Arquivo baixado');
+}
+function sheetApagarConta(){
+  const P=SES.papel==='personal';
+  abrirSheet('Apagar minha conta','<div class="cmt" style="margin:0 0 12px;color:var(--bad-ink)">'+ic('alerta')+' '+(P?'Isto apaga para sempre a sua conta, <b>todos os seus alunos</b> (com as contas deles), treinos, histórico, avaliações, fotos, recados, financeiro, exercícios e modelos. Não dá para desfazer.':'Isto apaga o seu login no app. O seu histórico de treinos continua com o seu Personal (é ele quem cuida desses dados). Para apagar o histórico também, peça a ele.')+'</div>'+
+    '<p class="mut sm-t" style="margin:0 0 10px">Antes, se quiser, <button class="link-b" style="padding:0" data-act="baixarDados">baixe os seus dados</button>.</p>'+
+    '<form data-sub="apagarConta" class="f" autocomplete="off"><label class="w">Para confirmar, digite APAGAR<input id="ap-conf" autocapitalize="characters" maxlength="10"></label><div class="w"><button class="b w bad" type="submit">Apagar minha conta para sempre</button></div></form>');
+}
 /* menu lateral: abre da direita, convive com o menu de baixo */
 function renderMenu(){
   const el=$('#drawer');if(!SES||!D){fecharMenu();return}
@@ -3400,7 +3456,7 @@ function vAjustes(){
   let h='';
   h+='<div class="card perfil"><span class="av av-g" aria-hidden="true">'+esc(iniciais(nome))+'</span><div class="tx"><b>'+esc(nome)+'</b><span>'+esc(SES.email||'')+'</span><span class="tag ac" style="margin-top:6px;align-self:flex-start">'+(P?'Personal':'Aluno')+'</span></div></div>';
   h+='<div class="sec-t">Ajuda</div><div class="card grp">'+linha('play','Tutoriais em vídeo',P?'Vídeos curtos: cadastrar aluno, montar treino, recados…':'Vídeos curtos: entrar, fazer o treino, ver a evolução',seta,' data-act="tutoriais"')+'</div>';
-  h+='<div class="sec-t">Conta</div><div class="card grp">'+linha('usuario','Trocar senha','Pede a senha atual',seta,' data-act="trocarSenha"');
+  h+='<div class="sec-t">Conta</div><div class="card grp">'+(P?linha('usuario','Meu perfil','Nome e WhatsApp que os alunos veem',seta,' data-act="meuPerfil"'):'')+linha('usuario','Trocar senha','Pede a senha atual',seta,' data-act="trocarSenha"');
   if(!P){const an=anamneseDe(SES.aluno_id);h+=linha('prancheta','Minha anamnese',an?'Respondida em '+dmy(an.atualizado_em)+'. Mudou algo? Atualize.':'Perguntas rápidas sobre a sua saúde',(an?'<span class="tag ok">Respondida</span>':'<span class="tag warn">Falta</span>'),' data-act="anamnese"')}
   h+='</div>';
   const on=pushLigado();
@@ -3420,9 +3476,13 @@ function vAjustes(){
   if(!instalado())h+=linha('celular','Instalar no celular',ehIOS()?'No Safari: Compartilhar (□↑) → “Adicionar à Tela de Início”.':'No Chrome: três pontinhos (⋮) → “Instalar app”.');
   if(!P)h+=linha('semrede','Sem internet na academia?','Pode treinar: as séries ficam no celular e vão sozinhas quando a internet voltar.');
   h+='</div>';
+  h+='<div class="sec-t">Ajuda e seus dados</div><div class="card grp">'+
+    (P&&!ehAdmin()?linha('bolha','Falar com o suporte','Dúvida, problema ou sugestão: WhatsApp',seta,' data-act="suporte"'):'')+
+    linha('prancheta','Baixar meus dados',P?'Alunos, treinos, histórico, avaliações e financeiro':'Seus treinos, séries, avaliações e recados',seta,' data-act="baixarDados"')+
+    (ehAdmin()?'':linha('lixeira','Apagar minha conta',P?'Apaga você, seus alunos e tudo deles':'Apaga o seu login; o histórico fica com o Personal',seta,' data-act="apagarConta"','bad'))+'</div>';
   if(DB.modo==='demo')h+='<div class="sec-t">Demonstração</div><div class="card grp">'+linha('frasco','Modo demonstração','Alunos e treinos fictícios, só neste aparelho.',P?'<button class="b sm" data-act="restaurarDemo">Restaurar</button>':'')+'</div>';
   h+='<button class="b w sair" style="margin-top:16px" data-act="sair">Sair da conta</button>';
-  h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Dia<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
+  h+='<p class="mut sm-t" style="text-align:center;margin-top:16px">Treino do Dia · '+linkTermos('t')+' · '+linkTermos('p')+'<br>Fotos dos exercícios: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener" style="color:inherit">Free Exercise DB</a> (domínio público)</p>';
   return h;
 }
 
@@ -3519,7 +3579,8 @@ function sheetExercicio(id,depois,rasc){
 }
 /* painel do administrador: Personais que usam o app (só o Danilo) */
 function linkCadPersonal(){return linkApp()+'?personal'}
-function textoCadPersonal(){return'Oi! Para usar o app Treino do Dia com os seus alunos, faça o seu cadastro aqui: '+linkCadPersonal()+'\n\nDepois de confirmar o e-mail, eu libero o seu acesso e te aviso por aqui.'}
+function linkApresentacao(){return linkApp()+'para-personais/'}
+function textoCadPersonal(){return'Oi! Conheça o Treino do Dia, o app de treino para os seus alunos: '+linkApresentacao()+'\n\nPara se cadastrar direto: '+linkCadPersonal()+'\n\nDepois de confirmar o e-mail, eu libero o seu acesso e te aviso por aqui.'}
 function textoLiberado(p){return'Oi, '+primeiroNome(p.nome)+'! Seu acesso ao Treino do Dia foi liberado 💪\n\nEntre com o seu e-mail e senha: '+linkApp()+(p.teste_ate?'\n\nTeste grátis até '+dmy(p.teste_ate)+'.':'')+'\n\nNo app, toque em Menu → Tutoriais em vídeo para ver como cadastrar alunos e montar os treinos.'}
 async function sheetPersonais(){
   const lst=await DB.adminPersonais();U.adminLst=lst;
@@ -3527,7 +3588,8 @@ async function sheetPersonais(){
   const quando=d=>d?dm(diaLocal(d)):'nunca';
   const outros=lst.filter(p=>!p.is_admin),at=outros.filter(p=>p.status==='ativo').length;
   let h='<div class="card" style="margin:0 0 12px"><b>Link para Personais se cadastrarem</b><div class="mut sm-t" style="margin-top:2px">Quem se cadastra fica esperando a sua aprovação. Você escolhe o teste grátis.</div>'+
-    '<div class="link-box">'+esc(linkCadPersonal())+'</div><div class="btns" style="margin-top:8px"><button class="b sm" data-act="copiarLinkPersonal">Copiar link</button><button class="b sm wa" data-act="zapLinkPersonal">Enviar no WhatsApp</button></div></div>';
+    '<div class="mut sm-t" style="margin-top:8px">Página de apresentação (para divulgar):</div><div class="link-box" style="margin-top:4px">'+esc(linkApresentacao())+'</div>'+
+    '<div class="mut sm-t" style="margin-top:8px">Cadastro direto:</div><div class="link-box" style="margin-top:4px">'+esc(linkCadPersonal())+'</div><div class="btns" style="margin-top:8px"><button class="b sm" data-act="copiarLinkPersonal">Copiar link da página</button><button class="b sm wa" data-act="zapLinkPersonal">Enviar no WhatsApp</button></div></div>';
   h+='<div class="mut sm-t" style="margin:0 0 12px">'+plural(outros.length,'Personal','Personais')+' além de você · '+at+' com acesso liberado'+(U.pendPers?' · <b>'+U.pendPers+' esperando aprovação</b>':'')+'. Você não vê os alunos dos outros, só os números.</div><div class="lst">';
   const tag=p=>p.is_admin?'<span class="tag ac">Você · admin</span>':p.status==='pendente'?'<span class="tag warn">Esperando aprovação</span>':p.status==='bloqueado'?'<span class="tag bad">Bloqueado</span>':p.status==='vencido'?'<span class="tag bad">Teste terminou '+esc(dm(p.teste_ate))+'</span>':p.teste_ate?'<span class="tag ac">Teste até '+esc(dm(p.teste_ate))+'</span>':'<span class="tag ok">Ativo</span>';
   const bt=(act,id,v,t,cls)=>'<button class="b sm'+(cls?' '+cls:'')+'" data-act="'+act+'" data-id="'+esc(id)+'"'+(v!=null?' data-v="'+v+'"':'')+'>'+t+'</button>';
@@ -4033,9 +4095,13 @@ const ACT={
   adminRecusar:el=>{const p=(U.adminLst||[]).find(x=>x.user_id===el.dataset.id);if(!p)return;
     showMsg('Recusar o cadastro de '+(p.nome||p.email)+'? A conta é apagada (a pessoa pode se cadastrar de novo depois).',()=>rodar(async()=>{await DB.adminRecusar(p.user_id);await sheetPersonais();toast('Cadastro recusado')}),'Recusar')},
   adminZap:el=>{const p=(U.adminLst||[]).find(x=>x.user_id===el.dataset.id);if(!p||!p.whatsapp)return;window.open(zapLink(p.whatsapp,p.status==='ativo'?textoLiberado(p):'Oi, '+primeiroNome(p.nome)+'! Aqui é do Treino do Dia.'),'_blank','noopener')},
-  copiarLinkPersonal:()=>copiar(linkCadPersonal(),'Link copiado'),
+  copiarLinkPersonal:()=>copiar(linkApresentacao(),'Link copiado'),
   zapLinkPersonal:()=>window.open(zapLink('',textoCadPersonal()),'_blank','noopener'),
   abrirMenu:()=>abrirMenu(),
+  meuPerfil:()=>sheetPerfil(),
+  suporte:()=>window.open(zapLink(CFG.SUPORTE_ZAP,'Oi, Danilo! Uso o Treino do Dia ('+((D&&D.personal&&D.personal.nome)||'')+') e preciso de ajuda: '),'_blank','noopener'),
+  baixarDados:()=>baixarDados(),
+  apagarConta:()=>sheetApagarConta(),
   fecharMenu:()=>fecharMenu(),
   tutoriais:()=>sheetTutoriais(),
   tutorial:el=>sheetTutorial(el.dataset.de,Number(el.dataset.v)||0),
@@ -4127,11 +4193,13 @@ const ACT={
 const SUB={
   entrar:()=>rodar(()=>fazerEntrar(val('l-email'),val('l-senha'))),
   vincular:()=>rodar(async()=>{const r=await DB.vincularCodigo(val('l-vinc'));if(r.erro)return erroLogin(r.erro);U.tela='entrar';U.loginErr='';await abrirApp();toast('Conta ligada! Bom treino 💪')}),
+  salvarPerfil:()=>rodar(async()=>{await DB.salvarPerfil(val('pf-nome'),val('pf-zap'));const c=conferirPerfil(val('pf-nome'),val('pf-zap'));D.personal.nome=c.nome;D.personal.whatsapp=c.zap;fecharSheet();render();toast('Perfil salvo ✓')}),
+  apagarConta:()=>rodar(async()=>{await DB.apagarConta(val('ap-conf'));fecharSheet();fecharMenu();clearInterval(descT);desc=null;tickDescanso();SES=null;D=null;U.tab=null;U.tela='entrar';U.loginErr='';render();window.scrollTo(0,0);showMsg('Sua conta foi apagada. Obrigado por ter usado o Treino do Dia.')}),
   cadPersonal:()=>rodar(async()=>{U.cpNome=val('cp-nome');U.cpZap=val('cp-zap');const em=val('cp-email');U.authEmail=normEmail(em);
-    const r=await DB.criarContaPersonal(U.cpNome,U.cpZap,em,val('cp-senha'),val('cp-senha2'));if(r.erro)return erroLogin(r.erro);
+    const r=await DB.criarContaPersonal(U.cpNome,U.cpZap,em,val('cp-senha'),val('cp-senha2'),!!($('#cp-termos')||{}).checked);if(r.erro)return erroLogin(r.erro);
     U.cpNome='';U.cpZap='';U.confPersonal=true;irTela('confirme')}),
   codigo:()=>rodar(async()=>{const c=val('l-code');U.authCodigo=c;const r=await DB.verificarCodigo(c);if(r.erro)return erroLogin(r.erro);U.authNome=r.nome;irTela('cadastro')}),
-  cadastro:()=>rodar(async()=>{const em=val('c-email');U.authEmail=normEmail(em);const r=await DB.criarConta(U.authCodigo,em,val('c-senha'),val('c-senha2'));if(r.erro)return erroLogin(r.erro);U.authCodigo='';irTela('confirme')}),
+  cadastro:()=>rodar(async()=>{const em=val('c-email');U.authEmail=normEmail(em);if(!($('#c-termos')||{}).checked)return erroLogin('Para continuar, marque que aceita os Termos de uso e a Política de privacidade.');const r=await DB.criarConta(U.authCodigo,em,val('c-senha'),val('c-senha2'));if(r.erro)return erroLogin(r.erro);U.authCodigo='';irTela('confirme')}),
   esqueci:()=>rodar(async()=>{const em=val('e-email');const r=await DB.pedirNovaSenha(em);if(r.erro)return erroLogin(r.erro);U.authEmail=normEmail(em);irTela('esqueciOk')}),
   novaSenha:()=>rodar(async()=>{const r=await DB.redefinirSenha(U.authToken,val('n-senha'),val('n-senha2'));if(r.erro)return erroLogin(r.erro);U.authToken='';U.tela='entrar';await abrirApp();toast('Senha nova salva ✓')}),
   trocarSenha:()=>rodar(async()=>{await DB.trocarSenha(val('t-atual'),val('t-nova'),val('t-nova2'));fecharSheet();toast('Senha trocada ✓')}),

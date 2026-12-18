@@ -72,7 +72,7 @@ R['personal-06-financeiro'] = { titulo: 'Financeiro', quem: 'personal', passos: 
 ]};
 R['aluno-01-primeiro-acesso'] = { titulo: 'Primeiro acesso', quem: null, passos: [
   { f: 'Seu Personal mandou um convite pelo WhatsApp. Toque no link: o seu código já vai junto.', a: async p => { await p.goto(BASE + '?demo=1&codigo=345678'); await esperar(1800); } },
-  { f: 'Digite o seu e-mail e crie uma senha, com letras e números. Depois toque em Criar minha conta.', a: async p => { await p.fill('#c-email', 'juliana@exemplo.com'); await p.fill('#c-senha', 'treino2026'); await p.fill('#c-senha2', 'treino2026'); }, alvo: '#l-err + button, form[data-sub=cadastro] button[type=submit]' },
+  { f: 'Digite o seu e-mail e crie uma senha, com letras e números. Marque que aceita os termos e toque em Criar minha conta.', a: async p => { await p.fill('#c-email', 'juliana@exemplo.com'); await p.fill('#c-senha', 'treino2026'); await p.fill('#c-senha2', 'treino2026'); await p.check('#c-termos'); }, alvo: 'form[data-sub=cadastro] button[type=submit]' },
   { f: 'Vai chegar um e-mail. Abra e toque em Confirmar e-mail. Se não achar, olhe no spam.', a: async p => { await clicar(p, 'form[data-sub=cadastro] button[type=submit]'); } },
   { f: 'Pronto! Você já entra no app e vê o treino de hoje.', a: async p => { await clicar(p, '[data-act=linkDemo]'); await esperar(800); } },
   { f: 'Nas próximas vezes, é só entrar com o seu e-mail e a senha. Esqueceu a senha? Toque em Esqueci a senha.', a: async p => { await js(p, () => { SES = null; D = null; U.tela = 'entrar'; render(); }); await esperar(400); } },

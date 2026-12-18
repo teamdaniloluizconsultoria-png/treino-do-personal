@@ -1782,3 +1782,97 @@ BEGIN
 END $$;
 REVOKE EXECUTE ON FUNCTION public.alunos_do_personal() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.alunos_do_personal() TO authenticated;
+
+-- =====================================================================
+-- Antes de divulgar (pedido do Danilo, 2026-12-18): aceite dos termos,
+-- perfil do Personal (nome e WhatsApp) e apagar a própria conta (LGPD).
+-- =====================================================================
+ALTER TABLE public.personal ADD COLUMN IF NOT EXISTS termos_em timestamptz, ADD COLUMN IF NOT EXISTS termos_versao text;
+ALTER TABLE public.personal DROP CONSTRAINT IF EXISTS personal_nome_ok;
+ALTER TABLE public.personal ADD CONSTRAINT personal_nome_ok CHECK (char_length(btrim(nome)) BETWEEN 2 AND 80);
+-- Meu perfil: o Personal muda o próprio nome e WhatsApp (o RLS já limita à própria linha)
+GRANT UPDATE (whatsapp) ON public.personal TO authenticated;
+
+-- cadastro pelo link: só cria o Personal se aceitou os termos (o app sempre manda a versão)
+CREATE OR REPLACE FUNCTION public._personal_novo() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE m jsonb := coalesce(NEW.raw_user_meta_data, '{}'::jsonb); v_nome text; v_zap text; v_termos text;
+BEGIN
+  IF coalesce(m->>'tipo', '') <> 'personal' OR coalesce(m->>'codigo', '') <> '' THEN RETURN NEW; END IF;
+  BEGIN
+    v_nome := left(btrim(regexp_replace(coalesce(m->>'nome', ''), '\s+', ' ', 'g')), 80);
+    v_zap := regexp_replace(coalesce(m->>'whatsapp', ''), '\D', '', 'g');
+    v_termos := left(coalesce(m->>'termos', ''), 20);
+    IF char_length(v_zap) NOT BETWEEN 10 AND 13 THEN v_zap := NULL; END IF;
+    IF char_length(v_nome) < 2 OR v_termos = '' THEN RETURN NEW; END IF;
+    IF (SELECT count(*) FROM public.personal WHERE aprovado_em IS NULL) >= 100 THEN RETURN NEW; END IF;
+    INSERT INTO public.personal(user_id, nome, whatsapp, ativo, is_admin, aprovado_em, termos_em, termos_versao)
+      VALUES (NEW.id, v_nome, v_zap, false, false, NULL, now(), v_termos) ON CONFLICT DO NOTHING;
+  EXCEPTION WHEN others THEN NULL;
+  END;
+  RETURN NEW;
+END $$;
+
+-- Personal apaga a própria conta e TUDO dele (alunos, treinos, histórico, avaliações, recados,
+-- financeiro, exercícios próprios, modelos e as contas dos alunos dele). O administrador não pode.
+-- Os arquivos (fotos/vídeos) o app apaga antes pela API de Storage.
+CREATE OR REPLACE FUNCTION public.apagar_minha_conta_personal(p_confirma text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_p uuid := (SELECT auth.uid()); v_contas uuid[];
+BEGIN
+  IF v_p IS NULL OR NOT EXISTS (SELECT 1 FROM public.personal WHERE user_id = v_p) THEN RAISE EXCEPTION 'Só o Personal pode fazer isso.'; END IF;
+  IF EXISTS (SELECT 1 FROM public.personal WHERE user_id = v_p AND is_admin) THEN RAISE EXCEPTION 'O administrador não pode apagar a própria conta por aqui.'; END IF;
+  IF upper(btrim(coalesce(p_confirma, ''))) <> 'APAGAR' THEN RAISE EXCEPTION 'Digite APAGAR para confirmar.'; END IF;
+  SELECT array_agg(user_id) INTO v_contas FROM public.vinculos WHERE personal_id = v_p;
+  DELETE FROM public.pre_cadastros WHERE personal_id = v_p;
+  DELETE FROM public.alunos WHERE personal_id = v_p;          -- leva treinos, itens, sessões, séries, avaliações, recados, financeiro, vínculos
+  DELETE FROM public.modelos WHERE personal_id = v_p;
+  DELETE FROM public.treinos WHERE personal_id = v_p;
+  DELETE FROM public.exercicios WHERE personal_id = v_p;
+  IF v_contas IS NOT NULL THEN
+    DELETE FROM auth.users WHERE id = ANY (v_contas) AND NOT EXISTS (SELECT 1 FROM public.personal p WHERE p.user_id = auth.users.id);
+  END IF;
+  DELETE FROM auth.users WHERE id = v_p;                       -- leva a linha em personal e os avisos
+END $$;
+REVOKE EXECUTE ON FUNCTION public.apagar_minha_conta_personal(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.apagar_minha_conta_personal(text) TO authenticated;
+
+-- Aluno apaga a própria conta (login). O histórico de treinos fica com o Personal (é ele quem cuida dos dados do aluno).
+CREATE OR REPLACE FUNCTION public.apagar_minha_conta_aluno(p_confirma text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_u uuid := (SELECT auth.uid()); v_aluno uuid; v_p uuid; v_nome text;
+BEGIN
+  SELECT v.aluno_id, v.personal_id INTO v_aluno, v_p FROM public.vinculos v WHERE v.user_id = v_u;
+  IF v_aluno IS NULL OR EXISTS (SELECT 1 FROM public.personal WHERE user_id = v_u) THEN RAISE EXCEPTION 'Só o aluno pode fazer isso.'; END IF;
+  IF upper(btrim(coalesce(p_confirma, ''))) <> 'APAGAR' THEN RAISE EXCEPTION 'Digite APAGAR para confirmar.'; END IF;
+  SELECT nome INTO v_nome FROM public.alunos WHERE id = v_aluno;
+  DELETE FROM auth.users WHERE id = v_u;
+  BEGIN
+    PERFORM public._avisar_personal(v_p, 'Conta apagada', left(coalesce(v_nome, 'Um aluno') || ' apagou a conta do app. O histórico continua com você.', 200));
+  EXCEPTION WHEN others THEN NULL;
+  END;
+END $$;
+REVOKE EXECUTE ON FUNCTION public.apagar_minha_conta_aluno(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.apagar_minha_conta_aluno(text) TO authenticated;
+
+-- aluno apagado junto com os treinos: não marca "treino atualizado" para quem não existe mais (dava erro de chave estrangeira)
+CREATE OR REPLACE FUNCTION public._trg_treino_mudou() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_aluno uuid;
+BEGIN
+  IF TG_TABLE_NAME = 'treinos' THEN
+    v_aluno := CASE WHEN TG_OP = 'DELETE' THEN OLD.aluno_id ELSE NEW.aluno_id END;
+  ELSE
+    SELECT t.aluno_id INTO v_aluno FROM public.treinos t WHERE t.id = CASE WHEN TG_OP = 'DELETE' THEN OLD.treino_id ELSE NEW.treino_id END;
+  END IF;
+  IF v_aluno IS NOT NULL AND public.eh_personal() AND EXISTS (SELECT 1 FROM public.alunos WHERE id = v_aluno) THEN
+    INSERT INTO public.avisos_treino(aluno_id, alterado_em) VALUES (v_aluno, now())
+      ON CONFLICT (aluno_id) DO UPDATE SET alterado_em = now();
+  END IF;
+  RETURN NULL;
+END $$;
+
+-- perfil do Personal no app traz também o WhatsApp
+CREATE OR REPLACE FUNCTION public.meu_cadastro_personal() RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object(
+    'status', CASE WHEN p.aprovado_em IS NULL THEN 'pendente' WHEN NOT p.ativo THEN 'bloqueado'
+                   WHEN p.teste_ate IS NOT NULL AND p.teste_ate < public._hoje_br() THEN 'vencido' ELSE 'ativo' END,
+    'teste_ate', p.teste_ate, 'nome', p.nome, 'is_admin', p.is_admin, 'whatsapp', p.whatsapp)
+  FROM public.personal p WHERE p.user_id = (SELECT auth.uid());
+$$;

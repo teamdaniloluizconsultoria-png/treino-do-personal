@@ -506,6 +506,18 @@ nav .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:
 .card.hoje .big{font-size:24px}
 .anel{flex:0 0 64px;width:64px;height:64px;border-radius:50%;margin-left:auto;background:conic-gradient(#34D399 calc(var(--p)*1%),rgba(255,255,255,.14) 0);display:grid;place-items:center}
 .anel span{width:50px;height:50px;border-radius:50%;background:#14181F;display:grid;place-items:center;font:700 14px/1 var(--font-disp);color:#fff}
+.ficha-tit{min-width:0;flex:1;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.ficha-seta .svi{transition:transform .2s}.ficha-seta.on .svi{transform:rotate(180deg)}
+.abas-a{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 12px}
+.aba-a{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;text-align:left;border:1px solid var(--ln);background:var(--sf);border-radius:18px;padding:11px 10px 10px;color:var(--ink);font:inherit;cursor:pointer;min-height:92px;box-shadow:0 2px 10px rgba(17,19,24,.04)}
+.aba-a .ico-c{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ac-soft);color:var(--ac-ink);margin-bottom:6px}
+.aba-a .ico-c .svi{width:18px;height:18px}
+.aba-a b{font-size:14.5px;line-height:1.15}
+.aba-a .sub{font-size:11.5px;color:var(--mut);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.aba-a.warn .ico-c{background:var(--warn-bg);color:var(--warn-ink)}
+.aba-a .badge{position:absolute;top:8px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font:700 11.5px/20px var(--font-sans);text-align:center}
+.aba-a.on{background:var(--btn-p-bg);border-color:transparent;color:var(--btn-p-ink);box-shadow:0 8px 22px rgba(17,19,24,.18)}
+.aba-a.on .ico-c{background:rgba(255,255,255,.16);color:inherit}.aba-a.on .sub{color:inherit;opacity:.75}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;text-align:left;border:1px solid var(--ln);background:var(--sf);border-radius:18px;padding:12px;color:var(--ink);font:inherit;cursor:pointer;min-height:104px}
 .tile .ico-c{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ac-soft);color:var(--ac-ink);margin-bottom:6px}
@@ -765,6 +777,7 @@ const ICONES={
   cronometro:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 2.8h4M12 2.8V6M18.3 6.8l1.5-1.5"/>',
   camera:'<path d="M3.8 8.6A2.4 2.4 0 0 1 6.2 6.2h1.9l1.5-2.2h4.8l1.5 2.2h1.9a2.4 2.4 0 0 1 2.4 2.4v9a2.4 2.4 0 0 1-2.4 2.4H6.2a2.4 2.4 0 0 1-2.4-2.4Z"/><circle cx="12" cy="13" r="3.6"/>',
   lupa:'<circle cx="11" cy="11" r="6.6"/><path d="M16 16l4.5 4.5"/>',
+  baixo:'<path d="M6 9.5l6 6 6-6"/>',
   menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   play:'<path d="M8 5.6v12.8a.9.9 0 0 0 1.4.8l9.6-6.4a.9.9 0 0 0 0-1.6L9.4 4.8a.9.9 0 0 0-1.4.8Z" fill="currentColor" stroke="none"/>',
   bandeira:'<path d="M5.5 21V4.2M5.5 4.5h11.3l-2.3 4.2 2.3 4.2H5.5"/>',
@@ -2563,9 +2576,11 @@ function cardsTreinos(trs){
 function vPAluno(){
   const a=alunoDe(U.aluno);if(!a){U.aluno=null;return vPersonal()}
   let h='<button class="back" data-act="voltarAlunos">‹ Alunos</button>';
-  h+='<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><h2 style="font-size:22px;word-break:break-word">'+esc(a.nome)+'</h2>'+
-     '<div class="mut">'+esc(a.objetivo||'Sem objetivo anotado')+'</div></div><button class="b sm" data-act="editarAluno" data-id="'+esc(a.id)+'">Editar</button></div>'+
-     '<div class="tags">'+(a.ativo?'':'<span class="tag bad">Arquivado</span>')+validadeTag(a)+'<span class="tag">'+esc(ultimoTreinoTxt(a.id))+'</span>'+tagsFicha(a)+'</div>'+
+  const aberta=fichaAberta();
+  h+='<div class="card"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><button class="ficha-tit" data-act="fichaToggle" aria-expanded="'+aberta+'"><h2 style="font-size:22px;word-break:break-word">'+esc(a.nome)+'</h2>'+
+     '<div class="mut">'+esc(a.objetivo||'Sem objetivo anotado')+'</div></button><button class="b sm" data-act="editarAluno" data-id="'+esc(a.id)+'">Editar</button>'+
+     '<button class="b ic ficha-seta'+(aberta?' on':'')+'" data-act="fichaToggle" aria-expanded="'+aberta+'" aria-label="'+(aberta?'Esconder':'Mostrar')+' os dados do aluno">'+ic('baixo')+'</button></div>'+
+     '<div class="ficha-mais"'+(aberta?'':' hidden')+'><div class="tags">'+(a.ativo?'':'<span class="tag bad">Arquivado</span>')+validadeTag(a)+'<span class="tag">'+esc(ultimoTreinoTxt(a.id))+'</span>'+tagsFicha(a)+'</div>'+
      (a.obs?'<div class="cmt">'+ic('prancheta')+' '+esc(a.obs)+'</div>':'')+
      '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--ln)">'+(a.conta_email?
        '<div class="lbl" style="color:var(--mut)">Conta do aluno</div><div style="margin-top:4px;word-break:break-all"><b>'+esc(a.conta_email)+'</b> '+(a.conta_ok?'<span class="tag ok">confirmada</span>':'<span class="tag warn">falta confirmar o e-mail</span>')+'</div>'+
@@ -2573,9 +2588,12 @@ function vPAluno(){
      :
        '<div class="lbl" style="color:var(--mut)">Código para o primeiro acesso</div><div class="codigo">'+esc(a.codigo)+'</div><div class="mut sm-t" style="margin-top:4px">'+esc(primeiroNome(a.nome))+' ainda não criou a conta. Envie o convite:</div>'+
        '<div class="btns"><button class="b sm wa" data-act="conviteZap" data-id="'+esc(a.id)+'">Enviar no WhatsApp</button><button class="b sm" data-act="copiarConvite" data-id="'+esc(a.id)+'">Copiar convite</button></div>'+
-       (a.convite_em?'<div class="mut sm-t" style="margin-top:6px">Convite enviado em '+esc(dm(diaLocal(a.convite_em)))+'.</div>':''))+'</div></div>';
-  const SUBS=[['treinos','Treinos'],['historico','Histórico'],['evolucao','Evolução'],['avaliacao','Avaliação'],['anamnese','Anamnese'],['recados','Recados']];
-  h+='<div class="chips" role="tablist" style="flex-wrap:wrap">'+SUBS.map(s=>{const n=s[0]==='recados'?naoLidas(a.id,'aluno'):0;return'<button class="'+(U.sub===s[0]?'on':'')+'" data-act="subAba" data-v="'+s[0]+'" role="tab" aria-selected="'+(U.sub===s[0])+'">'+s[1]+(n?' ('+n+')':'')+'</button>'}).join('')+'</div>';
+       (a.convite_em?'<div class="mut sm-t" style="margin-top:6px">Convite enviado em '+esc(dm(diaLocal(a.convite_em)))+'.</div>':''))+'</div></div></div>';
+  const nRec=naoLidas(a.id,'aluno'),nTr=treinosDe(a.id).length,nFeitos=D.sessoes.filter(x=>x.aluno_id===a.id&&x.status==='feito').length,
+    nAv=(D.avaliacoes||[]).filter(x=>x.aluno_id===a.id).length,anam=anamneseDe(a.id);
+  const SUBS=[['treinos','haltere','Treinos',plural(nTr,'treino','treinos'),''],['historico','calendario','Histórico',plural(nFeitos,'feito','feitos'),''],['evolucao','grafico','Evolução','cargas',''],
+    ['avaliacao','regua','Avaliação',nAv?plural(nAv,'avaliação','avaliações'):'nenhuma ainda',''],['anamnese','saude','Anamnese',anam?'respondida':'falta responder',anam?'':'warn'],['recados','bolha','Recados',nRec?plural(nRec,'novo','novos'):'conversa',nRec?'nov':'']];
+  h+='<div class="abas-a" role="tablist">'+SUBS.map(s=>'<button class="aba-a'+(U.sub===s[0]?' on':'')+(s[4]?' '+s[4]:'')+'" data-act="subAba" data-v="'+s[0]+'" role="tab" aria-selected="'+(U.sub===s[0])+'"><span class="ico-c" aria-hidden="true">'+ic(s[1])+'</span><b>'+s[2]+'</b><span class="sub">'+esc(s[3])+'</span>'+(s[4]==='nov'?'<span class="badge">'+(nRec>9?'9+':nRec)+'</span>':'')+'</button>').join('')+'</div>';
   if(U.sub==='historico')return h+vHistorico(a.id);
   if(U.sub==='evolucao')return h+vEvolucao(a.id);
   if(U.sub==='avaliacao')return h+vAvaliacoes(a.id,true);
@@ -3381,6 +3399,8 @@ function ehIOS(){return/iphone|ipad|ipod/i.test(navigator.userAgent)}
 function instalado(){return(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 function pushLigado(){try{return localStorage.getItem(LS.push)==='1'&&'Notification'in window&&Notification.permission==='granted'}catch(e){return false}}
 /* vários Personais (2026-12-17): o Danilo é o administrador; os outros Personais não usam a IA nem mudam a biblioteca comum */
+/* ficha do aluno: dados de cima abrem e fecham (lembra neste celular) */
+function fichaAberta(){if(U.fichaAberta==null){try{U.fichaAberta=localStorage.getItem('treino_personal_ficha_aberta')==='1'}catch(e){U.fichaAberta=false}}return U.fichaAberta}
 /* Meu perfil (Personal): nome e WhatsApp */
 function sheetPerfil(){
   abrirSheet('Meu perfil','<form data-sub="salvarPerfil" class="f"><label class="w">Nome profissional<input id="pf-nome" maxlength="80" value="'+esc(D.personal.nome||'')+'"></label>'+
@@ -4107,6 +4127,7 @@ const ACT={
   copiarLinkPersonal:()=>copiar(linkApresentacao(),'Link copiado'),
   zapLinkPersonal:()=>window.open(zapLink('',textoCadPersonal()),'_blank','noopener'),
   abrirMenu:()=>abrirMenu(),
+  fichaToggle:()=>{U.fichaAberta=!fichaAberta();try{localStorage.setItem('treino_personal_ficha_aberta',U.fichaAberta?'1':'0')}catch(e){}render()},
   meuPerfil:()=>sheetPerfil(),
   suporte:()=>window.open(zapLink(CFG.SUPORTE_ZAP,'Oi, Danilo! Uso o Treino do Dia ('+((D&&D.personal&&D.personal.nome)||'')+') e preciso de ajuda: '),'_blank','noopener'),
   baixarDados:()=>baixarDados(),

@@ -30,7 +30,7 @@ R['personal-01-cadastrar-aluno'] = { titulo: 'Cadastrar aluno e enviar o convite
   { f: 'Vamos cadastrar um aluno novo. Na tela Alunos, toque em Novo aluno.', a: async p => { await clicar(p, '[data-act=aba][data-tab=alunos]'); }, alvo: '[data-act=novoAluno]' },
   { f: 'Escreva o nome e o objetivo. A anotação privada só você vê.', a: async p => { await clicar(p, '[data-act=novoAluno]'); await p.fill('#fa-nome', 'Lucas Martins'); await p.fill('#fa-obj', 'Hipertrofia'); } },
   { f: 'Toque em Salvar. Em seguida o app abre a ficha de treino, que vamos ver no próximo vídeo. Por enquanto, feche.', a: async p => {}, alvo: '#sheet form button[type=submit]' },
-  { f: 'Na ficha do aluno aparece o código de seis números do primeiro acesso.', a: async p => { await clicar(p, '#sheet form button[type=submit]'); await esperar(600); await js(p, () => fecharSheet()); await esperar(500); await rolarAte(p, '.codigo'); }, alvo: '.codigo' },
+  { f: 'Na ficha do aluno, toque na setinha para ver os dados. Ali está o código de seis números do primeiro acesso.', a: async p => { await clicar(p, '#sheet form button[type=submit]'); await esperar(600); await js(p, () => { fecharSheet(); U.fichaAberta = true; render(); }); await esperar(500); await rolarAte(p, '.codigo'); }, alvo: '.codigo' },
   { f: 'Toque em Enviar no WhatsApp. A mensagem já vai pronta, com o link que leva o código junto e um vídeo explicando como entrar.', a: async p => {}, alvo: '[data-act=conviteZap]' },
   { f: 'Depois de enviar, o app mostra a data do convite. Quando o aluno criar a conta, aparece o e-mail dele aqui.', a: async p => { await clicar(p, '[data-act=conviteZap]'); await rolarAte(p, '.codigo'); }, alvo: 'text=Convite enviado em' },
 ]};
@@ -55,15 +55,15 @@ R['personal-04-acompanhar'] = { titulo: 'Acompanhar os alunos', quem: 'personal'
   { f: 'No Início você vê quem treinou na semana, quem está treinando agora e os números do dia.', a: async p => { await js(p, () => scrollTo(0, 0)); } },
   { f: 'Os quadros mostram recados novos, alunos que precisam de atenção, mensalidades atrasadas e dores relatadas.', a: async p => { await rolarAte(p, '.ini-q, .quadros, [data-act=irPara]'); }, alvo: '[data-act=irPara]' },
   { f: 'Em Precisa de atenção aparecem os alunos sumidos, com treino vencendo ou sem treino.', a: async p => { await rolarAte(p, 'text=Precisa de atenção'); } },
-  { f: 'Dentro do aluno, a aba Histórico mostra cada treino feito, com as séries, a carga, o esforço e o recado.', a: async p => { await js(p, () => { const a = D.alunos.find(x => x.nome.startsWith('Mariana')); U.tab = 'alunos'; U.aluno = a.id; U.sub = 'historico'; render(); scrollTo(0, 0); }); await esperar(500); await rolarAte(p, '.chips'); } },
-  { f: 'A aba Evolução mostra a carga de cada exercício, do começo até agora.', a: async p => { await js(p, () => { U.sub = 'evolucao'; render(); }); await esperar(500); await rolarAte(p, '.chips'); } },
+  { f: 'Dentro do aluno, a aba Histórico mostra cada treino feito, com as séries, a carga, o esforço e o recado.', a: async p => { await js(p, () => { const a = D.alunos.find(x => x.nome.startsWith('Mariana')); U.tab = 'alunos'; U.aluno = a.id; U.sub = 'historico'; render(); scrollTo(0, 0); }); await esperar(500); await rolarAte(p, '.abas-a'); } },
+  { f: 'A aba Evolução mostra a carga de cada exercício, do começo até agora.', a: async p => { await js(p, () => { U.sub = 'evolucao'; render(); }); await esperar(500); await rolarAte(p, '.abas-a'); } },
   { f: 'E em Recados você conversa com o aluno. Cada recado chega como aviso no celular.', a: async p => { await js(p, () => { U.sub = 'recados'; render(); scrollTo(0, document.body.scrollHeight); }); await esperar(500); } },
 ]};
 R['personal-05-avaliacao'] = { titulo: 'Avaliação e anamnese', quem: 'personal', passos: [
-  { f: 'Na ficha do aluno, a aba Avaliação guarda o peso, as medidas, a gordura e as fotos.', a: async p => { await js(p, () => { const a = D.alunos.find(x => x.nome.startsWith('Mariana')); U.tab = 'alunos'; U.aluno = a.id; U.sub = 'avaliacao'; render(); }); await esperar(500); await rolarAte(p, '.chips'); }, alvo: '[data-act=novaAvaliacao]' },
+  { f: 'Na ficha do aluno, a aba Avaliação guarda o peso, as medidas, a gordura e as fotos.', a: async p => { await js(p, () => { const a = D.alunos.find(x => x.nome.startsWith('Mariana')); U.tab = 'alunos'; U.aluno = a.id; U.sub = 'avaliacao'; render(); }); await esperar(500); await rolarAte(p, '.abas-a'); }, alvo: '[data-act=novaAvaliacao]' },
   { f: 'Toque em Nova avaliação e preencha. A gordura pode ser calculada pelas dobras, no protocolo de Pollock.', a: async p => { await clicar(p, '[data-act=novaAvaliacao]'); } },
   { f: 'Os gráficos mostram o peso e a gordura ao longo do tempo, e a diferença desde a primeira avaliação.', a: async p => { await js(p, () => fecharSheet()); await esperar(400); await rolarAte(p, 'svg.graf'); } },
-  { f: 'Na aba Anamnese ficam as respostas de saúde. Se o aluno ainda não respondeu, peça pelo recado.', a: async p => { await js(p, () => { U.sub = 'anamnese'; render(); }); await esperar(500); await rolarAte(p, '.chips'); } },
+  { f: 'Na aba Anamnese ficam as respostas de saúde. Se o aluno ainda não respondeu, peça pelo recado.', a: async p => { await js(p, () => { U.sub = 'anamnese'; render(); }); await esperar(500); await rolarAte(p, '.abas-a'); } },
 ]};
 R['personal-06-financeiro'] = { titulo: 'Financeiro', quem: 'personal', passos: [
   { f: 'Na aba Financeiro você vê o mês: quanto recebeu, quanto falta receber e o que está atrasado.', a: async p => { await clicar(p, '[data-act=aba][data-tab=financeiro]'); } },

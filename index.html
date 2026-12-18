@@ -3413,8 +3413,10 @@ function abrirMenu(){const el=$('#drawer');el.hidden=false;document.body.classLi
 function fecharMenu(){const el=$('#drawer');if(!el||el.hidden)return;el.hidden=true;el.innerHTML='';document.body.classList.remove('drawer-on')}
 
 /* tutoriais em vídeo: arquivos em /videos/<id>.mp4 + capa <id>.jpg (feitos com telas da demonstração, dados fictícios) */
+const TUT_INSTALAR=['app-01-instalar-e-avisos','Instalar o app e ativar os avisos','iPhone e Android: tela de início e notificações'];
 const TUTORIAIS={
   personal:[
+    TUT_INSTALAR,
     ['personal-01-cadastrar-aluno','Cadastrar aluno e enviar o convite','O código e o link pelo WhatsApp'],
     ['personal-02-montar-treino','Montar o treino','Ficha, montagem automática e prévia'],
     ['personal-03-editar-treino','Editar e trocar exercícios','Séries, carga, método e troca'],
@@ -3422,8 +3424,15 @@ const TUTORIAIS={
     ['personal-05-avaliacao','Avaliação e anamnese','Medidas, dobras e fotos'],
     ['personal-06-financeiro','Financeiro','Mensalidades, pagos e cobrança']
   ],
+  /* o aluno que está no app já fez o primeiro acesso: esse vídeo fica só no convite e na lista do Personal */
   aluno:[
+    TUT_INSTALAR,
+    ['aluno-02-fazer-treino','Fazer o treino','Séries, descanso e finalizar'],
+    ['aluno-03-evolucao','Histórico, evolução e recados','Acompanhe o seu progresso']
+  ],
+  paraAlunos:[
     ['aluno-01-primeiro-acesso','Primeiro acesso','Criar a conta com o código'],
+    TUT_INSTALAR,
     ['aluno-02-fazer-treino','Fazer o treino','Séries, descanso e finalizar'],
     ['aluno-03-evolucao','Histórico, evolução e recados','Acompanhe o seu progresso']
   ]
@@ -3434,7 +3443,7 @@ function sheetTutoriais(){
   const P=SES.papel==='personal';
   const item=(t,i,grupo)=>'<button class="tut-it" data-act="tutorial" data-v="'+i+'" data-de="'+grupo+'"><img src="'+esc(urlVideo(t[0],'jpg'))+'" alt="" loading="lazy"><div><b>'+esc(t[1])+'</b><span>'+esc(t[2])+'</span></div></button>';
   let h='<div class="card grp" style="padding:4px 14px">'+tutLista().map((t,i)=>item(t,i,P?'personal':'aluno')).join('')+'</div>';
-  if(P)h+='<div class="sec-t">Vídeos para os alunos</div><div class="mut sm-t" style="margin:-2px 2px 8px">O de primeiro acesso já vai junto no convite do WhatsApp.</div><div class="card grp" style="padding:4px 14px">'+TUTORIAIS.aluno.map((t,i)=>item(t,i,'aluno')).join('')+'</div>';
+  if(P)h+='<div class="sec-t">Vídeos para os alunos</div><div class="mut sm-t" style="margin:-2px 2px 8px">O de primeiro acesso já vai junto no convite do WhatsApp.</div><div class="card grp" style="padding:4px 14px">'+TUTORIAIS.paraAlunos.map((t,i)=>item(t,i,'paraAlunos')).join('')+'</div>';
   abrirSheet('Tutoriais em vídeo',h);
 }
 function sheetTutorial(grupo,i){
@@ -3444,7 +3453,7 @@ function sheetTutorial(grupo,i){
     (i>0?'<button class="b sm" data-act="tutorial" data-de="'+grupo+'" data-v="'+(i-1)+'">‹ Anterior</button>':'')+
     (i<l.length-1?'<button class="b sm" data-act="tutorial" data-de="'+grupo+'" data-v="'+(i+1)+'">Próximo ›</button>':'')+
     '<button class="b sm" data-act="tutoriais">Todos os vídeos</button>'+
-    (SES.papel==='personal'&&grupo==='aluno'?'<button class="b sm" data-act="copiarVideo" data-v="'+esc(t[0])+'">Copiar link para o aluno</button>':'')+'</div>';
+    (SES.papel==='personal'&&grupo==='paraAlunos'?'<button class="b sm" data-act="copiarVideo" data-v="'+esc(t[0])+'">Copiar link para o aluno</button>':'')+'</div>';
   abrirSheet(t[1],h);
 }
 const ehAdmin=()=>SES&&SES.papel==='personal'&&!!(D&&D.personal&&D.personal.is_admin);
@@ -3473,7 +3482,7 @@ function vAjustes(){
   if(P)h+=linha('cronometro','Cronômetro de intervalos','HIIT, Tabata, circuito e EMOM',seta,' data-act="cronometro"');
   const esc2=temaAtual()==='dark';
   h+=linha(esc2?'lua':'sol','Tema',esc2?'Escuro':'Claro','<span class="seg-t"><button data-act="temaPara" data-v="light" class="'+(esc2?'':'on')+'" aria-pressed="'+!esc2+'">Claro</button><button data-act="temaPara" data-v="dark" class="'+(esc2?'on':'')+'" aria-pressed="'+esc2+'">Escuro</button></span>');
-  if(!instalado())h+=linha('celular','Instalar no celular',ehIOS()?'No Safari: Compartilhar (□↑) → “Adicionar à Tela de Início”.':'No Chrome: três pontinhos (⋮) → “Instalar app”.');
+  if(!instalado())h+=linha('celular','Instalar no celular',(ehIOS()?'No Safari: Compartilhar (□↑) → “Adicionar à Tela de Início”.':'No Chrome: três pontinhos (⋮) → “Instalar app”.')+' Veja o vídeo.',seta,' data-act="tutorial" data-de="'+(P?'personal':'aluno')+'" data-v="0"');
   if(!P)h+=linha('semrede','Sem internet na academia?','Pode treinar: as séries ficam no celular e vão sozinhas quando a internet voltar.');
   h+='</div>';
   h+='<div class="sec-t">Ajuda e seus dados</div><div class="card grp">'+

@@ -7,6 +7,7 @@ const fs = require('fs'), path = require('path');
 const BASE = process.env.BASE || 'http://localhost:8765/treino-do-personal/';
 const SAIDA = path.join(__dirname, 'saida');
 const esperar = ms => new Promise(r => setTimeout(r, ms));
+const TELAS = require('./telas_celular.js')(BASE + 'icon-192.png');
 
 /* ---------- ajudantes usados nos roteiros ---------- */
 async function entrar(p, quem) {
@@ -70,6 +71,20 @@ R['personal-06-financeiro'] = { titulo: 'Financeiro', quem: 'personal', passos: 
   { f: 'Atrasou? Cobrar no WhatsApp já abre a mensagem pronta para o aluno.', a: async p => { await rolarAte(p, '[data-act=cobrar]'); }, alvo: '[data-act=cobrar]' },
   { f: 'Toque no aluno para configurar a mensalidade: o valor, o dia do vencimento e o WhatsApp.', a: async p => { await rolarAte(p, '[data-act=cobranca]'); }, alvo: '[data-act=cobranca]' },
 ]};
+R['app-01-instalar-e-avisos'] = { titulo: 'Instalar o app e ativar os avisos', quem: 'aluno', papel: 'app', passos: [
+  { f: 'Instale o Treino do Dia na tela de início: ele abre como um aplicativo, em tela cheia, e você recebe os avisos.', tela: 'iosHome', alvo: '#icone' },
+  { f: 'No iPhone, abra o link no Safari e toque no botão Compartilhar, o quadradinho com a seta, na barra de baixo.', tela: 'iosSafari', alvo: '#compartilhar' },
+  { f: 'Role a lista e toque em Adicionar à Tela de Início.', tela: 'iosCompartilhar', alvo: '#addTela' },
+  { f: 'Toque em Adicionar, no canto de cima. Pronto: o ícone aparece na tela de início.', tela: 'iosAdicionar', alvo: '#btnAdd' },
+  { f: 'No Android, abra o link no Chrome e toque nos três pontinhos, no canto de cima.', tela: 'androidChrome', alvo: '#tresPontos' },
+  { f: 'Toque em Instalar app. Em alguns celulares aparece Adicionar à tela inicial.', tela: 'androidMenu', alvo: '#instalar' },
+  { f: 'Confirme em Instalar.', tela: 'androidInstalar', alvo: '#btnInstalar' },
+  { f: 'Agora, sempre abra o app pelo ícone da tela de início. É por ele que os avisos funcionam.', tela: 'androidHome', alvo: '#icone' },
+  { f: 'Para ligar os avisos, abra o app pelo ícone e toque em Menu, no canto de cima.', a: async p => {}, alvo: '#hdr-menu' },
+  { f: 'Em Avisos no celular, toque em Ativar.', a: async p => { await clicar(p, '#hdr-menu'); await p.evaluate(() => { const b = document.querySelector('#drawer [data-act=ativarPush]'); if (b) b.scrollIntoView({ block: 'center' }); }); }, alvo: '#drawer [data-act=ativarPush]' },
+  { f: 'O celular pergunta se pode enviar notificações. Toque em Permitir.', tela: 'permitir', alvo: '#btnPermitir' },
+  { f: 'Pronto! Toque em Enviar teste para conferir se o aviso chega. No iPhone, os avisos só funcionam com o app aberto pelo ícone da tela de início.', a: async p => { await p.evaluate(() => { try { localStorage.setItem('treino_personal_push_v1', '1'); Object.defineProperty(Notification, 'permission', { get: () => 'granted' }); } catch (e) {} renderMenu(); const b = document.querySelector('#drawer [data-act=testarPush]'); if (b) b.scrollIntoView({ block: 'center' }); }); }, alvo: '#drawer [data-act=testarPush]' },
+]};
 R['aluno-01-primeiro-acesso'] = { titulo: 'Primeiro acesso', quem: null, passos: [
   { f: 'Seu Personal mandou um convite pelo WhatsApp. Toque no link: o seu código já vai junto.', a: async p => { await p.goto(BASE + '?demo=1&codigo=345678'); await esperar(1800); } },
   { f: 'Digite o seu e-mail e crie uma senha, com letras e números. Marque que aceita os termos e toque em Criar minha conta.', a: async p => { await p.fill('#c-email', 'juliana@exemplo.com'); await p.fill('#c-senha', 'treino2026'); await p.fill('#c-senha2', 'treino2026'); await p.check('#c-termos'); }, alvo: 'form[data-sub=cadastro] button[type=submit]' },
@@ -126,7 +141,7 @@ async function capa(b, id, titulo, quem) {
   const logo = await p.evaluate(() => logoSvg('cp'));
   await p.setContent('<html><body style="margin:0;width:360px;height:640px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(160deg,#0B0D11,#123b2c);color:#fff;font-family:-apple-system,system-ui,sans-serif;text-align:center;padding:30px;box-sizing:border-box">' +
     '<div style="width:110px;height:110px">' + logo.replace('<svg', '<svg width="110" height="110"') + '</div>' +
-    '<div style="font:700 13px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#34D399">Treino do Dia · ' + (quem === 'aluno' ? 'para o aluno' : 'para o Personal') + '</div>' +
+    '<div style="font:700 13px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#34D399">Treino do Dia · ' + (quem === 'aluno' ? 'para o aluno' : quem === 'app' ? 'para todos' : 'para o Personal') + '</div>' +
     '<div style="font:800 32px/1.12 system-ui">' + titulo + '</div><div style="font:500 14px system-ui;color:#B8BCC6">Tutorial em vídeo</div></body></html>');
   await esperar(300);
   const arq = path.join(SAIDA, id, '00.png'); await p.screenshot({ path: arq }); await p.close();
@@ -137,19 +152,23 @@ async function capa(b, id, titulo, quem) {
   for (const [id, r] of Object.entries(R)) {
     if (so && so !== id) continue;
     const dir = path.join(SAIDA, id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-    await capa(b, id, r.titulo, id.startsWith('aluno') ? 'aluno' : 'personal');
+    await capa(b, id, r.titulo, r.papel || (id.startsWith('aluno') ? 'aluno' : 'personal'));
     const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await ctx.grantPermissions(['notifications'], { origin: new URL(BASE).origin });
     const p = await ctx.newPage(); const erros = []; p.on('pageerror', e => erros.push(e.message));
+    const pd = await ctx.newPage();   /* telas desenhadas do navegador (iPhone/Android) */
     await entrar(p, r.quem);
     const roteiro = [{ img: '00.png', fala: r.titulo + '.' }];
     let i = 1;
     for (const s of r.passos) {
-      try { await s.a(p); } catch (e) { erros.push('passo ' + i + ': ' + e.message.split('\n')[0]); }
+      const pg = s.tela ? pd : p;
+      if (s.tela) { await pd.setContent(TELAS[s.tela]); await esperar(400); }
+      else { try { await s.a(p); } catch (e) { erros.push('passo ' + i + ': ' + e.message.split('\n')[0]); } }
       await esperar(500);
-      await marcar(p, s.alvo, s.f);
+      await marcar(pg, s.alvo, s.f);
       const img = String(i).padStart(2, '0') + '.png';
-      await p.screenshot({ path: path.join(dir, img) });
-      await p.evaluate(() => document.querySelectorAll('.__tut').forEach(e => e.remove()));
+      await pg.screenshot({ path: path.join(dir, img) });
+      await pg.evaluate(() => document.querySelectorAll('.__tut').forEach(e => e.remove()));
       roteiro.push({ img, fala: s.f }); i++;
     }
     fs.writeFileSync(path.join(dir, 'roteiro.json'), JSON.stringify(roteiro, null, 1));

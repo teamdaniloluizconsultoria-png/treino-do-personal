@@ -1,6 +1,7 @@
 # Treino do Dia
-App de treino para os alunos do Danilo (uso interno).
+App de treino (PWA) para Personal Trainers e seus alunos: https://treino.diariodopersonal.com.br/
 
-PWA em arquivo único (`index.html`), sem build. Hoje roda em **modo demonstração** com dados fictícios; o banco (Supabase) será ligado depois — ver `CLAUDE.md` e `supabase-schema.sql`.
-
-Demonstração: aluno de teste com o código `123456`; Personal com qualquer e-mail e senha de 6+ caracteres.
+- App em arquivo único (`index.html`), sem build. Banco, login e arquivos no Supabase (`supabase-schema.sql`, `supabase/`).
+- Demonstração com dados fictícios: `?demo=1`.
+- Apresentação para Personais: `para-personais/`. Consultoria online: `consultoria/`.
+- Publicar: `bash ferramentas/publicar.sh`. Regras e histórico do projeto: `CLAUDE.md`.

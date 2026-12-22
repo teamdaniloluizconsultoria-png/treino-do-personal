@@ -1584,7 +1584,10 @@ function fecharAbandonadas(B){
    As regras ficam no banco (RLS + RPCs); aqui só validamos para dar
    mensagens claras antes de enviar.
    ===================================================================== */
-function erroBanco(e){
+/* recusa definitiva = regra do banco (P0001) ou dado inválido (22/23): mandar de novo não adianta.
+   Servidor fora do ar, login vencido etc. = passageiro: a fila do treino guarda e tenta depois */
+function erroBanco(e){const er=erroBancoTxt(e),c=String((e&&e.code)||'');er.passageiro=!/^(P0001|22|23)/.test(c);return er}
+function erroBancoTxt(e){
   const m=String((e&&e.message)||e||''),c=e&&e.code;
   if(/Failed to fetch|NetworkError|network|Load failed/i.test(m)){const er=new Error('A internet oscilou e não deu para confirmar. Espere um pouco: a tela vai se atualizar sozinha. Confira antes de tentar de novo.');er.rede=true;return er}
   if(c==='23505')return new Error('Já existe um cadastro com esse nome.');
@@ -1601,8 +1604,24 @@ async function inserirUmaVez(tabela,linha,colunas){
   if(r.error&&r.error.code==='23505'&&linha.id){const j=await sb.from(tabela).select(colunas).eq('id',linha.id).maybeSingle();if(j.data)return j.data}
   return ok(r);
 }
-async function todas(montar){let out=[],de=0;for(;;){const r=await montar().range(de,de+999);const d=ok(r);out=out.concat(d);if(d.length<1000)break;de+=1000}return out}
+/* busca de 1000 em 1000; o desempate pelo id (ou aluno_id) evita repetir ou perder linhas entre as páginas */
+async function todas(montar,chave){let out=[],de=0;for(;;){const r=await montar().order(chave||'id').range(de,de+999);const d=ok(r);out=out.concat(d);if(d.length<1000)break;de+=1000}return out}
 let SUPA_SES=null;
+/* a biblioteca (quase 900 exercícios) muda pouco: fica 10 min na memória para não ser baixada a cada atualização automática */
+let EX_MEM=null;
+async function exerciciosDoBanco(conta,novo){
+  if(!novo&&EX_MEM&&EX_MEM.conta===conta&&Date.now()-EX_MEM.em<6e5)return EX_MEM.l;
+  const l=await todas(()=>sb.from('exercicios').select('id,nome,grupo,midia_url,dica,personal_id').order('nome'));
+  EX_MEM={conta,em:Date.now(),l};return l;
+}
+/* apaga os arquivos de uma pasta do Storage (o banco não apaga arquivos sozinho) */
+async function limparPasta(bucket,pasta){
+  for(let k=0;k<20;k++){
+    const l=await sb.storage.from(bucket).list(pasta,{limit:1000}),ns=(l.data||[]).filter(f=>f.id).map(f=>pasta+'/'+f.name);
+    if(l.error||!ns.length)return;
+    const r=await sb.storage.from(bucket).remove(ns);if(r.error||!(r.data||[]).length)return;
+  }
+}
 /* cadastro de Personal que ainda não abre o app */
 function conferirPerfil(nome,zap){
   nome=String(nome||'').trim().replace(/\s+/g,' ');zap=String(zap||'').replace(/\D/g,'');
@@ -1629,7 +1648,6 @@ function conferirCadPersonal(nome,zap,email,senha,senha2,termos){
   if(senha!==senha2)return{erro:'As duas senhas não estão iguais.'};
   return{nome,zap,email};
 }
-async function uid(){const {data}=await sb.auth.getSession();return data.session?data.session.user.id:null}
 const DBSupa={
   modo:'supabase',
   /* quem está logado: Personal, aluno ou conta ainda sem aluno */
@@ -1763,12 +1781,12 @@ const DBSupa={
     if(s.papel==='aluno'&&!navigator.onLine){const c=lerOffline(s.conta_id);if(c){c.d._offline=true;return c.d}}
     try{
       const q={
-        ex:todas(()=>sb.from('exercicios').select('id,nome,grupo,midia_url,dica,personal_id').order('nome')),
+        ex:exerciciosDoBanco(s.conta_id),
         tr:todas(()=>sb.from('treinos').select('id,aluno_id,modelo_id,nome,foco,obs,ordem,dias').order('ordem')),
         it:todas(()=>sb.from('treino_itens').select('id,treino_id,exercicio_id,ordem,series,reps,carga,descanso,metodo,obs').order('ordem')),
         se:todas(()=>sb.from('sessoes').select('id,aluno_id,treino_id,treino_nome,inicio,fim,status,esforco,comentario,dor,dor_locais').order('inicio',{ascending:false})),
-        an:todas(()=>sb.from('anamneses').select('aluno_id,nascimento,sexo,parq,respostas,atualizado_em,atualizado_por').order('aluno_id')),
-        sr:todas(()=>sb.from('series_feitas').select('id,sessao_id,item_id,exercicio_id,exercicio_nome,serie,carga,reps,feito_em').order('id')),
+        an:todas(()=>sb.from('anamneses').select('aluno_id,nascimento,sexo,parq,respostas,atualizado_em,atualizado_por'),'aluno_id'),
+        sr:todas(()=>sb.from('series_feitas').select('id,sessao_id,item_id,exercicio_id,exercicio_nome,serie,carga,reps,feito_em')),
         av:todas(()=>sb.from('avaliacoes').select(AV_COLS).order('data',{ascending:false})),
         ms:todas(()=>sb.from('mensagens').select('id,aluno_id,de,texto,criado_em,lida_em,anexo,anexo_tipo').order('criado_em',{ascending:false}))
       };
@@ -1776,15 +1794,17 @@ const DBSupa={
         q.al=sb.rpc('alunos_do_personal').then(ok);
         q.pe=sb.rpc('meu_cadastro_personal').then(ok);
         q.mo=todas(()=>sb.from('modelos').select('id,nome,obs,criado_em').order('nome'));
-        q.cb=todas(()=>sb.from('cobrancas').select('aluno_id,valor,dia_vencimento,telefone,desde,ativo,obs').order('aluno_id'));
+        q.cb=todas(()=>sb.from('cobrancas').select('aluno_id,valor,dia_vencimento,telefone,desde,ativo,obs'),'aluno_id');
         q.pc=todas(()=>sb.from('pre_cadastros').select('id,criado_em,nome,whatsapp,email,idade,dados,status,aluno_id').order('criado_em',{ascending:false}));
-        q.fi=todas(()=>sb.from('fichas_treino').select('aluno_id,dados,atualizado_em').order('aluno_id'));
+        q.fi=todas(()=>sb.from('fichas_treino').select('aluno_id,dados,atualizado_em'),'aluno_id');
         q.pg=todas(()=>sb.from('pagamentos').select('id,aluno_id,referencia,valor,pago_em,forma,obs,criado_em').order('referencia',{ascending:false}));
       }else{
         q.al=sb.from('alunos').select('id,nome,objetivo,treino_ate,ativo,criado_em').then(ok);
         q.nome=sb.rpc('meu_personal_nome').then(ok);
       }
       const k=Object.keys(q),v=await comPrazo(Promise.all(k.map(x=>q[x])),s.papel==='aluno'&&lerOffline(s.conta_id)?12000:0),r={};k.forEach((x,i)=>r[x]=v[i]);
+      /* apareceu num treino um exercício que a memória não tem: busca a biblioteca de novo */
+      const tem=new Set(r.ex.map(e=>e.id));if(r.it.some(i=>i.exercicio_id&&!tem.has(i.exercicio_id)))r.ex=await exerciciosDoBanco(s.conta_id,true);
       if(s.papel==='aluno'&&!r.al.length){await sb.auth.signOut();SUPA_SES=null;limparOffline();throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
       const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||''),is_admin:s.papel==='personal'&&!!(r.pe&&r.pe.is_admin),teste_ate:s.papel==='personal'&&r.pe&&r.pe.teste_ate||null,whatsapp:s.papel==='personal'&&r.pe&&r.pe.whatsapp||''},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
         sessoes:r.se.map(x=>Object.assign({},x,{dor_locais:x.dor_locais||[]})),series:r.sr.map(numSerie),avaliacoes:r.av.map(numAvaliacao),mensagens:r.ms,
@@ -1809,7 +1829,10 @@ const DBSupa={
   },
   async ativarAluno(id,ativo){ok(await sb.from('alunos').update({ativo:!!ativo}).eq('id',id))},
   async novoCodigo(id){return ok(await sb.rpc('novo_codigo',{p_aluno:id}))},
-  async apagarAluno(id){ok(await sb.rpc('desvincular_aluno',{p_aluno:id}));ok(await sb.from('alunos').delete().eq('id',id))},
+  async apagarAluno(id){
+    /* fotos da avaliação e dos recados primeiro: depois de apagar o aluno ninguém mais teria acesso para apagá-las */
+    await limparPasta('avaliacoes',id);await limparPasta('recados',id);
+    ok(await sb.rpc('desvincular_aluno',{p_aluno:id}));ok(await sb.from('alunos').delete().eq('id',id))},
   async salvarExercicio(e){
     const nome=txt(e.nome,80,'o nome',true);
     if(GRUPOS.indexOf(e.grupo)<0)throw new Error('Escolha o grupo muscular.');
@@ -1817,6 +1840,7 @@ const DBSupa={
     if(!midiaOk(url)||url.indexOf('data:')===0)throw new Error('O link do GIF ou vídeo precisa começar com https://');
     if(url.length>2048)throw new Error('Link muito longo.');
     const dados={nome,grupo:e.grupo,midia_url:url,dica:txt(e.dica,500,'a dica')};
+    EX_MEM=null;
     try{
       if(e.id){ok(await sb.from('exercicios').update(dados).eq('id',e.id));return Object.assign({id:e.id},dados)}
       return await inserirUmaVez('exercicios',Object.assign({id:e.novo_id||novoId()},dados),'id,nome,grupo,midia_url,dica');
@@ -1825,7 +1849,7 @@ const DBSupa={
   async apagarExercicio(id){
     const usos=D?D.itens.filter(i=>i.exercicio_id===id).length:0;
     if(usos)throw new Error('Este exercício está em '+plural(usos,'treino','treinos')+'. Tire dos treinos antes de apagar.');
-    ok(await sb.from('exercicios').delete().eq('id',id));
+    EX_MEM=null;ok(await sb.from('exercicios').delete().eq('id',id));
   },
   async salvarTreino(t){
     const dados={nome:txt(t.nome,40,'o nome do treino',true),foco:txt(t.foco,80,'o foco'),obs:txt(t.obs,300,'a orientação')};
@@ -1965,7 +1989,7 @@ const DBSupa={
     if(String(conf||'').trim().toUpperCase()!=='APAGAR')throw new Error('Digite APAGAR para confirmar.');
     if(SUPA_SES.papel==='personal'){
       /* fotos e vídeos primeiro (o banco não apaga arquivos): pasta do Personal e as pastas de cada aluno */
-      const limpar=async(b,pasta)=>{try{const l=await sb.storage.from(b).list(pasta,{limit:1000});const ns=(l.data||[]).filter(f=>f.id).map(f=>pasta+'/'+f.name);if(ns.length)await sb.storage.from(b).remove(ns)}catch(e){}};
+      const limpar=async(b,pasta)=>{try{await limparPasta(b,pasta)}catch(e){}};
       await limpar('midias',SUPA_SES.conta_id);
       for(const a of (D&&D.alunos)||[]){await limpar('avaliacoes',a.id);await limpar('recados',a.id)}
       ok(await sb.rpc('apagar_minha_conta_personal',{p_confirma:'APAGAR'}));
@@ -2364,6 +2388,7 @@ async function abrirApp(){
   if(!SES){D=null;render();esconderSplash();return}
   if(SES.papel==='semAluno'){D=null;U.tela='vincular';render();esconderSplash();return}
   try{D=await carregarDados()}catch(e){SES=null;D=null;render();esconderSplash();showMsg(e.message);return}
+  fecharEsquecido();
   if(ABA_INICIAL==='interessados'&&SES.papel==='personal'){U.tab='alunos';U.lista='interessados'}
   else if(ABA_INICIAL==='personais'&&SES.papel==='personal'){U.abrirPersonais=true}
   else if(ABA_INICIAL&&TABS[SES.papel].some(t=>t[0]===ABA_INICIAL))U.tab=ABA_INICIAL;
@@ -2377,11 +2402,25 @@ async function abrirApp(){
 }
 /* carrega do banco e repõe por cima o que ainda está na fila deste celular */
 async function carregarDados(){
+  const antes=SES&&SES.papel==='aluno'?Fila.minhas():[];
   const d=await DB.carregar();
+  /* o que saiu da fila enquanto os dados vinham pode não estar neles ainda */
+  if(antes.length){const ja=new Set(Fila.minhas().map(o=>o.id));antes.filter(o=>!ja.has(o.id)).forEach(op=>aplicarOp(d,op))}
   if(SES&&SES.papel==='aluno')Fila.minhas().forEach(op=>aplicarOp(d,op));
   return d;
 }
-async function recarregar(silencioso){try{D=await carregarDados();render()}catch(e){if(!silencioso)erro(e)}}
+/* treino esquecido aberto há mais de 6 h: termina na última série marcada; sem série, some */
+function fecharEsquecido(){
+  if(!SES||SES.papel!=='aluno'||!D||D._offline)return;
+  const s=abertaDe(SES.aluno_id);if(!s||Date.now()-new Date(s.inicio)<6*3600e3)return;
+  if(U.esquecido===s.id||Fila.minhas().some(o=>o.sessao===s.id))return;
+  U.esquecido=s.id;   /* tenta uma vez só por abertura do app */
+  const ss=seriesDe(s.id),ult=ss.reduce((m,x)=>x.feito_em&&x.feito_em>m?x.feito_em:m,s.inicio);
+  if(ss.length&&Date.now()-new Date(ult)<3*3600e3)return;   /* ainda está treinando */
+  if(ss.length)Fila.add({tipo:'finalizar',sessao:s.id,esforco:null,comentario:'',fim:ult,dor:0,dor_locais:[]});
+  else Fila.add({tipo:'descartar',sessao:s.id});
+}
+async function recarregar(silencioso){try{D=await carregarDados();fecharEsquecido();render()}catch(e){if(!silencioso)erro(e)}}
 
 /* =====================================================================
    TREINO SEM INTERNET (aluno)
@@ -2413,6 +2452,8 @@ const Fila={
       for(;;){
         const op=this.minhas()[0];if(!op)break;
         try{
+          /* login ainda não renovado (internet oscilando): espera, senão o banco recusaria e a série se perderia */
+          if(sb&&DB.modo==='supabase'){const g=await sb.auth.getSession();if(!(g.data&&g.data.session)){REDE.off=true;break}}
           const r=await executarOp(op);
           if(op.tipo==='iniciar'&&r&&r.id&&r.id!==op.sessao){trocarSessao(op.sessao,r.id);recarregarDepois=true}
           if(op.tipo==='finalizar')recarregarDepois=true;
@@ -2420,6 +2461,7 @@ const Fila={
           this.tirar(op.id);enviou=true;REDE.off=false;
         }catch(e){
           if(ehRede(e)){REDE.off=true;break}
+          if(e&&e.passageiro&&(op.tent||0)<30){const l=this.todas(),x=l.find(o=>o.id===op.id);if(x){x.tent=(x.tent||0)+1;this.gravar(l)}REDE.off=true;break}
           this.tirar(op.id);recarregarDepois=true;   /* o banco recusou: não adianta mandar de novo */
           if(op.tipo!=='descartar')toast('Não deu para salvar: '+((e&&e.message)||'erro'));
         }
@@ -3515,10 +3557,6 @@ function vAjustes(){
   return h;
 }
 
-function pushSuportado(){return'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window}
-function ehIOS(){return/iphone|ipad|ipod/i.test(navigator.userAgent)}
-function instalado(){return(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
-function pushLigado(){try{return localStorage.getItem(LS.push)==='1'&&'Notification'in window&&Notification.permission==='granted'}catch(e){return false}}
 async function registroSW(){
   if(!('serviceWorker'in navigator))return null;
   try{return await navigator.serviceWorker.register('sw.js')}catch(e){return null}

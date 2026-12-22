@@ -1876,3 +1876,67 @@ CREATE OR REPLACE FUNCTION public.meu_cadastro_personal() RETURNS jsonb LANGUAGE
     'teste_ate', p.teste_ate, 'nome', p.nome, 'is_admin', p.is_admin, 'whatsapp', p.whatsapp)
   FROM public.personal p WHERE p.user_id = (SELECT auth.uid());
 $$;
+
+-- =====================================================================
+-- Revisão geral (2026-12-22)
+-- =====================================================================
+-- 1) treino feito sem internet e enviado dias depois mantém a data certa (antes: no máximo 12 h para trás; agora 7 dias)
+CREATE OR REPLACE FUNCTION public.iniciar_sessao(p_treino uuid, p_id uuid DEFAULT NULL, p_inicio timestamptz DEFAULT NULL)
+ RETURNS public.sessoes LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_aluno uuid := public.meu_aluno_id(); v_t public.treinos; v_s public.sessoes;
+  v_ini timestamptz := greatest(least(coalesce(p_inicio, now()), now()), now() - interval '7 days');
+BEGIN
+  IF v_aluno IS NULL THEN RAISE EXCEPTION 'Entre com a sua conta.'; END IF;
+  IF p_id IS NOT NULL THEN
+    SELECT * INTO v_s FROM public.sessoes WHERE id = p_id AND aluno_id = v_aluno;
+    IF FOUND THEN RETURN v_s; END IF;
+  END IF;
+  SELECT * INTO v_t FROM public.treinos WHERE id = p_treino AND aluno_id = v_aluno;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Treino não encontrado.'; END IF;
+  UPDATE public.sessoes s SET status = 'feito', fim = greatest(s.inicio, (SELECT max(feito_em) FROM public.series_feitas f WHERE f.sessao_id = s.id))
+   WHERE s.aluno_id = v_aluno AND s.status = 'andamento' AND s.inicio < now() - interval '6 hours'
+     AND EXISTS (SELECT 1 FROM public.series_feitas f WHERE f.sessao_id = s.id);
+  DELETE FROM public.sessoes WHERE aluno_id = v_aluno AND status = 'andamento' AND inicio < now() - interval '6 hours';
+  SELECT * INTO v_s FROM public.sessoes WHERE aluno_id = v_aluno AND status = 'andamento';
+  IF FOUND THEN RETURN v_s; END IF;
+  INSERT INTO public.sessoes(id, aluno_id, treino_id, treino_nome, inicio)
+    VALUES (coalesce(p_id, gen_random_uuid()), v_aluno, v_t.id, left(v_t.nome || CASE WHEN v_t.foco <> '' THEN ' · ' || v_t.foco ELSE '' END, 130), v_ini)
+    RETURNING * INTO v_s;
+  RETURN v_s;
+END $$;
+
+-- 2) exercício de outro Personal não entra em treino (só os da biblioteca comum ou os próprios)
+CREATE OR REPLACE FUNCTION public._trg_item_exercicio() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.exercicios e JOIN public.treinos t ON t.id = NEW.treino_id
+                  WHERE e.id = NEW.exercicio_id AND (e.personal_id IS NULL OR e.personal_id = t.personal_id)) THEN
+    RAISE EXCEPTION 'Exercício não encontrado.';
+  END IF;
+  RETURN NEW;
+END $$;
+REVOKE EXECUTE ON FUNCTION public._trg_item_exercicio() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trg_item_exercicio ON public.treino_itens;
+CREATE TRIGGER trg_item_exercicio BEFORE INSERT OR UPDATE OF exercicio_id, treino_id ON public.treino_itens
+  FOR EACH ROW EXECUTE FUNCTION public._trg_item_exercicio();
+
+-- 3) limpeza de madrugada (4h de Brasília): fecha treino esquecido aberto há 2 dias (o app do aluno fecha antes, com 6 h)
+--    e apaga registros técnicos antigos
+CREATE OR REPLACE FUNCTION public._limpeza_diaria() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  UPDATE public.sessoes s SET status = 'feito', fim = greatest(s.inicio, (SELECT max(feito_em) FROM public.series_feitas f WHERE f.sessao_id = s.id))
+   WHERE s.status = 'andamento' AND s.inicio < now() - interval '2 days'
+     AND EXISTS (SELECT 1 FROM public.series_feitas f WHERE f.sessao_id = s.id)
+     AND NOT EXISTS (SELECT 1 FROM public.series_feitas f WHERE f.sessao_id = s.id AND f.feito_em > now() - interval '6 hours');
+  DELETE FROM public.sessoes s WHERE s.status = 'andamento' AND s.inicio < now() - interval '2 days'
+     AND NOT EXISTS (SELECT 1 FROM public.series_feitas f WHERE f.sessao_id = s.id);
+  DELETE FROM public.tentativas WHERE em < now() - interval '1 day';
+  DELETE FROM public.alarmes_descanso WHERE fim < now() - interval '1 day';
+  DELETE FROM cron.job_run_details WHERE end_time < now() - interval '7 days';
+END $$;
+REVOKE EXECUTE ON FUNCTION public._limpeza_diaria() FROM PUBLIC, anon, authenticated;
+SELECT cron.schedule('limpeza-diaria', '0 7 * * *', 'SELECT public._limpeza_diaria()');
+
+-- 4) o Personal lista os próprios arquivos do bucket "midias" (sem isso, "Apagar minha conta" não conseguia apagá-los)
+DROP POLICY IF EXISTS midias_sel ON storage.objects;
+CREATE POLICY midias_sel ON storage.objects FOR SELECT TO authenticated
+  USING (bucket_id = 'midias' AND (storage.foldername(name))[1] = ((SELECT auth.uid()))::text);

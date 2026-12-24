@@ -1,13 +1,13 @@
 /* Treino do Dia — Service Worker
-   1) Guarda o app no celular para abrir sem internet (a página vem sempre da internet
-      quando dá; o que ficou guardado só é usado quando ela falha ou demora mais de 6 s).
+   1) Guarda o app no celular para abrir sem internet e na hora: a página guardada
+      aparece primeiro e a versão nova é baixada por trás (vale na próxima abertura).
    2) Avisos push (treino concluído, recados, lembretes, treino atualizado). */
-var VERSAO = 'treino-dia-v3';
+var VERSAO = 'treino-dia-v4';
 var FOTOS = 'treino-dia-fotos-v1';
 var APP = ['./', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(VERSAO).then(function(c){ return c.addAll(APP); }).catch(function(){}).then(function(){ return self.skipWaiting(); }));
+  e.waitUntil(caches.open(VERSAO).then(function(c){ return c.addAll(APP.map(function(u){ return new Request(u, { cache: 'reload' }); })); }).catch(function(){}).then(function(){ return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(ks){
@@ -15,15 +15,12 @@ self.addEventListener('activate', function(e){
   }).then(function(){ return self.clients.claim(); }));
 });
 
-/* página: internet primeiro; sem internet (ou muito lenta), a cópia guardada */
-function paginaDaRede(req){
-  return new Promise(function(ok, falha){
-    var t = setTimeout(function(){ falha(new Error('lento')); }, 6000);
-    fetch(req).then(function(r){
-      clearTimeout(t);
-      if (r && r.ok && r.type === 'basic') { var c = r.clone(); caches.open(VERSAO).then(function(cc){ cc.put('./', c); }); }
-      ok(r);
-    }, function(err){ clearTimeout(t); falha(err); });
+/* página: a guardada primeiro (abre na hora) e a da internet por trás, para a próxima abertura */
+function baixarPagina(){
+  return fetch(new Request('./', { cache: 'no-cache' })).then(function(r){
+    if (!(r && r.ok && r.type === 'basic')) return r;
+    var c = r.clone();
+    return caches.open(VERSAO).then(function(cc){ return cc.put('./', c); }).catch(function(){}).then(function(){ return r; });
   });
 }
 /* arquivos que não mudam (ícones, fotos dos exercícios, supabase-js com versão fixa): guardado primeiro */
@@ -51,9 +48,9 @@ self.addEventListener('fetch', function(e){
     /* só a página do app (raiz) entra no cache; as outras páginas do site (consultoria, termos, para-personais…) vão direto */
     var raiz = new URL('./', self.location).pathname;
     if (url.pathname === raiz || url.pathname === raiz + 'index.html') {
-      e.respondWith(paginaDaRede(req).catch(function(){
-        return caches.match('./', { cacheName: VERSAO }).then(function(r){ return r || fetch(req); });
-      }));
+      var rede = baixarPagina();
+      e.waitUntil(rede.catch(function(){}));
+      e.respondWith(caches.match('./', { cacheName: VERSAO }).then(function(r){ return r || rede; }));
       return;
     }
     if (/\/sw\.js$/.test(url.pathname)) return;

@@ -99,7 +99,7 @@ h1,h2,h3{font-family:var(--font-disp);font-weight:700;margin:0;letter-spacing:-.
 @media(prefers-reduced-motion:reduce){.pulse-clock-hand{animation:none}}
 
 /* Tela de abertura */
-#splash{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:var(--bg);transition:opacity .38s ease,visibility .38s ease}
+#splash{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:var(--bg);transition:opacity .22s ease,visibility .22s ease}
 #splash::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 44%,rgba(16,185,129,.16) 0%,rgba(16,185,129,0) 55%)}
 #splash.saindo{opacity:0;visibility:hidden}
 .splash-in{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:-6vh;animation:splashEntra .6s cubic-bezier(.22,1,.36,1) both}
@@ -618,13 +618,13 @@ nav button.tab-btn.on .i .svi{stroke-width:2.3}
   </div>
 </div>
 <script>
-/* Tela de abertura: no mínimo 0,9 s e no máximo 10 s (nunca prende o app) */
+/* Tela de abertura: no mínimo 0,35 s (só para não piscar) e no máximo 10 s (nunca prende o app) */
 function esconderSplash(){
   var el=document.getElementById('splash');
   if(!el||el.getAttribute('data-saindo'))return;
   el.setAttribute('data-saindo','1');
-  var agora=(window.performance&&performance.now)?performance.now():900;
-  setTimeout(function(){el.classList.add('saindo');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},420)},Math.max(0,900-agora));
+  var agora=(window.performance&&performance.now)?performance.now():350;
+  setTimeout(function(){el.classList.add('saindo');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},260)},Math.max(0,350-agora));
 }
 setTimeout(esconderSplash,10000);
 </script>
@@ -668,7 +668,7 @@ const CFG={
   VAPID_PUBLIC_KEY:'',  /* chave pública dos avisos push (a privada fica só no Vault) */
   NOME_PERSONAL:'Danilo',   /* aparece na página pública de pré-cadastro */
   SUPORTE_ZAP:'17996477607', /* WhatsApp do suporte (o Danilo), no Menu dos outros Personais */
-  TERMOS_VERSAO:'2026-12-18' /* versão dos Termos de uso e da Política de privacidade aceita no cadastro */
+  TERMOS_VERSAO:'2026-12-24' /* versão dos Termos de uso e da Política de privacidade aceita no cadastro */
 };
 /* Volta de um link de e-mail (confirmação ou senha nova): lido antes de o supabase-js limpar o endereço */
 const AUTH_RETORNO=(function(){
@@ -1666,7 +1666,7 @@ const DBSupa={
     try{[p,v]=await comPrazo(Promise.all([sb.rpc('meu_cadastro_personal'),sb.from('vinculos').select('aluno_id').eq('user_id',u.id).maybeSingle()]),lerOffline(u.id)?8000:0)}
     catch(e){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}throw e}
     if(p.error||v.error){const er=p.error||v.error;if(ehRede(er)){const c=lerOffline(u.id);if(c){SUPA_SES=c.ses;return SUPA_SES}}throw erroBanco(er)}
-    if(p.data&&p.data.status&&p.data.status!=='ativo'){await sb.auth.signOut();SUPA_SES=null;throw new Error(msgCadastroPersonal(p.data))}
+    if(p.data&&p.data.status&&p.data.status!=='ativo'){await sb.auth.signOut();SUPA_SES=null;limparOffline();throw new Error(msgCadastroPersonal(p.data))}
     if(p.data)SUPA_SES={papel:'personal',aluno_id:null,conta_id:u.id,email};
     else if(v.data){
       const a=await sb.from('alunos').select('id').eq('id',v.data.aluno_id).maybeSingle();
@@ -1773,7 +1773,7 @@ const DBSupa={
     try{if(pushSuportado()){const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){await sb.rpc('remover_push',{p_endpoint:sub.endpoint});await sub.unsubscribe()}}}catch(e){}
     try{localStorage.removeItem(LS.push)}catch(e){}
     limparOffline();Fila.limpar();
-    await sb.auth.signOut();SUPA_SES=null;
+    await sb.auth.signOut();SUPA_SES=null;limparOffline();
   },
   async carregar(){
     const s=SUPA_SES||await this.sessao();
@@ -1802,14 +1802,14 @@ const DBSupa={
         q.al=sb.from('alunos').select('id,nome,objetivo,treino_ate,ativo,criado_em').then(ok);
         q.nome=sb.rpc('meu_personal_nome').then(ok);
       }
-      const k=Object.keys(q),v=await comPrazo(Promise.all(k.map(x=>q[x])),s.papel==='aluno'&&lerOffline(s.conta_id)?12000:0),r={};k.forEach((x,i)=>r[x]=v[i]);
+      const k=Object.keys(q),v=await comPrazo(Promise.all(k.map(x=>q[x])),lerOffline(s.conta_id)?(s.papel==='aluno'?12000:25000):0),r={};k.forEach((x,i)=>r[x]=v[i]);
       /* apareceu num treino um exercício que a memória não tem: busca a biblioteca de novo */
       const tem=new Set(r.ex.map(e=>e.id));if(r.it.some(i=>i.exercicio_id&&!tem.has(i.exercicio_id)))r.ex=await exerciciosDoBanco(s.conta_id,true);
       if(s.papel==='aluno'&&!r.al.length){await sb.auth.signOut();SUPA_SES=null;limparOffline();throw new Error('Seu acesso está pausado. Fale com o seu Personal.')}
       const dados={personal:{nome:s.papel==='personal'?((r.pe&&r.pe.nome)||''):(r.nome||''),is_admin:s.papel==='personal'&&!!(r.pe&&r.pe.is_admin),teste_ate:s.papel==='personal'&&r.pe&&r.pe.teste_ate||null,whatsapp:s.papel==='personal'&&r.pe&&r.pe.whatsapp||''},alunos:r.al,modelos:r.mo||[],exercicios:r.ex,treinos:r.tr.map(t=>Object.assign({},t,{dias:t.dias||[]})),itens:r.it,
         sessoes:r.se.map(x=>Object.assign({},x,{dor_locais:x.dor_locais||[]})),series:r.sr.map(numSerie),avaliacoes:r.av.map(numAvaliacao),mensagens:r.ms,
         anamneses:r.an,cobrancas:(r.cb||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),pagamentos:(r.pg||[]).map(x=>Object.assign({},x,{valor:Number(x.valor)})),fichas:r.fi||[],preCadastros:r.pc||[]};
-      if(s.papel==='aluno')guardarOffline(s,dados);
+      if(SUPA_SES&&SUPA_SES.conta_id===s.conta_id)guardarOffline(s,dados);   /* se saiu da conta enquanto carregava, não guarda */
       return dados;
     }catch(e){
       const er=e instanceof Error&&!e.code?e:erroBanco(e);
@@ -2047,7 +2047,7 @@ const DBSupa={
 };
 const AV_COLS='id,aluno_id,data,peso,altura,gordura,peito,cintura,quadril,braco,coxa,panturrilha,obs,fotos,criado_em,protocolo,dobras,sexo,idade';
 function numAvaliacao(a){const o=Object.assign({},a,{fotos:a.fotos||[]});MEDIDAS.forEach(m=>{if(o[m[0]]!=null)o[m[0]]=Number(o[m[0]])});return o}
-/* ---------- guardado no celular para abrir sem internet (só o aluno) ---------- */
+/* ---------- guardado no celular: abre na hora (Personal e aluno) e sem internet (aluno treina; Personal só consulta) ---------- */
 /* internet lenta demais: desiste depois de ms (0 = espera o quanto for) e trata como "sem internet" */
 function comPrazo(pr,ms){
   if(!ms)return pr;
@@ -2059,6 +2059,8 @@ function guardarOffline(ses,dados){
   catch(e){try{localStorage.removeItem(LS.off)}catch(_){}}
 }
 function lerOffline(contaId){try{const j=JSON.parse(localStorage.getItem(LS.off)||'null');return j&&j.ses&&j.d&&(!contaId||j.ses.conta_id===contaId)?j:null}catch(e){return null}}
+/* conta que está logada neste celular, sem ir à internet (o supabase-js guarda o login nesta chave) */
+function contaGuardada(){try{const j=JSON.parse(localStorage.getItem('sb-'+new URL(CFG.SUPABASE_URL).hostname.split('.')[0]+'-auth-token')||'null');return(j&&j.user&&j.user.id)||null}catch(e){return null}}
 function limparOffline(){try{localStorage.removeItem(LS.off)}catch(e){}}
 function numSerie(x){return Object.assign({},x,{carga:x.carga==null?null:Number(x.carga),reps:x.reps==null?null:Number(x.reps)})}
 const DB=CFG.MODO==='demo'?DBDemo:DBSupa;
@@ -2384,11 +2386,23 @@ async function fazerEntrar(email,senha){
 }
 async function abrirApp(){
   REDE.off=false;
+  /* abertura rápida: mostra na hora o que ficou guardado neste celular e atualiza por trás */
+  const uid=sb&&DB.modo==='supabase'?contaGuardada():null,c=uid?lerOffline(uid):null;
+  if(c&&TABS[c.ses.papel]){
+    SES=SUPA_SES=c.ses;D=c.d;
+    if(SES.papel==='aluno')Fila.minhas().forEach(op=>aplicarOp(D,op));
+    let abriu=false;
+    try{mostrarApp();abriu=true}catch(e){SES=SUPA_SES=null;D=null;limparOffline()}   /* cópia estragada: abre do jeito normal */
+    if(abriu){await atualizarPorTras();return}
+  }
   try{SES=await DB.sessao()}catch(e){SES=null;D=null;render();esconderSplash();showMsg(e.message);return}
   if(!SES){D=null;render();esconderSplash();return}
   if(SES.papel==='semAluno'){D=null;U.tela='vincular';render();esconderSplash();return}
   try{D=await carregarDados()}catch(e){SES=null;D=null;render();esconderSplash();showMsg(e.message);return}
   fecharEsquecido();
+  mostrarApp();depoisDeAbrir();
+}
+function mostrarApp(){
   if(ABA_INICIAL==='interessados'&&SES.papel==='personal'){U.tab='alunos';U.lista='interessados'}
   else if(ABA_INICIAL==='personais'&&SES.papel==='personal'){U.abrirPersonais=true}
   else if(ABA_INICIAL&&TABS[SES.papel].some(t=>t[0]===ABA_INICIAL))U.tab=ABA_INICIAL;
@@ -2396,16 +2410,52 @@ async function abrirApp(){
   if(!U.tab||TABS[SES.papel].every(t=>t[0]!==U.tab))U.tab=SES.papel==='personal'?'inicio':'treino';
   render();esconderSplash();
   if(U.tab==='mensagens')window.scrollTo(0,document.body.scrollHeight);
+}
+/* o que precisa do login já conferido */
+function depoisDeAbrir(){
   if(SES.papel==='aluno')Fila.enviar();
   if(pushLigado())ressincronizarPush();
   if(ehAdmin()){if(U.abrirPersonais){U.abrirPersonais=false;rodar(sheetPersonais)}else DB.adminPersonais().then(l=>{U.pendPers=l.filter(p=>p.status==='pendente').length}).catch(()=>{})}
 }
+/* confere o login e busca os dados novos com o app já aberto */
+async function atualizarPorTras(){
+  const conta=SES.conta_id,ok0=BUSCA_OK,saiu=()=>!SES||SES.conta_id!==conta;
+  const fechar=msg=>{SES=null;SUPA_SES=null;D=null;limparOffline();fecharSheet();render();if(msg)showMsg(msg)};
+  U.atualizando=true;mostrarRede();
+  try{
+    const s=await DB.sessao();
+    if(saiu()){if(!SES)SUPA_SES=null;return}
+    if(!s)return fechar();
+    if(s.papel==='semAluno'){fechar();SES=SUPA_SES=s;U.tela='vincular';render();return}
+    SES=s;
+    const antes=JSON.stringify(D);
+    await buscarDados();
+    if(saiu())return;
+    U.atualizando=false;fecharEsquecido();
+    if(JSON.stringify(D)!==antes)pintarSemAtrapalhar();
+    depoisDeAbrir();
+  }catch(e){
+    if(saiu())return;
+    if(ehRede(e)||e.passageiro){if(BUSCA_OK!==ok0)return;   /* outra busca já deu certo */
+      REDE.off=true;if(D)D._offline=true}   /* continua com o que está guardado; tenta de novo sozinho */
+    else fechar(e.message);   /* acesso pausado, bloqueado ou vencido */
+  }finally{U.atualizando=false;mostrarRede()}
+}
+/* redesenha mantendo a rolagem; se a pessoa está digitando na tela, espera ela terminar */
+function pintarSemAtrapalhar(){
+  if(!SES||!D)return;
+  const a=document.activeElement;
+  if(a&&a.matches('input,textarea,select')&&$('#app').contains(a)){setTimeout(pintarSemAtrapalhar,800);return}
+  const y=window.scrollY;render();
+  window.scrollTo(0,U.tab==='mensagens'&&SES.papel==='aluno'?document.body.scrollHeight:y);
+}
 /* carrega do banco e repõe por cima o que ainda está na fila deste celular */
 async function carregarDados(){
-  const antes=SES&&SES.papel==='aluno'?Fila.minhas():[];
-  const d=await DB.carregar();
-  /* o que saiu da fila enquanto os dados vinham pode não estar neles ainda */
-  if(antes.length){const ja=new Set(Fila.minhas().map(o=>o.id));antes.filter(o=>!ja.has(o.id)).forEach(op=>aplicarOp(d,op))}
+  const aluno=SES&&SES.papel==='aluno',antes=aluno?Fila.minhas():[],novas=[];
+  if(aluno)Fila.ouvindo.add(novas);
+  let d;try{d=await DB.carregar()}finally{Fila.ouvindo.delete(novas)}
+  /* o que saiu da fila enquanto os dados vinham (inclusive o que foi marcado nesse meio-tempo) pode não estar neles ainda */
+  const ja=new Set(Fila.minhas().map(o=>o.id));antes.concat(novas).filter(o=>!ja.has(o.id)).forEach(op=>aplicarOp(d,op));
   if(SES&&SES.papel==='aluno')Fila.minhas().forEach(op=>aplicarOp(d,op));
   return d;
 }
@@ -2420,7 +2470,17 @@ function fecharEsquecido(){
   if(ss.length)Fila.add({tipo:'finalizar',sessao:s.id,esforco:null,comentario:'',fim:ult,dor:0,dor_locais:[]});
   else Fila.add({tipo:'descartar',sessao:s.id});
 }
-async function recarregar(silencioso){try{D=await carregarDados();fecharEsquecido();render()}catch(e){if(!silencioso)erro(e)}}
+/* troca os dados da tela pelos do banco: nunca por uma busca mais velha que a última, nem por uma feita no meio de uma gravação */
+let MUDOU=0,BUSCA_N=0,BUSCA_OK=0;
+async function buscarDados(){
+  for(let i=0;;i++){
+    const m=MUDOU,n=++BUSCA_N,conta=SES&&SES.conta_id,d=await carregarDados();
+    if(!SES||SES.conta_id!==conta||n<BUSCA_OK)return;
+    if(m!==MUDOU&&i<2)continue;
+    BUSCA_OK=n;D=d;return;
+  }
+}
+async function recarregar(silencioso){try{await buscarDados();if(!SES||!D)return;if(!D._offline)REDE.off=false;fecharEsquecido();render()}catch(e){if(!silencioso)erro(e)}}
 
 /* =====================================================================
    TREINO SEM INTERNET (aluno)
@@ -2431,6 +2491,7 @@ async function recarregar(silencioso){try{D=await carregarDados();fecharEsquecid
    ===================================================================== */
 const REDE={off:false};
 const Fila={
+  ouvindo:new Set(),   /* buscas em andamento: recebem também as ações feitas enquanto elas não terminam */
   todas(){try{const x=JSON.parse(localStorage.getItem(LS.fila)||'[]');return Array.isArray(x)?x:[]}catch(e){return[]}},
   gravar(l){try{localStorage.setItem(LS.fila,JSON.stringify(l))}catch(e){}},
   minhas(){const c=SES&&SES.conta_id;return c?this.todas().filter(o=>o.conta===c):[]},
@@ -2441,6 +2502,7 @@ const Fila={
     const l=this.todas();
     if(op.tipo==='descartar'&&l.some(o=>o.tipo==='iniciar'&&o.sessao===op.sessao))this.gravar(l.filter(o=>o.sessao!==op.sessao));   /* nem chegou ao banco */
     else{l.push(op);this.gravar(l)}
+    this.ouvindo.forEach(l=>l.push(op));
     aplicarOp(D,op);salvarCacheLocal();mostrarRede();
     setTimeout(()=>this.enviar(),0);
   },
@@ -2515,10 +2577,10 @@ function mostrarRede(){
   const el=$('#rede');if(!el)return;
   const n=SES&&SES.papel==='aluno'?Fila.minhas().length:0;
   const off=!navigator.onLine||REDE.off||!!(D&&D._offline);
-  if(!SES||!D||(!off&&!n)){el.hidden=true;return}
+  if(!SES||!D||(!off&&!n&&!U.atualizando)){el.hidden=true;return}
   el.hidden=false;
-  el.textContent=off?(n?'Sem internet · '+n:'Sem internet'):'Enviando…';
-  el.title=off?'Pode continuar o treino: tudo fica guardado e é enviado quando a internet voltar.':'';
+  el.textContent=off?(n?'Sem internet · '+n:'Sem internet'):n?'Enviando…':'Atualizando…';
+  el.title=off&&SES.papel==='personal'?'Você está vendo o que ficou guardado neste celular. Para salvar mudanças, espere a internet voltar.':off?'Pode continuar o treino: tudo fica guardado e é enviado quando a internet voltar.':'';
 }
 
 
@@ -4021,7 +4083,7 @@ function sheetFinalizar(sid){
 /* =====================================================================
    AÇÕES (cliques delegados por data-act: nada de onclick com texto)
    ===================================================================== */
-async function rodar(fn){try{await fn()}catch(e){erro(e);if(e&&e.rede&&SES&&D)setTimeout(recarregar,4000)}}
+async function rodar(fn){MUDOU++;try{await fn()}catch(e){erro(e);if(e&&e.rede&&SES&&D)setTimeout(recarregar,4000)}finally{MUDOU++}}
 const ACT={
   tema:()=>{alternarTema();if(SES)render()},
   temaPara:el=>{if(temaAtual()!==el.dataset.v){alternarTema();render()}},
@@ -4436,8 +4498,8 @@ setInterval(()=>{
   if((P&&(U.tab==='inicio'||(U.tab==='alunos'&&U.aluno&&!U.treino&&U.sub==='recados')))||(!P&&U.tab==='mensagens'))recarregar(true);
 },30000);
 /* fila do treino: tenta enviar de novo a cada 30 s e quando a internet volta */
-setInterval(()=>{if(SES&&SES.papel==='aluno'&&Fila.minhas().length)Fila.enviar()},30000);
-window.addEventListener('online',()=>{REDE.off=false;mostrarRede();if(SES&&SES.papel==='aluno'){Fila.enviar();if(D&&D._offline)recarregar(true)}});
+setInterval(()=>{if(SES&&SES.papel==='aluno'&&Fila.minhas().length)Fila.enviar();else if(SES&&D&&D._offline&&navigator.onLine&&document.visibilityState==='visible'&&$('#sheet').hidden&&!document.activeElement.matches('input,textarea,select'))recarregar(true)},30000);
+window.addEventListener('online',()=>{REDE.off=false;mostrarRede();if(SES&&SES.papel==='aluno')Fila.enviar();if(SES&&D&&D._offline)recarregar(true)});
 window.addEventListener('offline',mostrarRede);
 /* toque no aviso com o app já aberto: o service worker avisa qual aba abrir */
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{

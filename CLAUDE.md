@@ -9,7 +9,7 @@
 
 ## 2. Estrutura de arquivos
 - `/index.html` — o app inteiro (login, visão do Personal, visão do aluno). **Arquivo único**, HTML5 + CSS3 + JS Vanilla, **zero build** (sem React/npm/bundler).
-- `/sw.js` — Service Worker: guarda o app para abrir sem internet (página: internet primeiro, cópia guardada se falhar ou demorar 6 s; ícones, `midias/`, fotos do Free Exercise DB e supabase-js: guardado primeiro, fotos até 400) e avisos push (toque no aviso abre a aba certa: `./?aba=mensagens`). Ao mudar o que é guardado, trocar `VERSAO` no sw.js.
+- `/sw.js` — Service Worker: guarda o app para abrir sem internet (página: a guardada primeiro e a nova baixada por trás, vale na próxima abertura — ver 5.14; ícones, `midias/`, fotos do Free Exercise DB e supabase-js: guardado primeiro, fotos até 400) e avisos push (toque no aviso abre a aba certa: `./?aba=mensagens`). Ao mudar o que é guardado, trocar `VERSAO` no sw.js.
 - `/supabase/functions/push/index.ts` — Edge Function dos avisos push (cópia do que está publicado).
 - `/manifest.webmanifest`, `/favicon.svg`, `/icon-192.png`, `/icon-512.png`, `/icon-maskable-512.png`, `/apple-touch-icon.png` — PWA. Ícones gerados por `node ferramentas/icones.js` (Playwright) a partir do `favicon.svg`.
 - `/videos/` — tutoriais em vídeo (mp4 + capa jpg), feitos por `ferramentas/videos/` (ver 5.10).
@@ -174,6 +174,14 @@
 - **Testado:** banco real com Personal e aluna temporários, apagados no fim (`t50`: treino esquecido, servidor 503, treino de 3 dias atrás sem internet, arquivos apagados com o aluno e com a conta); varredura de todas as telas a 360 px, claro e escuro (`t51`); `t15`, `t21`, `t25`, `t26`, `t27`, `t36`, `t41`, `t42`, `t44`, `t47`, `t48`.
 - **Atenção para o futuro:** o app do Personal baixa todas as séries de todos os alunos; com muitos meses de uso vai ficar pesado (buscar só os últimos meses e o resto quando abrir o aluno). Se o Personal trocar ou apagar um treino enquanto o aluno está treinando, as séries seguintes daquele treino são recusadas.
 - **Ideia em aberto (2026-12-22):** conector (servidor MCP numa Edge Function + OAuth do Supabase) para usar o app pelo ChatGPT, Claude e Muse da Meta.
+
+### 5.14 Abertura rápida (pedido do Danilo, 2026-12-24: "está lento para abrir")
+- **Causa:** a página vinha da internet e, depois, 4 etapas em fila no banco (renovar login, conta, aluno, dados) antes de aparecer qualquer coisa.
+- **Agora:** `abrirApp()` mostra na hora a cópia guardada no celular (`LS.off`, agora também para o **Personal**; só se a conta logada for a mesma: `contaGuardada()`) e `atualizarPorTras()` confere o login, busca os dados e redesenha sem mexer na rolagem nem em quem está digitando. Cabeçalho mostra "Atualizando…". Sem internet ou servidor fora: segue com a cópia ("Sem internet"; o Personal só consulta). Acesso bloqueado, vencido ou pausado: fecha e apaga a cópia. Sair da conta apaga a cópia.
+- **Página:** `sw.js` (v4) entrega a página guardada primeiro. **Depois de publicar, a versão nova só aparece na segunda abertura do app.**
+- **Corridas:** `buscarDados()` não troca dados novos por uma busca mais velha nem feita no meio de uma gravação (`MUDOU`, `BUSCA_N/BUSCA_OK`); `Fila.ouvindo` repõe o que o aluno marcou enquanto a busca estava no ar.
+- Splash mínimo de 0,35 s (era 0,9 s). Política de privacidade explica a cópia (versão 2026-12-24).
+- **Testado:** banco real com contas temporárias (apagadas) e atraso de 0,7 s por pedido (`t52`): Personal 3,8–4,2 s → 0,6 s; aluna 4,8–5,1 s → 0,6 s; série marcada durante a atualização, Personal salvando durante a atualização, sem internet, servidor 503, bloqueado, sair no meio. Service worker (`t53`): página 3,1 s → 0,05 s, versão nova na abertura seguinte. **Não testado:** celular de verdade.
 
 **Aluno** (menu de baixo: Treino · Histórico · Evolução · Recados; Menu no cabeçalho)
 - **Treino de hoje:** o próximo da sequência (A → B → C → A) depois do último feito; pode trocar. Mostra orientação do Personal, validade e a lista com GIF.

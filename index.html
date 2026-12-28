@@ -424,9 +424,31 @@ body.sheet-on{overflow:hidden}
 .semana div.vz b{opacity:.35}
 /* Bi-set / tri-set */
 .grp-lbl{font:700 11.5px/1.3 var(--font-sans);text-transform:uppercase;letter-spacing:.05em;color:var(--ac-ink);margin:12px 2px 6px}
-.ex.grp{border-left:3px solid var(--ac);padding-left:9px}
-.card.exe.grp{border-left:4px solid var(--ac)}
-.card.exe.grp:not(.fim){margin-bottom:5px}
+.grupo{border:2px solid var(--ac);border-radius:18px;padding:10px;margin:10px -7px;background:var(--ac-soft)}
+.gen-l .grupo{margin:8px 0}
+.grupo .troca{white-space:nowrap;padding-left:9px;padding-right:9px}
+.grupo .grp-lbl{margin:0 0 6px}
+.grupo .ex{border-top:0;padding:6px 0}
+.grupo+.ex{border-top:0}
+.card.exe.grp{border:2px solid var(--ac);padding:14px 12px}
+.card.exe.grp .grp-lbl{margin:0 0 10px}
+.card.exe.grp.feito .grp-lbl::after{content:" ✓";color:var(--ok)}
+.e-dep{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ac-ink)}
+.e-dep::before,.e-dep::after{content:"";flex:1;height:1px;background:var(--ac);opacity:.35}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:4px;text-align:center}
+.duo .mais{align-self:start;line-height:76px;font:800 22px/76px var(--font-disp);color:var(--ac)}
+.duo .midia{margin:0 auto 6px}
+.duo .nm{font-weight:700;font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
+.duo .pr{font-size:13px;color:var(--mut);margin-top:2px}
+.duo .ob,.duo .ult{font-size:12.5px;margin-top:4px;overflow-wrap:anywhere}
+.duo .ob{color:var(--ac-ink)}
+.grp-desc{font-size:13px;font-weight:600;color:var(--mut);text-align:center;margin-top:8px}
+.volta{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln)}
+.volta>b{font-size:14px}
+.v-nm{font-size:13px;font-weight:650;margin:8px 4px 0;overflow-wrap:anywhere}
+.volta .serie{margin-top:2px}
+.par-box{margin-top:10px;padding:10px;border-radius:14px;background:var(--ac-soft)}
+.par-box label+label{margin-top:8px}
 /* Recados */
 .chat{display:flex;flex-direction:column;gap:6px}
 .bolha{max-width:85%;padding:8px 12px;border-radius:16px 16px 16px 6px;font-size:14.5px;line-height:1.38;white-space:pre-wrap;word-break:break-word;background:var(--sf-solid);border:1px solid var(--ln);align-self:flex-start}
@@ -1366,6 +1388,10 @@ const DBDemo={
     B.itens.push(novo);Mock.salvar();return copia(novo);
   },
   async apagarItem(id){exigePersonal();const B=Mock.base();B.itens=B.itens.filter(i=>i.id!==id);Mock.salvar()},
+  async organizarItens(treinoId,l){
+    exigePersonal();const B=Mock.base();
+    l.forEach((x,k)=>{const it=B.itens.find(y=>y.id===x.id&&y.treino_id===treinoId);if(it){it.ordem=k+1;it.metodo=x.metodo}});Mock.salvar();
+  },
   async moverItem(id,dir){
     exigePersonal();const B=Mock.base(),it=B.itens.find(x=>x.id===id);if(!it)return;
     const lst=B.itens.filter(x=>x.treino_id===it.treino_id).sort((a,b)=>a.ordem-b.ordem),i=lst.indexOf(it),j=i+dir;
@@ -1901,6 +1927,11 @@ const DBSupa={
     return await inserirUmaVez('treino_itens',Object.assign({id:i.novo_id||novoId(),treino_id:i.treino_id,exercicio_id:i.exercicio_id,ordem:doTreino.reduce((m,x)=>Math.max(m,x.ordem),0)+1},dados),'id');
   },
   async apagarItem(id){ok(await sb.from('treino_itens').delete().eq('id',id))},
+  /* nova ordem e método de cada exercício do treino: grava só o que mudou */
+  async organizarItens(treinoId,l){
+    await Promise.all(l.map((x,k)=>{const v=D.itens.find(y=>y.id===x.id);
+      return v&&v.ordem===k+1&&v.metodo===x.metodo?null:sb.from('treino_itens').update({ordem:k+1,metodo:x.metodo}).eq('id',x.id).eq('treino_id',treinoId).then(ok)}));
+  },
   async moverItem(id,dir){
     const it=D.itens.find(x=>x.id===id);if(!it)return;
     const lst=D.itens.filter(x=>x.treino_id===it.treino_id).sort((a,b)=>a.ordem-b.ordem),i=lst.indexOf(it),j=i+dir;
@@ -2104,13 +2135,45 @@ function gruposDe(its){
     const m=its[i].metodo,tam=m==='Bi-set'?2:m==='Tri-set'?3:0;
     if(tam){
       let j=i;while(j<its.length&&j-i<tam&&its[j].metodo===m)j++;
-      if(j-i>=2){for(let k=i;k<j;k++)G[its[k].id]={pos:k-i,tam:j-i,metodo:m,ultimo:k===j-1};i=j;continue}
+      if(j-i>=2){for(let k=i;k<j;k++)G[its[k].id]={pos:k-i,tam:j-i,metodo:m,ultimo:k===j-1,de:its[i].id};i=j;continue}
     }
     i++;
   }
   return G;
 }
 function grpLbl(g){return'<div class="grp-lbl">'+ic('link')+' '+esc(g.metodo)+': faça os '+g.tam+' seguidos, sem descanso entre eles</div>'}
+/* dentro do grupo, só o último descansa */
+function prescricaoG(it,g){return prescricao(g&&!g.ultimo?Object.assign({},it,{descanso:0}):it)}
+/* listas: abre a caixa no primeiro do grupo, liga um no outro e fecha no último */
+function noGrupo(g,html){return!g?html:(g.pos===0?'<div class="grupo">'+grpLbl(g):'<div class="e-dep">em seguida</div>')+html+(g.ultimo?'</div>':'')}
+/* aluno: os exercícios do grupo lado a lado (bi-set) ou um embaixo do outro (tri-set) */
+function grpTopo(l,ini,ultTxt){
+  const parte=(it,k)=>{const e=exDe(it.exercicio_id);return{m:midiaHtml(e&&e.midia_url,'m','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"'),
+    t:'<div class="nm">'+(ini+k+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(Object.assign({},it,{descanso:0})))+'</div>'+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+(ultTxt?ultTxt(it):'')}};
+  const ps=l.map(parte),d=l[l.length-1].descanso;
+  return(l.length===2?'<div class="duo"><div>'+ps[0].m+ps[0].t+'</div><div class="mais" aria-hidden="true">+</div><div>'+ps[1].m+ps[1].t+'</div></div>'
+    :ps.map(x=>'<div class="ex">'+x.m+'<div style="min-width:0;grid-column:span 2">'+x.t+'</div></div>').join('<div class="e-dep">em seguida</div>'))+
+    (d?'<div class="grp-desc">Depois dos '+l.length+', descanse '+esc(descansoTxt(d))+'</div>':'');
+}
+/* Personal escolheu com quem o exercício faz par: junta todos no lugar do primeiro, com o mesmo método.
+   its = [{id,metodo}] na ordem do treino; devolve a lista nova. Quem saiu do grupo volta para "Normal" */
+function juntarGrupo(its,id,metodo,pares){
+  let L=its.map(x=>({id:x.id,metodo:x.id===id?metodo:x.metodo}));
+  const G0=gruposDe(its),g0=G0[id],tam=metodo==='Bi-set'?2:metodo==='Tri-set'?3:0;
+  const mem=tam?[id].concat((pares||[]).filter((x,i,a)=>x&&x!==id&&a.indexOf(x)===i&&its.some(y=>y.id===x))).slice(0,tam):[id];
+  if(g0){const sobra=its.filter(x=>G0[x.id]&&G0[x.id].de===g0.de&&mem.indexOf(x.id)<0);L.forEach(x=>{if(sobra.some(y=>y.id===x.id))x.metodo=sobra.length>1?'Bi-set':'Normal'})}
+  if(mem.length<2)return L;
+  L.forEach(x=>{if(mem.indexOf(x.id)>=0)x.metodo=metodo});
+  const grupo=L.filter(x=>mem.indexOf(x.id)>=0),resto=L.filter(x=>mem.indexOf(x.id)<0),p0=L.indexOf(grupo[0]);
+  /* no lugar do primeiro; se ali bagunçaria outro grupo vizinho, no lugar certo mais perto */
+  const outros=l=>{const G=gruposDe(l);return resto.map(x=>G[x.id]?G[x.id].de:'').join()},certo=outros(resto);
+  const pos=resto.map((_,i)=>i).concat(resto.length).sort((a,b)=>Math.abs(a-p0)-Math.abs(b-p0));
+  for(const p of pos){
+    const l=resto.slice(0,p).concat(grupo,resto.slice(p)),G=gruposDe(l),de=grupo[0].id;
+    if(grupo.every(x=>G[x.id]&&G[x.id].de===de&&G[x.id].tam===grupo.length)&&outros(l)===certo)return l;
+  }
+  return resto.slice(0,p0).concat(grupo,resto.slice(p0));
+}
 /* série feita em texto: "22,5kg×10" ou, no cardio, "20 min 2,5 km" */
 function fmtSerie(x){
   if(ehCardio(x.exercicio_id))return(x.reps!=null?x.reps+' min':'—')+(x.carga!=null?' '+numBR(x.carga)+' km':'');
@@ -2673,7 +2736,7 @@ function cardsTreinos(trs){
     const its=itensDe(t.id),G=gruposDe(its);
     return'<div class="card"><div class="tr-hd"><span class="tr-letra" aria-hidden="true">'+esc(letraDe(t))+'</span><div class="tx"><b>'+esc(t.nome)+'</b><div class="mut">'+esc(t.foco||'')+(t.foco?' · ':'')+plural(its.length,'exercício','exercícios')+'</div>'+
       ((t.dias||[]).length?'<div class="sm-t" style="color:var(--ac-ink);font-weight:600;margin-top:3px">'+ic('calendario')+' '+esc(diasTreinoTxt(t))+'</div>':'')+'</div></div>'+
-      (its.length?'<div style="margin-top:8px">'+its.map(it=>{const e=exDe(it.exercicio_id);return'<div class="mut sm-t" style="padding:3px 0;border-top:1px dashed var(--ln)">'+(G[it.id]?ic('link')+' ':'')+'<b style="color:var(--ink);font-weight:600">'+esc(e?e.nome:'Exercício')+'</b> — '+esc(prescricao(it))+(it.metodo!=='Normal'?' · '+esc(it.metodo):'')+'</div>'}).join('')+'</div>':'<div class="mut" style="margin-top:8px">Sem exercícios ainda.</div>')+
+      (its.length?'<div style="margin-top:8px">'+its.map(it=>{const e=exDe(it.exercicio_id);return noGrupo(G[it.id],'<div class="mut sm-t" style="padding:3px 0'+(G[it.id]?'':';border-top:1px dashed var(--ln)')+'"><b style="color:var(--ink);font-weight:600">'+esc(e?e.nome:'Exercício')+'</b> — '+esc(prescricaoG(it,G[it.id]))+(it.metodo!=='Normal'&&!G[it.id]?' · '+esc(it.metodo):'')+'</div>')}).join('')+'</div>':'<div class="mut" style="margin-top:8px">Sem exercícios ainda.</div>')+
       '<div class="btns"><button class="b sm p" data-act="editarTreino" data-id="'+esc(t.id)+'">Editar treino</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="-1" aria-label="Subir treino"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverTreino" data-id="'+esc(t.id)+'" data-dir="1" aria-label="Descer treino"'+(i===trs.length-1?' disabled':'')+'>↓</button><button class="b sm" data-act="duplicarTreino" data-id="'+esc(t.id)+'">Duplicar</button><button class="b ic bad" data-act="apagarTreino" data-id="'+esc(t.id)+'" aria-label="Apagar treino">'+ic('lixeira')+'</button></div></div>';
   }).join('');
 }
@@ -2773,15 +2836,16 @@ function vPTreino(){
   h+='<div class="card"><div class="row"><b style="font-size:16px">Exercícios</b><span class="mut">'+its.length+'</span></div>';
   h+=its.length?its.map((it,i)=>{
     const e=exDe(it.exercicio_id),g=G[it.id];
-    return (g&&g.pos===0?grpLbl(g):'')+'<div class="ex'+(g?' grp':'')+'">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
-      '<div style="min-width:0"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+
-      (it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+
+    const semPar=!g&&(it.metodo==='Bi-set'||it.metodo==='Tri-set');
+    return noGrupo(g,'<div class="ex">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
+      '<div style="min-width:0"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricaoG(it,g))+'</div>'+
+      (semPar?'<div class="tags"><span class="tag warn">'+esc(it.metodo)+' sem par</span></div>'+(its.length>1?'<button class="b sm p" style="margin-top:6px;white-space:nowrap" data-act="escolherPar" data-id="'+esc(it.id)+'">'+ic('link')+' Escolher o par</button><br>':''):it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+
       '<button class="troca" data-act="trocarItem" data-id="'+esc(it.id)+'">'+ic('trocar')+' Trocar exercício</button></div>'+
       '<div class="ac-col"><button class="b ic" data-act="editarItem" data-id="'+esc(it.id)+'" aria-label="Editar séries e carga">'+ic('lapis')+'</button><button class="b ic bad" data-act="apagarItem" data-id="'+esc(it.id)+'" aria-label="Tirar do treino">×</button>'+
-      '<button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="-1" aria-label="Subir"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="1" aria-label="Descer"'+(i===its.length-1?' disabled':'')+'>↓</button></div></div>';
+      '<button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="-1" aria-label="Subir"'+(i===0?' disabled':'')+'>↑</button><button class="b ic" data-act="moverItem" data-id="'+esc(it.id)+'" data-dir="1" aria-label="Descer"'+(i===its.length-1?' disabled':'')+'>↓</button></div></div>');
   }).join(''):'<div class="empty" style="padding:16px 4px">Nenhum exercício ainda. Toque em “+ Adicionar exercício”.</div>';
   h+='<button class="b p w" style="margin-top:12px" data-act="pickExercicio" data-id="'+esc(t.id)+'">+ Adicionar exercício</button>';
-  h+='<p class="mut sm-t" style="margin:10px 2px 0">Bi-set e tri-set: coloque os exercícios um embaixo do outro com o mesmo método. O aluno faz em sequência e só descansa no último.</p></div>';
+  h+='<p class="mut sm-t" style="margin:10px 2px 0">Bi-set e tri-set: toque no lápis, escolha o método e com qual exercício ele faz par. Os dois ficam juntos na mesma caixa e o aluno só descansa no último.</p></div>';
   return h;
 }
 
@@ -3008,8 +3072,8 @@ function sheetGerado(manter){
     (g.ia?'<div class="card ia-c"><b>Montado pela IA</b>'+(g.comentario?'<div style="margin-top:4px">'+esc(g.comentario)+'</div>':'')+'</div>':g.semIA?'<div class="card ia-c ia-falhou"><b>A IA não montou desta vez</b><div style="margin-top:4px">'+esc(g.semIA)+' Este treino foi montado pelas regras do app.</div></div>':'<div class="mut sm-t" style="margin:0 0 8px">Montado pelas regras do app.</div>')+
     '<div class="cmt" style="margin:0 0 12px">'+ic('lapis')+' Edite à vontade antes de criar: trocar, mudar séries, tirar ou adicionar exercícios.</div>';
   h+=g.plano.map((t,ti)=>'<div class="card gen"><div class="row"><b>'+esc(t.nome)+' · '+esc(t.foco)+'</b>'+(t.dias.length?'<span class="tag ac">'+esc(t.dias.map(d=>DOW[d]).join(', '))+'</span>':'')+'</div>'+
-    (t.itens.length?'<div class="gen-l">'+t.itens.map((it,ii)=>{const e=exDe(it.exercicio_id);return'<div class="gen-i"><div class="tx"><b>'+(ii+1)+'. '+esc(e?e.nome:'')+'</b><span>'+esc(it.series+'×'+it.reps+(it.descanso?' · '+it.descanso+'s':''))+(it.obs?' · '+esc(it.obs):'')+'</span></div>'+
-      '<div class="gen-b"><button class="b ic" data-act="gerTrocar" data-t="'+ti+'" data-i="'+ii+'" aria-label="Trocar exercício">'+ic('trocar')+'</button><button class="b ic" data-act="gerEditar" data-t="'+ti+'" data-i="'+ii+'" aria-label="Editar séries e repetições">'+ic('lapis')+'</button><button class="b ic bad" data-act="gerTirar" data-t="'+ti+'" data-i="'+ii+'" aria-label="Tirar do treino">×</button></div></div>'}).join('')+'</div>'
+    (t.itens.length?'<div class="gen-l">'+(G=>t.itens.map((it,ii)=>{const e=exDe(it.exercicio_id),g=G[it.id];return noGrupo(g,'<div class="gen-i"'+(g?' style="border-top:0"':'')+'><div class="tx"><b>'+(ii+1)+'. '+esc(e?e.nome:'')+'</b><span>'+esc(it.series+'×'+it.reps+(it.descanso&&(!g||g.ultimo)?' · '+it.descanso+'s':'')+(it.metodo&&it.metodo!=='Normal'&&!g?' · '+it.metodo+(/^(Bi|Tri)-set$/.test(it.metodo)?' sem par':''):''))+(it.obs?' · '+esc(it.obs):'')+'</span></div>'+
+      '<div class="gen-b"><button class="b ic" data-act="gerTrocar" data-t="'+ti+'" data-i="'+ii+'" aria-label="Trocar exercício">'+ic('trocar')+'</button><button class="b ic" data-act="gerEditar" data-t="'+ti+'" data-i="'+ii+'" aria-label="Editar séries e repetições">'+ic('lapis')+'</button><button class="b ic bad" data-act="gerTirar" data-t="'+ti+'" data-i="'+ii+'" aria-label="Tirar do treino">×</button></div></div>')}).join(''))(gruposDe(t.itens))+'</div>'
       :'<div class="mut" style="margin:8px 0">Nenhum exercício combinou com a ficha. Adicione abaixo ou mude o local/equipamentos.</div>')+
     '<button class="b sm" style="margin-top:8px" data-act="gerAdicionar" data-t="'+ti+'">+ Adicionar exercício</button></div>').join('');
   h+='<form data-sub="criarGerado">';
@@ -3023,12 +3087,13 @@ function sheetGerado(manter){
 }
 function guardarRolagemGer(){const pn=document.querySelector('.sheet-panel'),m=document.querySelector('input[name="gx-modo"]:checked');if(U.gerado){if(pn)U.gerado.scroll=pn.scrollTop;if(m)U.gerado.modo=m.value}}
 function sheetItemGer(ti,ii){
-  const it=U.gerado.plano[ti].itens[ii],e=exDe(it.exercicio_id);
+  const it=U.gerado.plano[ti].itens[ii],e=exDe(it.exercicio_id);U.par={its:U.gerado.plano[ti].itens,id:it.id};
   abrirSheet(e?e.nome:'Exercício','<form data-sub="salvarItemGer" data-t="'+ti+'" data-i="'+ii+'"><div class="f f3">'+
     '<label>Séries<input id="gi-series" inputmode="numeric" maxlength="2" value="'+esc(it.series)+'"></label>'+
     '<label>Repetições<input id="gi-reps" maxlength="20" value="'+esc(it.reps)+'"></label>'+
     '<label>Descanso (s)<input id="gi-desc" inputmode="numeric" maxlength="3" value="'+esc(it.descanso)+'"></label>'+
-    '<label style="grid-column:span 3">Método<select id="gi-metodo">'+METODOS.map(m=>'<option'+(m===(it.metodo||'Normal')?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select></label>'+
+    '<label style="grid-column:span 3">Método<select id="gi-metodo" data-chg="parMetodo">'+METODOS.map(m=>'<option'+(m===(it.metodo||'Normal')?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select></label>'+
+    '<div class="w" id="par-area">'+parHtml(it.metodo)+'</div>'+
     '<label class="w">Observação para o aluno<textarea id="gi-obs" maxlength="300">'+esc(it.obs||'')+'</textarea></label></div>'+
     '<button class="b p w" type="submit" style="margin-top:10px">Salvar na prévia</button><button class="b w" type="button" data-act="voltarGerado" style="margin-top:8px">Voltar sem mudar</button></form>');
 }
@@ -3228,7 +3293,7 @@ function vATreino(){
   h+='<button class="b w" style="margin:2px 0 12px" data-act="cronometro">'+ic('cronometro')+' Cronômetro de HIIT / Tabata / circuito</button>';
   if(a.treino_ate){const n=diasEntre(hoje(),a.treino_ate);if(n<0)h+='<div class="card warn"><b>Seu treino venceu em '+dm(a.treino_ate)+'.</b><div class="mut">Continue treinando e avise o seu Personal para montar o próximo.</div></div>'}
   if(t.obs)h+='<div class="card"><div class="lbl" style="color:var(--mut)">Orientação do Personal</div><div style="margin-top:4px;white-space:pre-wrap">'+esc(t.obs)+'</div></div>';
-  h+='<div class="card">'+its.map((it,i)=>{const e=exDe(it.exercicio_id),g=G[it.id];return(g&&g.pos===0?grpLbl(g):'')+'<div class="ex'+(g?' grp':'')+'">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+'<div style="min-width:0;grid-column:span 2"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+(it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+'</div></div>'}).join('')+'</div>';
+  h+='<div class="card">'+its.map((it,i)=>{const e=exDe(it.exercicio_id),g=G[it.id];if(g)return g.pos?'':'<div class="grupo">'+grpLbl(g)+grpTopo(its.slice(i,i+g.tam),i)+'</div>';return'<div class="ex">'+midiaHtml(e&&e.midia_url,'','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+'<div style="min-width:0;grid-column:span 2"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+(it.metodo!=='Normal'?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+(it.obs?'<div class="ob">'+esc(it.obs)+'</div>':'')+'</div></div>'}).join('')+'</div>';
   if(a.treino_ate&&diasEntre(hoje(),a.treino_ate)>=0)h+='<p class="mut sm-t" style="text-align:center">Treino válido até '+dmy(a.treino_ate)+'</p>';
   return h;
 }
@@ -3238,25 +3303,37 @@ function vExecucao(s){
   const pct=total?Math.min(100,Math.round(feitas/total*100)):0;
   let h='<div class="card hl"><div class="row"><div style="min-width:0"><div class="lbl">Treinando agora</div><div style="font:700 18px var(--font-disp);margin-top:2px;word-break:break-word">'+esc(s.treino_nome)+'</div></div><div class="cron" id="cron" data-ini="'+esc(s.inicio)+'">'+cronTxt(s.inicio)+'</div></div>'+
     '<div class="prog-track"><div class="prog-fill" style="width:'+pct+'%"></div></div><div class="mut sm-t">'+feitas+' de '+plural(total,'série feita','séries feitas')+'</div></div>';
+  const ultDe={},ultimaDe=it=>ultDe[it.id]||(ultDe[it.id]={u:ultimaVez(s.aluno_id,it.exercicio_id,s.id)});
+  const ultHtml=it=>{const ult=ultimaDe(it).u;return ult?'<div class="ult">Última vez ('+esc(fdia(ult.sessao.inicio).toLowerCase())+'): '+esc(ult.lista.map(fmtSerie).join(' · '))+'</div>':''};
+  const cab=(cardio,nome)=>'<div class="ser-hd"><span style="text-align:center">'+nome+'</span><span style="text-align:center">'+(cardio?'Km':'Carga (kg)')+'</span><span style="text-align:center">'+(cardio?'Min':'Reps')+'</span><span></span></div>';
+  const linha=(it,n,rot)=>{
+    const ult=ultimaDe(it).u,cardio=ehCardio(it.exercicio_id),f=ss.find(x=>x.item_id===it.id&&x.serie===n),k=it.id+'_'+n,r=U.rasc[k]||{};
+    const anterior=ult&&(ult.series[n]||ult.lista[ult.lista.length-1]);
+    const cg=f?f.carga:(r.c!=null?r.c:(anterior&&anterior.carga!=null?anterior.carga:it.carga));
+    const rp=f?f.reps:(r.r!=null?r.r:(cardio?(parseInt(it.reps,10)||''):(parseInt(String(it.reps).split('-').pop(),10)||'')));
+    return'<div class="serie'+(f?' on':'')+'"><span class="n">'+rot+'</span>'+
+      '<input inputmode="decimal" aria-label="'+(cardio?'Distância em km, vez ':'Carga da série ')+n+(cardio?'':' em kg')+'" data-inp="rasc" data-k="'+esc(k)+'" data-campo="c" value="'+esc(cg==null?'':numBR(cg))+'">'+
+      '<input inputmode="numeric" aria-label="'+(cardio?'Minutos, vez ':'Repetições da série ')+n+'" data-inp="rasc" data-k="'+esc(k)+'" data-campo="r" value="'+esc(rp==null?'':rp)+'">'+
+      '<button class="ck" data-act="serie" data-item="'+esc(it.id)+'" data-n="'+n+'" aria-pressed="'+!!f+'" aria-label="'+(f?'Desmarcar':'Marcar')+' série '+n+' como feita">✓</button></div>';
+  };
+  const pronto=it=>ss.filter(x=>x.item_id===it.id).length>=it.series;
   its.forEach((it,i)=>{
-    const e=exDe(it.exercicio_id),ult=ultimaVez(s.aluno_id,it.exercicio_id,s.id),g=G[it.id],cardio=ehCardio(it.exercicio_id);
-    const nFeitas=ss.filter(x=>x.item_id===it.id).length;
-    if(g&&g.pos===0)h+=grpLbl(g);
-    h+='<div class="card exe'+(nFeitas>=it.series?' feito':'')+(g?' grp'+(g.ultimo?' fim':''):'')+'"><div class="exe-hd">'+midiaHtml(e&&e.midia_url,'m','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
-      '<div style="min-width:0"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+(it.metodo!=='Normal'&&!g?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+'</div></div>'+
-      (it.obs?'<div class="cmt" style="color:var(--ac-ink)">'+esc(it.obs)+'</div>':'')+
-      (ult?'<div class="ult">Última vez ('+esc(fdia(ult.sessao.inicio).toLowerCase())+'): '+esc(ult.lista.map(fmtSerie).join(' · '))+'</div>':'')+
-      '<div class="ser-hd"><span style="text-align:center">'+(cardio?'Vez':'Série')+'</span><span style="text-align:center">'+(cardio?'Km':'Carga (kg)')+'</span><span style="text-align:center">'+(cardio?'Min':'Reps')+'</span><span></span></div>';
-    for(let n=1;n<=it.series;n++){
-      const f=ss.find(x=>x.item_id===it.id&&x.serie===n),k=it.id+'_'+n,r=U.rasc[k]||{};
-      const anterior=ult&&(ult.series[n]||ult.lista[ult.lista.length-1]);
-      const cg=f?f.carga:(r.c!=null?r.c:(anterior&&anterior.carga!=null?anterior.carga:it.carga));
-      const rp=f?f.reps:(r.r!=null?r.r:(cardio?(parseInt(it.reps,10)||''):(parseInt(String(it.reps).split('-').pop(),10)||'')));
-      h+='<div class="serie'+(f?' on':'')+'"><span class="n">'+n+'</span>'+
-        '<input inputmode="decimal" aria-label="'+(cardio?'Distância em km, vez ':'Carga da série ')+n+(cardio?'':' em kg')+'" data-inp="rasc" data-k="'+esc(k)+'" data-campo="c" value="'+esc(cg==null?'':numBR(cg))+'">'+
-        '<input inputmode="numeric" aria-label="'+(cardio?'Minutos, vez ':'Repetições da série ')+n+'" data-inp="rasc" data-k="'+esc(k)+'" data-campo="r" value="'+esc(rp==null?'':rp)+'">'+
-        '<button class="ck" data-act="serie" data-item="'+esc(it.id)+'" data-n="'+n+'" aria-pressed="'+!!f+'" aria-label="'+(f?'Desmarcar':'Marcar')+' série '+n+' como feita">✓</button></div>';
+    const e=exDe(it.exercicio_id),g=G[it.id],cardio=ehCardio(it.exercicio_id);
+    if(g){   /* bi-set/tri-set: uma caixa só, na ordem em que se faz: 1ª volta (um, depois o outro), 2ª volta… */
+      if(g.pos)return;
+      const l=its.slice(i,i+g.tam),voltas=Math.max(...l.map(x=>x.series)),misto=l.some(x=>ehCardio(x.exercicio_id));
+      h+='<div class="card exe grp'+(l.every(pronto)?' feito':'')+'">'+grpLbl(g)+grpTopo(l,i,ultHtml);
+      for(let n=1;n<=voltas;n++){
+        h+='<div class="volta"><b>'+n+'ª volta</b>'+(misto||n>1?'':cab(false,''));
+        l.forEach((x,k)=>{if(n>x.series)return;const ex=exDe(x.exercicio_id);h+='<div class="v-nm">'+esc(ex?ex.nome:'Exercício')+(misto?(ehCardio(x.exercicio_id)?' · km e minutos':' · carga e repetições'):'')+'</div>'+linha(x,n,i+k+1)});
+        h+='</div>';
+      }
+      h+='</div>';return;
     }
+    h+='<div class="card exe'+(pronto(it)?' feito':'')+'"><div class="exe-hd">'+midiaHtml(e&&e.midia_url,'m','data-act="verMidia" data-id="'+esc(it.exercicio_id)+'"')+
+      '<div style="min-width:0"><div class="nm">'+(i+1)+'. '+esc(e?e.nome:'Exercício')+'</div><div class="pr">'+esc(prescricao(it))+'</div>'+(it.metodo!=='Normal'?'<div class="tags"><span class="tag ac">'+esc(it.metodo)+'</span></div>':'')+'</div></div>'+
+      (it.obs?'<div class="cmt" style="color:var(--ac-ink)">'+esc(it.obs)+'</div>':'')+ultHtml(it)+cab(cardio,cardio?'Vez':'Série');
+    for(let n=1;n<=it.series;n++)h+=linha(it,n,n);
     h+='</div>';
   });
   h+='<button class="b w" style="margin-bottom:10px" data-act="cronometro">'+ic('cronometro')+' Cronômetro de intervalos</button>';
@@ -3813,9 +3890,31 @@ function sheetTreinoInfo(id,dono){
     '<label class="w">Orientação para o aluno<textarea id="ft-obs" maxlength="300" placeholder="Ex.: aqueça 5 minutos antes">'+esc(v.obs||'')+'</textarea></label>'+
     '</div><button class="b p w" type="submit" style="margin-top:12px">'+(id?'Salvar':'Criar e adicionar exercícios')+'</button></form>');
 }
+/* "Fazer junto com": aparece ao escolher bi-set ou tri-set. U.par = exercícios do treino e qual está sendo editado */
+function parHtml(metodo){
+  const c=U.par,tam=metodo==='Bi-set'?2:metodo==='Tri-set'?3:0;if(!c||!tam)return'';
+  const G=gruposDe(c.its),g=G[c.id],op=c.its.map((x,i)=>({x,i})).filter(o=>o.x.id!==c.id&&(!G[o.x.id]||(g&&G[o.x.id].de===g.de)));
+  if(!op.length)return'<div class="par-box mut sm-t">Adicione outro exercício ao treino para formar o par.</div>';
+  /* já vem escolhido: o par atual ou o que ficou marcado com o mesmo método e ainda está sem par */
+  let sel=op.filter(o=>g&&G[o.x.id]);if(!sel.length)sel=op.filter(o=>o.x.metodo===metodo&&!G[o.x.id]);
+  let h='<div class="par-box">';
+  for(let k=0;k<tam-1;k++)h+='<label>'+(k?'E também com':'Fazer junto com')+'<select id="par-'+k+'"><option value="">— escolha o exercício —</option>'+op.map(o=>{const e=exDe(o.x.exercicio_id);return'<option value="'+esc(o.x.id)+'"'+(sel[k]&&sel[k].x.id===o.x.id?' selected':'')+'>'+(o.i+1)+'. '+esc(e?e.nome:'Exercício')+'</option>'}).join('')+'</select></label>';
+  return h+'<div class="mut sm-t" style="margin-top:8px">Ao salvar, eles ficam juntos na mesma caixa, no lugar do que vem primeiro.</div></div>';
+}
+function lerPares(){return[0,1].map(k=>val('par-'+k)).filter(Boolean)}
+function sheetPar(id){
+  const it=D.itens.find(i=>i.id===id);if(!it)return;
+  if(it.metodo==='Tri-set')return sheetItem(it);
+  const its=itensDe(it.treino_id),G=gruposDe(its),e=exDe(it.exercicio_id),op=its.map((x,i)=>({x,i})).filter(o=>o.x.id!==id&&!G[o.x.id]);
+  abrirSheet('Escolher o par','<p class="mut" style="margin-top:0">Toque no exercício que o aluno faz junto com <b>'+esc(e?e.nome:'')+'</b>. Eles já ficam juntos na mesma caixa.</p>'+
+    (op.length?op.map(o=>{const x=exDe(o.x.exercicio_id);return'<button class="it" data-act="juntarPar" data-id="'+esc(id)+'" data-v="'+esc(o.x.id)+'">'+midiaHtml(x&&x.midia_url,'')+'<span class="tx"><b>'+(o.i+1)+'. '+esc(x?x.nome:'Exercício')+'</b><span>'+esc(prescricao(o.x))+(o.x.metodo==='Bi-set'?' · também está sem par':'')+'</span></span></button>'}).join(''):'<div class="empty">Todos os outros exercícios já têm par. Adicione outro ao treino.</div>'));
+}
 function sheetItem(it,novoEx,treinoId){
   const e=exDe(novoEx||it.exercicio_id),cardio=!!e&&e.grupo==='Cardio',troca=!!(it&&it.id&&novoEx),ev=troca&&exDe(it.exercicio_id);
   it=it||(cardio?{series:1,reps:'20 min',carga:'',descanso:0,metodo:'Normal',obs:''}:{series:3,reps:'10-12',carga:'',descanso:60,metodo:'Normal',obs:''});
+  const its=itensDe(it.treino_id||treinoId);U.par={its,id:it.id||null};
+  /* o último do treino está em bi-set/tri-set esperando o par: o novo já vem para fazer junto */
+  if(!it.id&&its.length){const u=its[its.length-1];if(/^(Bi|Tri)-set$/.test(u.metodo)&&!gruposDe(its)[u.id])it.metodo=u.metodo}
   abrirSheet(e?e.nome:'Exercício',
     '<form data-sub="salvarItem" data-id="'+esc(it.id||'')+'" data-novo="'+novoId()+'" data-ex="'+esc(novoEx||'')+'" data-treino="'+esc(treinoId||'')+'">'+
     (troca?'<div class="cmt" style="margin:0 0 12px">'+ic('trocar')+' Trocando <b>'+esc(ev?ev.nome:'exercício')+'</b> por <b>'+esc(e?e.nome:'')+'</b>. Confira a carga.</div>':'')+
@@ -3824,9 +3923,10 @@ function sheetItem(it,novoEx,treinoId){
     '<label>'+(cardio?'Tempo':'Repetições')+'<input id="fi-reps" maxlength="20" value="'+esc(it.reps)+'" placeholder="'+(cardio?'20 min':'10-12')+'"></label>'+
     '<label>'+(cardio?'Distância (km)':'Carga (kg)')+'<input id="fi-carga" inputmode="decimal" maxlength="6" value="'+esc(it.carga==null?'':numBR(it.carga))+'" placeholder="—"></label>'+
     '<label>Descanso (s)<input id="fi-desc" inputmode="numeric" maxlength="3" value="'+esc(it.descanso)+'"></label>'+
-    '<label style="grid-column:span 2">Método<select id="fi-metodo">'+METODOS.map(m=>'<option'+(m===it.metodo?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select></label>'+
+    '<label style="grid-column:span 2">Método<select id="fi-metodo" data-chg="parMetodo">'+METODOS.map(m=>'<option'+(m===it.metodo?' selected':'')+'>'+esc(m)+'</option>').join('')+'</select></label>'+
+    '<div class="w" id="par-area">'+parHtml(it.metodo)+'</div>'+
     '<label class="w">Observação para o aluno<textarea id="fi-obs" maxlength="300" placeholder="'+(cardio?'Ex.: ritmo de caminhada rápida':'Ex.: segure 2 segundos lá embaixo')+'">'+esc(it.obs||'')+'</textarea></label>'+
-    '</div><p class="mut sm-t">'+(cardio?'Cardio: o aluno anota os minutos e os km que fez. Distância em branco = livre.':'Repetições aceita faixa (10-12) ou tempo (30s). Carga em branco = peso do corpo ou à escolha do aluno. Bi-set/Tri-set: use o mesmo método nos exercícios seguidos.')+'</p>'+
+    '</div><p class="mut sm-t">'+(cardio?'Cardio: o aluno anota os minutos e os km que fez. Distância em branco = livre.':'Repetições aceita faixa (10-12) ou tempo (30s). Carga em branco = peso do corpo ou à escolha do aluno.')+'</p>'+
     '<button class="b p w" type="submit" style="margin-top:6px">'+(troca?'Trocar exercício':it.id?'Salvar':'Adicionar ao treino')+'</button></form>');
 }
 function sheetPick(treinoId,trocaId,ger){
@@ -4214,6 +4314,9 @@ const ACT={
   trocarItem:el=>{U.pickGer=null;const it=D.itens.find(i=>i.id===el.dataset.id);if(!it)return;const e=exDe(it.exercicio_id);limEx.addItem=0;U.pickBusca='';U.pickGrupo=e?e.grupo:'';sheetPick(it.treino_id,it.id)},
   novoExercicioPick:()=>{const tid=U.pickTreino;fecharSheet();sheetExercicio(null,'pick:'+tid)},
   editarItem:el=>sheetItem(D.itens.find(i=>i.id===el.dataset.id)),
+  escolherPar:el=>sheetPar(el.dataset.id),
+  juntarPar:el=>rodar(async()=>{const it=D.itens.find(i=>i.id===el.dataset.id);if(!it)return;
+    await DB.organizarItens(it.treino_id,juntarGrupo(itensDe(it.treino_id),it.id,'Bi-set',[el.dataset.v]));fecharSheet();await recarregar();toast('Pronto: os dois estão juntos na mesma caixa')}),
   apagarItem:el=>{const it=D.itens.find(i=>i.id===el.dataset.id),e=exDe(it.exercicio_id);showMsg('Tirar '+(e?e.nome:'este exercício')+' do treino?',()=>rodar(async()=>{await DB.apagarItem(it.id);await recarregar()}),'Tirar')},
   moverItem:el=>rodar(async()=>{await DB.moverItem(el.dataset.id,+el.dataset.dir);await recarregar()}),
   grupo:el=>{limEx.editarExercicio=0;U.grupo=el.dataset.v;render()},
@@ -4340,7 +4443,9 @@ const SUB={
     const series=parseInt(val('gi-series'),10);if(!(series>=1&&series<=20))return showMsg('Séries: de 1 a 20.');
     const reps=val('gi-reps').trim();if(!reps||reps.length>20)return showMsg('Escreva as repetições (até 20 letras).');
     const desc=parseInt(val('gi-desc'),10)||0;if(desc<0||desc>900)return showMsg('Descanso: até 900 segundos (15 min).');
-    Object.assign(it,{series,reps,descanso:desc,metodo:val('gi-metodo'),obs:val('gi-obs').slice(0,300)});sheetGerado()},
+    const t=U.gerado.plano[+f.dataset.t],l=juntarGrupo(t.itens,it.id,val('gi-metodo'),lerPares());
+    Object.assign(it,{series,reps,descanso:desc,obs:val('gi-obs').slice(0,300)});
+    t.itens=l.map((x,k)=>Object.assign(t.itens.find(y=>y.id===x.id),{metodo:x.metodo,ordem:k+1}));sheetGerado()},
   criarGerado:f=>{const g=U.gerado;if(!g)return;const m=f.querySelector('input[name="gx-modo"]:checked'),trocar=!m||m.value==='trocar';
     if(!g.plano.some(t=>t.itens.length))return showMsg('Nenhum exercício combinou com a ficha. Mude o local ou cadastre mais exercícios.');
     const vai=()=>rodar(async()=>{const n=await DB.criarTreinosGerados(g.aid,g.plano,trocar&&treinosDe(g.aid).length>0);U.gerado=null;fecharSheet();U.tab='alunos';U.aluno=g.aid;U.sub='treinos';U.treino=null;await recarregar();window.scrollTo(0,0);toast(plural(n,'treino criado','treinos criados')+'! Agora ajuste as cargas.')});
@@ -4391,9 +4496,13 @@ const SUB={
   }),
   salvarItem:f=>rodar(async()=>{
     const id=f.dataset.id||null,base=id?D.itens.find(i=>i.id===id):{};
-    await DB.salvarItem(Object.assign({},base,{id,novo_id:f.dataset.novo,treino_id:f.dataset.treino||base.treino_id,exercicio_id:f.dataset.ex||base.exercicio_id,series:val('fi-series'),reps:val('fi-reps'),carga:val('fi-carga'),descanso:val('fi-desc'),metodo:val('fi-metodo'),obs:val('fi-obs')}));
+    const tid=f.dataset.treino||base.treino_id,metodo=val('fi-metodo'),pares=lerPares(),its=itensDe(tid).map(x=>({id:x.id,metodo:x.metodo}));
+    const salvo=await DB.salvarItem(Object.assign({},base,{id,novo_id:f.dataset.novo,treino_id:f.dataset.treino||base.treino_id,exercicio_id:f.dataset.ex||base.exercicio_id,series:val('fi-series'),reps:val('fi-reps'),carga:val('fi-carga'),descanso:val('fi-desc'),metodo:val('fi-metodo'),obs:val('fi-obs')}));
+    if(!its.some(x=>x.id===salvo.id))its.push({id:salvo.id,metodo:id?base.metodo:'Normal'});
+    if(pares.length||(id&&gruposDe(its)[id]))await DB.organizarItens(tid,juntarGrupo(its,salvo.id,metodo,pares));
+    const semPar=/^(Bi|Tri)-set$/.test(metodo)&&!pares.length;
     const trocou=id&&f.dataset.ex&&f.dataset.ex!==base.exercicio_id;
-    fecharSheet();await recarregar();toast(trocou?'Exercício trocado':id?'Exercício atualizado':'Exercício adicionado ao treino');
+    fecharSheet();await recarregar();toast(pares.length?'Pronto: '+metodo+' junto na mesma caixa':semPar?'Salvo. Falta escolher o par do '+metodo.toLowerCase():trocou?'Exercício trocado':id?'Exercício atualizado':'Exercício adicionado ao treino');
   })
 };
 const INP={
@@ -4408,6 +4517,7 @@ const INP={
   rasc:el=>{const k=el.dataset.k,o=U.rasc[k]=U.rasc[k]||{};if(el.dataset.campo==='c'){const n=num(el.value);o.c=Number.isNaN(n)?null:n}else o.r=el.value.trim()===''?null:parseInt(el.value,10)}
 };
 const CHG={
+  parMetodo:el=>{const a=$('#par-area');if(a)a.innerHTML=parHtml(el.value)},
   fxLocal:el=>{const b=$('#fx-equip-box');if(b)b.hidden=el.value!=='casa_eq'},
   fxObs:el=>{const box=$('#fx-equip-box');if(!box||box.hidden)return;const marc=[...document.querySelectorAll('input[name="fx-equip"]:checked')];const ach=equipDoTexto(el.value);if(!ach.length)return;
     document.querySelectorAll('input[name="fx-equip"]').forEach(x=>{x.checked=ach.indexOf(x.value)>=0});toast('Equipamentos marcados pelo texto: confira')},

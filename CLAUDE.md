@@ -183,6 +183,11 @@
 - Splash mínimo de 0,35 s (era 0,9 s). Política de privacidade explica a cópia (versão 2026-12-24).
 - **Testado:** banco real com contas temporárias (apagadas) e atraso de 0,7 s por pedido (`t52`): Personal 3,8–4,2 s → 0,6 s; aluna 4,8–5,1 s → 0,6 s; série marcada durante a atualização, Personal salvando durante a atualização, sem internet, servidor 503, bloqueado, sair no meio. Service worker (`t53`): página 3,1 s → 0,05 s, versão nova na abertura seguinte. **Não testado:** celular de verdade.
 
+### 5.15 Bi-set e tri-set na mesma caixa (pedido do Danilo, 2026-12-28)
+- **Escolher o par:** ao escolher Bi-set/Tri-set no exercício aparece "Fazer junto com" (`parHtml`, `U.par`); ao salvar, `juntarGrupo(its,id,metodo,pares)` põe todos com o mesmo método **no lugar do que vem primeiro** e `DB.organizarItens(treino,lista)` grava a ordem. Quem sai do grupo volta para Normal. Bi-set marcado sem par mostra "Bi-set sem par" + "Escolher o par" (`sheetPar`: tocar já junta). Vale também na prévia do treino montado.
+- **Caixa única** (`.grupo`, `noGrupo`, `grpTopo`): bi-set lado a lado com "+", tri-set um embaixo do outro com "em seguida"; só aparece o descanso do último ("Depois dos 2, descanse…"). Durante o treino, uma caixa só dividida em voltas (1ª volta: um exercício, depois o outro).
+- **Testado:** `t54` (demonstração, 360 px, claro e escuro) + `t15`…`t51`; permissão no banco real com transação desfeita. **Não testado:** celular de verdade.
+
 **Aluno** (menu de baixo: Treino · Histórico · Evolução · Recados; Menu no cabeçalho)
 - **Treino de hoje:** o próximo da sequência (A → B → C → A) depois do último feito; pode trocar. Mostra orientação do Personal, validade e a lista com GIF.
 - **Durante o treino:** cronômetro, barra de progresso, cada série com carga e reps (já preenchidas com o que fez da última vez) e botão ✓; ao marcar, abre o **descanso** (contagem regressiva, +15 s, pular, vibra no fim). A tela fica acesa (Wake Lock). Finalizar pede esforço (1–5) e recado opcional ao Personal; cancelar apaga as séries do dia. Treino esquecido aberto por 6 h fecha sozinho.

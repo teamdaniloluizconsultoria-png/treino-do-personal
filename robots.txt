@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /consultoria/
+Allow: /para-personais/
+Allow: /termos.html
+Allow: /privacidade.html
+Disallow: /

@@ -1,6 +1,6 @@
 """Treino do Dia — monta os tutoriais: voz (edge-tts, pt-BR) + telas gravadas (gravar.js) -> videos/<id>.mp4 e capa <id>.jpg.
 Uso: python3 ferramentas/videos/montar.py [id]   (precisa de: pip install edge-tts, ffmpeg)"""
-import json, os, subprocess, sys, asyncio, shutil
+import json, os, subprocess, sys, asyncio, shutil, hashlib
 import edge_tts
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -16,7 +16,20 @@ def duracao(arq):
     return float(r.stdout.strip())
 
 async def falar(txt, arq):
-    await edge_tts.Communicate(txt, VOZ, rate='+6%').save(arq)
+    """Voz de uma fala. Guarda em saida/vozes: se o serviço cair no meio, rodar de novo continua de onde parou."""
+    guardada = os.path.join(SAIDA, 'vozes', hashlib.sha1((VOZ + txt).encode()).hexdigest()[:16] + '.mp3')
+    os.makedirs(os.path.dirname(guardada), exist_ok=True)
+    for t in range(8):   # o serviço de voz às vezes derruba ou trava a conexão: tenta de novo
+        if os.path.exists(guardada):
+            break
+        try:
+            await asyncio.wait_for(edge_tts.Communicate(txt, VOZ, rate='+6%').save(guardada + '.tmp'), 20)
+            os.replace(guardada + '.tmp', guardada)
+        except Exception:
+            if t == 7:
+                raise
+            await asyncio.sleep(2 * (t + 1))
+    shutil.copy(guardada, arq)
 
 def montar(vid):
     pasta = os.path.join(SAIDA, vid)

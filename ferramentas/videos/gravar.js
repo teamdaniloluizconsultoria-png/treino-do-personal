@@ -24,7 +24,7 @@ const rolarAte = (p, sel) => p.evaluate(sel => {
   if (e) e.scrollIntoView({ block: 'start' }); if (e && sel.startsWith('text=')) scrollBy(0, -80);
 }, sel);
 
-/* roteiros: cada passo = { f: fala (vira voz e legenda), a: ação antes da foto, alvo: o que destacar } */
+/* roteiros: cada passo = { f: fala (vira voz e legenda), a: ação antes da foto, alvo: o que destacar, cima: legenda no alto (1) ou a tantos px do alto } */
 const R = {};
 R['personal-01-cadastrar-aluno'] = { titulo: 'Cadastrar aluno e enviar o convite', quem: 'personal', passos: [
   { f: 'Vamos cadastrar um aluno novo. Na tela Alunos, toque em Novo aluno.', a: async p => { await clicar(p, '[data-act=aba][data-tab=alunos]'); }, alvo: '[data-act=novoAluno]' },
@@ -89,18 +89,22 @@ R['aluno-01-primeiro-acesso'] = { titulo: 'Primeiro acesso', quem: null, passos:
   { f: 'Seu Personal mandou um convite pelo WhatsApp. Toque no link: o seu código já vai junto.', a: async p => { await p.goto(BASE + '?demo=1&codigo=345678'); await esperar(1800); } },
   { f: 'Digite o seu e-mail e crie uma senha, com letras e números. Marque que aceita os termos e toque em Criar minha conta.', a: async p => { await p.fill('#c-email', 'juliana@exemplo.com'); await p.fill('#c-senha', 'treino2026'); await p.fill('#c-senha2', 'treino2026'); await p.check('#c-termos'); }, alvo: 'form[data-sub=cadastro] button[type=submit]' },
   { f: 'Vai chegar um e-mail. Abra e toque em Confirmar e-mail. Se não achar, olhe no spam.', a: async p => { await clicar(p, 'form[data-sub=cadastro] button[type=submit]'); } },
-  { f: 'Pronto! Você já entra no app e vê o treino de hoje.', a: async p => { await clicar(p, '[data-act=linkDemo]'); await esperar(800); } },
+  { f: 'Pronto! Você já entra no app e vê o treino de hoje.', a: async p => { await clicar(p, '[data-act=linkDemo]'); await esperar(800); await js(p, () => { const s = abertaDe(SES.aluno_id); D.sessoes = D.sessoes.filter(x => x !== s); render(); scrollTo(0, 0); }); await esperar(300); }, cima: 1 },
   { f: 'Nas próximas vezes, é só entrar com o seu e-mail e a senha. Esqueceu a senha? Toque em Esqueci a senha.', a: async p => { await js(p, () => { SES = null; D = null; U.tela = 'entrar'; render(); }); await esperar(400); } },
   { f: 'Dica: adicione o app à Tela de Início do celular. No iPhone, pelo botão Compartilhar do Safari. No Android, pelos três pontinhos do Chrome.', a: async p => {} },
 ]};
 R['aluno-02-fazer-treino'] = { titulo: 'Fazer o treino', quem: 'aluno', passos: [
-  { f: 'Na aba Treino aparece o treino de hoje, com a orientação do seu Personal e os exercícios.', a: async p => {} },
-  { f: 'Toque em Começar treino.', a: async p => { await rolarAte(p, '[data-act=iniciar]'); }, alvo: '[data-act=iniciar]' },
-  { f: 'Em cada exercício, confira a carga e as repetições e toque no visto quando terminar a série.', a: async p => { await clicar(p, '[data-act=iniciar]'); await rolarAte(p, '[data-act=serie]'); }, alvo: '[data-act=serie]' },
-  { f: 'O descanso começa sozinho, com a contagem. Dá para somar quinze segundos ou pular.', a: async p => { await clicar(p, '[data-act=serie]'); await esperar(1200); } },
-  { f: 'Terminou tudo? Toque em Finalizar treino.', a: async p => { await js(p, () => { const d = document.querySelector('[data-act=descPular]'); if (d) d.click(); }); await esperar(500); await rolarAte(p, '[data-act=finalizar]'); }, alvo: '[data-act=finalizar]' },
-  { f: 'Diga como foi o esforço, se sentiu alguma dor, e mande um recado para o seu Personal, se quiser.', a: async p => { await clicar(p, '[data-act=finalizar]'); await clicar(p, '[data-act=esforco][data-v="4"]'); } },
-  { f: 'Sem internet na academia? Pode treinar normal: as séries ficam no celular e vão sozinhas quando a internet voltar.', a: async p => {} },
+  { f: 'Na aba Treino aparece o treino de hoje. Role a tela para ver o recado do seu Personal e os exercícios.', a: async p => {}, cima: 1 },
+  { f: 'Toque em Começar treino.', a: async p => {}, alvo: '[data-act=iniciar]' },
+  { f: 'Aparece um exercício por vez. Em Como fazer, você lê a dica de execução.', a: async p => { await clicar(p, '[data-act=iniciar]'); await esperar(900); }, alvo: '[data-act=focoDica]' },
+  { f: 'Confira o peso e as repetições. Para mudar, use o mais e o menos, ou toque no número e digite.', a: async p => {}, alvo: '#foco .numeros' },
+  { f: 'O desenho mostra as anilhas de cada lado da barra. O peso da barra não entra na conta.', a: async p => {}, alvo: '#foco .peso' },
+  { f: 'Terminou a série? Toque em Concluir série.', a: async p => {}, alvo: '#foco .pe .cheio' },
+  { f: 'O descanso começa sozinho e a tela vai enchendo de verde. Dá para somar quinze segundos ou pular.', a: async p => { await clicar(p, '#foco .pe .cheio'); await js(p, () => { desc.fim -= 34000; tickDescanso(); }); await esperar(300); } },
+  { f: 'Aparelho ocupado? Toque no relógio, lá em cima, e escolha outro exercício da lista.', a: async p => { await clicar(p, '[data-act=descPular]'); }, alvo: '#foco .tempo' },
+  { f: 'Quando acabar a última série, conte como foi o esforço, se sentiu alguma dor, e mande um recado, se quiser.', a: async p => { await js(p, async () => { const s = abertaDe(SES.aluno_id); itensDe(s.treino_id).forEach(it => { const c = cargaPadrao(it, 1, [], ultimaVez(SES.aluno_id, it.exercicio_id, s.id)); for (let n = 1; n <= it.series; n++) if (!seriesDe(s.id).some(x => x.item_id === it.id && x.serie === n)) Fila.add({ tipo: 'serie', sessao: s.id, item: it.id, n, carga: c, reps: parseInt(String(it.reps).split('-').pop(), 10) || null, feito: true }); }); s.inicio = new Date(Date.now() - 47 * 6e4).toISOString(); render(); sheetFinalizar(s.id); }); await esperar(500); await clicar(p, '[data-act=esforco][data-v="4"]'); }, cima: 10 },
+  { f: 'Aparece o resultado do dia. Toque em Compartilhar meu treino para postar.', a: async p => { await clicar(p, '[data-act=confirmarFim]'); await esperar(2200); }, alvo: '[data-act=compartilhar]' },
+  { f: 'Sem internet na academia? Pode treinar normal: as séries ficam no celular e vão sozinhas quando a internet voltar.', a: async p => { await clicar(p, '[data-act=fecharConcluido]'); await esperar(600); } },
 ]};
 R['aluno-03-evolucao'] = { titulo: 'Histórico, evolução e recados', quem: 'aluno', passos: [
   { f: 'Na aba Histórico você vê quantas vezes treinou nas últimas semanas e cada treino feito.', a: async p => { await clicar(p, '[data-act=aba][data-tab=historico]'); } },
@@ -111,8 +115,8 @@ R['aluno-03-evolucao'] = { titulo: 'Histórico, evolução e recados', quem: 'al
 ]};
 
 /* ---------- gravação ---------- */
-async function marcar(p, alvo, fala) {
-  await p.evaluate(({ alvo, fala }) => {
+async function marcar(p, alvo, fala, cima) {
+  await p.evaluate(({ alvo, fala, cima }) => {
     document.querySelectorAll('.__tut').forEach(e => e.remove());
     let el = null;
     if (alvo) for (const s of alvo.split(/,\s*(?![^()]*\))/)) {
@@ -127,12 +131,12 @@ async function marcar(p, alvo, fala) {
         border: '3px solid #F59E0B', borderRadius: '16px', boxShadow: '0 0 0 6px rgba(245,158,11,.25)', zIndex: 99, pointerEvents: 'none' });
       document.body.appendChild(d);
       if (r.top > innerHeight * 0.62) window.__legendaEmCima = true; else window.__legendaEmCima = false;
-    } else window.__legendaEmCima = false;
+    } else window.__legendaEmCima = !!cima;
     const c = document.createElement('div'); c.className = '__tut'; c.textContent = fala;
-    Object.assign(c.style, { position: 'fixed', left: '12px', right: '12px', [window.__legendaEmCima ? 'top' : 'bottom']: window.__legendaEmCima ? '78px' : '96px', background: 'rgba(17,19,24,.88)', color: '#fff',
+    Object.assign(c.style, { position: 'fixed', left: '12px', right: '12px', [window.__legendaEmCima ? 'top' : 'bottom']: window.__legendaEmCima ? (cima > 1 ? cima : 78) + 'px' : '96px', background: 'rgba(17,19,24,.95)', color: '#fff', border: '1px solid rgba(255,255,255,.28)',
       font: '600 15px/1.35 -apple-system,system-ui,sans-serif', padding: '11px 14px', borderRadius: '14px', zIndex: 100, textAlign: 'center', pointerEvents: 'none' });
     document.body.appendChild(c);
-  }, { alvo, fala });
+  }, { alvo, fala, cima });
   await esperar(250);
 }
 async function capa(b, id, titulo, quem) {
@@ -148,12 +152,12 @@ async function capa(b, id, titulo, quem) {
 }
 (async () => {
   const so = process.argv[2];
-  const b = await chromium.launch();
+  const b = await chromium.launch({ args: ['--lang=pt-BR'], env: Object.assign({}, process.env, { LANGUAGE: 'pt_BR', LANG: 'pt_BR.UTF-8' }) });   /* datas em dd/mm/aaaa */
   for (const [id, r] of Object.entries(R)) {
     if (so && so !== id) continue;
     const dir = path.join(SAIDA, id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     await capa(b, id, r.titulo, r.papel || (id.startsWith('aluno') ? 'aluno' : 'personal'));
-    const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR' });
     await ctx.grantPermissions(['notifications'], { origin: new URL(BASE).origin });
     const p = await ctx.newPage(); const erros = []; p.on('pageerror', e => erros.push(e.message));
     const pd = await ctx.newPage();   /* telas desenhadas do navegador (iPhone/Android) */
@@ -165,7 +169,7 @@ async function capa(b, id, titulo, quem) {
       if (s.tela) { await pd.setContent(TELAS[s.tela]); await esperar(400); }
       else { try { await s.a(p); } catch (e) { erros.push('passo ' + i + ': ' + e.message.split('\n')[0]); } }
       await esperar(500);
-      await marcar(pg, s.alvo, s.f);
+      await marcar(pg, s.alvo, s.f, s.cima);
       const img = String(i).padStart(2, '0') + '.png';
       await pg.screenshot({ path: path.join(dir, img) });
       await pg.evaluate(() => document.querySelectorAll('.__tut').forEach(e => e.remove()));

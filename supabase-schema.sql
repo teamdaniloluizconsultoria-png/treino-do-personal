@@ -1940,3 +1940,40 @@ SELECT cron.schedule('limpeza-diaria', '0 7 * * *', 'SELECT public._limpeza_diar
 DROP POLICY IF EXISTS midias_sel ON storage.objects;
 CREATE POLICY midias_sel ON storage.objects FOR SELECT TO authenticated
   USING (bucket_id = 'midias' AND (storage.foldername(name))[1] = ((SELECT auth.uid()))::text);
+
+-- =====================================================================
+-- Logo do Personal no app do aluno (2026-12-29)
+-- =====================================================================
+-- Guarda só o caminho: arquivo do próprio site ("logos/…") ou da pasta da conta no bucket "midias".
+-- Nome terminado em "-claro.png" = logo escuro, que o app mostra sobre fundo branco.
+ALTER TABLE public.personal ADD COLUMN IF NOT EXISTS logo text;
+ALTER TABLE public.personal DROP CONSTRAINT IF EXISTS personal_logo_ok;
+ALTER TABLE public.personal ADD CONSTRAINT personal_logo_ok CHECK (
+  logo IS NULL
+  OR logo ~ '^logos/[a-z0-9-]{1,60}\.png$'
+  OR (starts_with(logo, user_id::text || '/') AND logo ~ '^[0-9a-f-]{36}/logo-[0-9A-Za-z-]{8,80}\.png$'));
+GRANT UPDATE (logo) ON public.personal TO authenticated;   -- o RLS continua: cada um só muda a própria linha
+
+-- nome e logo do Personal (para ele mesmo e para os alunos dele).
+-- meu_personal_nome() continua existindo para quem ainda está com a versão antiga guardada no celular.
+CREATE OR REPLACE FUNCTION public.meu_personal() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object('nome', nome, 'logo', logo) FROM public.personal
+   WHERE user_id = coalesce(public.meu_personal_id(), public._personal_do_aluno(public.meu_aluno_id()));
+$$;
+REVOKE ALL ON FUNCTION public.meu_personal() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.meu_personal() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.meu_cadastro_personal() RETURNS jsonb
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT jsonb_build_object(
+    'status', CASE WHEN p.aprovado_em IS NULL THEN 'pendente' WHEN NOT p.ativo THEN 'bloqueado'
+                   WHEN p.teste_ate IS NOT NULL AND p.teste_ate < public._hoje_br() THEN 'vencido' ELSE 'ativo' END,
+    'teste_ate', p.teste_ate, 'nome', p.nome, 'is_admin', p.is_admin, 'whatsapp', p.whatsapp, 'logo', p.logo)
+  FROM public.personal p WHERE p.user_id = (SELECT auth.uid());
+$$;
+UPDATE public.personal SET logo = 'logos/danilo-luiz.png' WHERE is_admin AND logo IS NULL;
+
+-- limite antigo do nome (60) que sobrou: o app e a regra personal_nome_ok aceitam de 2 a 80 letras.
+-- Com ele, um Personal com nome de 61 a 80 letras se cadastrava e não aparecia na lista para aprovar.
+ALTER TABLE public.personal DROP CONSTRAINT IF EXISTS personal_nome_check;

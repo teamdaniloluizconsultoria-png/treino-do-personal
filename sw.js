@@ -2,9 +2,9 @@
    1) Guarda o app no celular para abrir sem internet e na hora: a página guardada
       aparece primeiro e a versão nova é baixada por trás (vale na próxima abertura).
    2) Avisos push (treino concluído, recados, lembretes, treino atualizado). */
-var VERSAO = 'treino-dia-v4';
+var VERSAO = 'treino-dia-v5';
 var FOTOS = 'treino-dia-fotos-v1';
-var APP = ['./', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+var APP = ['./', 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fontes/barlow-condensed-600.woff2'];
 
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(VERSAO).then(function(c){ return c.addAll(APP.map(function(u){ return new Request(u, { cache: 'reload' }); })); }).catch(function(){}).then(function(){ return self.skipWaiting(); }));
@@ -23,12 +23,18 @@ function baixarPagina(){
     return caches.open(VERSAO).then(function(cc){ return cc.put('./', c); }).catch(function(){}).then(function(){ return r; });
   });
 }
-/* arquivos que não mudam (ícones, fotos dos exercícios, supabase-js com versão fixa): guardado primeiro */
+/* arquivos que não mudam (ícones, letra dos números, logos, fotos dos exercícios, supabase-js com versão fixa): guardado primeiro */
+/* foto de outro site que permite (CDN, Storage): pedida "com permissão" (CORS). Assim ela pode entrar no cartão do treino,
+   até sem internet, e ocupa bem menos do espaço que o celular reserva para o app */
+function buscar(req){
+  if (req.mode !== 'no-cors' || new URL(req.url).origin === self.location.origin) return fetch(req);
+  return fetch(new Request(req.url, { mode: 'cors', credentials: 'omit' })).catch(function(){ return fetch(req); });
+}
 function guardadoPrimeiro(req, nomeCache, limite){
   return caches.open(nomeCache).then(function(c){
     return c.match(req).then(function(achou){
-      if (achou) return achou;
-      return fetch(req).then(function(r){
+      if (achou && !(achou.type === 'opaque' && req.mode === 'cors')) return achou;
+      return buscar(req).then(function(r){
         if (r && (r.ok || r.type === 'opaque')) {
           c.put(req, r.clone()).then(function(){
             if (!limite) return;
@@ -55,13 +61,15 @@ self.addEventListener('fetch', function(e){
     }
     if (/\/sw\.js$/.test(url.pathname)) return;
     if (/\/midias\//.test(url.pathname)) { e.respondWith(guardadoPrimeiro(req, FOTOS, 400)); return; }
-    if (/\.(png|svg|webmanifest)$/.test(url.pathname)) { e.respondWith(guardadoPrimeiro(req, VERSAO)); return; }
+    if (/\.(png|svg|webmanifest|woff2)$/.test(url.pathname)) { e.respondWith(guardadoPrimeiro(req, VERSAO)); return; }
     return;
   }
   if (url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'unpkg.com') {
     if (/\/@supabase\/supabase-js@\d/.test(url.pathname)) { e.respondWith(guardadoPrimeiro(req, VERSAO)); return; }
     if (/\/free-exercise-db@[^/]+\/exercises\/.+\.jpg$/.test(url.pathname)) { e.respondWith(guardadoPrimeiro(req, FOTOS, 400)); return; }
   }
+  /* logo do Personal (cada troca tem um nome novo): aparece também sem internet */
+  if (/\.supabase\.co$/.test(url.hostname) && /^\/storage\/v1\/object\/public\/midias\/[0-9a-f-]{36}\/logo-[0-9A-Za-z-]+\.png$/.test(url.pathname)) { e.respondWith(guardadoPrimeiro(req, VERSAO)); return; }
   /* banco (Supabase) e o resto: direto, sem guardar */
 });
 
